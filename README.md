@@ -372,6 +372,10 @@ Codex retains its Apache-2.0 license.
 
 ## Verification and maintenance
 
+The latest Ubuntu 24.04.5 GNOME 46 X11 run used `ssh -T` for remote commands.
+The [Ubuntu rerun record](MIGRATION.md#no-tty-ubuntu-rerun-on-2026-11-26)
+lists the workstation, optional owner, and live desktop checks.
+
 ```bash
 bash tests/run_tests.sh
 ```

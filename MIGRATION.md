@@ -1,5 +1,66 @@
 # Linked repository migration audit
 
+## No-TTY Ubuntu rerun on 2026-11-26
+
+The fresh Ubuntu 24.04.5 live guest ran GNOME 46 on X11. The verified SSH
+host key matched the console. Remote commands used `ssh -T`, and the guest
+reported no `SSH_TTY` and no terminal on stdin, stdout, or stderr. Builds used
+a separate test disk and the guest stayed on the same boot.
+
+The exact hub revision `ad2eca9` passed its 12 checks and the documented
+discovery runner. The catalog and action previews covered all 12 linked owners
+and 22 workstation owners. The rerun checked 23 public repository and source
+revisions against their anonymous GitHub heads. It also checked the authorized
+Agent Command Center checkout. All 210 invalid selections returned exit 2
+before planning any action.
+
+The workstation profile installed from 13 fresh owner checkouts. All 53
+defaults detected with the virtual Back-button mouse, including after the
+resize fix and test cleanup. All nine workstation extensions, two selected
+agent status extensions, and four Ubuntu extensions were active. Live X11
+checks covered the two tiling modes, a workspace switch, send-mode, half
+tiling, pointer movement and resize, the window outline, and the dock count.
+The Kitty launcher opened on the active workspace through both its installed
+helper and the documented `Super+Comma` override for the US keyboard layout.
+The documented menu-apply runner applied one real setting in each of the three
+desktop owners it covers. The linked profile installed the six expected skill
+files, including the `ssh-vm` v0.0.19 instructions in Codex and Claude.
+
+The owner repair `a5f12cf` in Linux Hotkey Window Tools fixes a resize jump
+when the desktop leaves the pointer in place at the start of the gesture.
+The saved X11 regression measured a 420×300 window shrinking to 160×83 while
+the pointer was stationary. After the repair, the frame remained 420×300
+until motion, changed in both directions about its center, and held its final
+size when the shortcut was released. The owner installer deployed the exact
+tested files through the hub.
+
+The separate LUKS fixture passed target and consent guards, provisioning,
+reopening, detection, and data preservation after receipt removal. The three
+shared installer modules passed install, reconfigure, and removal. Agent
+Command Center, the Kitty and TUI status components, the usage poller, and
+Harbor passed their selected installation or runtime checks. LM Studio
+returned 768 finite values for a local embedding. Kokoro generated 69,120
+speech frames at 24 kHz. Playback produced 124,633 non-silent samples in an
+isolated VM audio sink, and the original default sink was restored. The owner
+suites passed for TTS (217), LM Studio (120), Kitty (49), and the taskbar
+installer (106) after using the required packages and isolated test settings.
+The desktop owner checks passed for automatic tiling (102 Python, 8 Rust),
+window count (195 installer assertions, 35 JavaScript, 16 Rust), and Resource
+Monitor (166 Rust, 44 Python, plus the shell lifecycle and framework checks).
+
+The Codex fork at `b87b9262` built both native binaries in 54 minutes with one
+Cargo job and 6 GiB of compressed swap. The `install-all`, `install-desktop`,
+and `install-codex` verification phases passed and preserved the initial
+binary hashes. The `installed` phase found both commands in a fresh login
+shell, checked the ownership receipt, and confirmed Code Mode could open a
+session, evaluate `6 * 7` to `42`, and close the session. `codex features list`
+also confirmed that the reserve auto-switch opt-out was honored.
+
+Runtime coverage used a single X11 display and a test account with no
+configured provider credentials. Provider-authenticated calls, GPU-dependent
+options, multi-monitor moves, and Wayland activation require their own
+environments. Both profiles' full component selections passed command previews.
+
 ## Ubuntu VM verification on 2026-11-26
 
 The Ubuntu 24.04.5 live guest ran GNOME 46 on X11. All 23 public repositories
