@@ -14,6 +14,23 @@ with tempfile.TemporaryDirectory(prefix='hub lifecycle ') as directory:
     projects = temporary/'projects'
     projects.mkdir()
     calls = temporary/'calls'
+    sudo_calls = temporary/'sudo-calls'
+    bin_dir = temporary/'bin'
+    bin_dir.mkdir()
+    sudo = bin_dir/'sudo'
+    sudo.write_text('''#!/bin/bash
+set -eu
+printf '%s\\n' "$*" >> "$HUB_SUDO_CALLS"
+while [[ "$1" != -- ]]; do shift; done
+shift
+command=()
+for arg in "$@"; do
+  [[ "$arg" != ISC_RECEIPT_DIR=/var/lib/mt-stack/receipts ]] || arg="ISC_RECEIPT_DIR=$XDG_STATE_HOME/isc/receipts"
+  command+=("$arg")
+done
+exec "${command[@]}"
+''')
+    sudo.chmod(0o755)
     home = temporary/'home'
     home.mkdir()
     for row in rows:
@@ -47,9 +64,10 @@ component_main "$@"
 ''')
     defaults = ('skill-ssh-vm', 'dispatch-skill-github-seo', 'dispatch-skill-github-portfolio-scan')
     cli_owner = 'linux_codex_claude_code_setup'
-    env = dict(PATH=os.environ['PATH'], HOME=str(home), USER=os.environ.get('USER', 'mk'),
+    env = dict(PATH=f"{bin_dir}:{os.environ['PATH']}", HOME=str(home), USER=os.environ.get('USER', 'mk'),
                OWNER_CALLS=str(calls), XDG_STATE_HOME=str(temporary/'state'),
-               XDG_CACHE_HOME=str(temporary/'cache'), TERM='xterm', HUB_PROFILE_IDS=' '.join(defaults))
+               XDG_CACHE_HOME=str(temporary/'cache'), TERM='xterm', HUB_PROFILE_IDS=' '.join(defaults),
+               HUB_SUDO_CALLS=str(sudo_calls))
     public = ['bash', str(ROOT/'install.sh'), '--projects-dir', str(projects), '--offline']
     result = subprocess.run([*public, '--detect'], env=env, text=True, capture_output=True)
     assert result.returncode == 0, (result.stdout, result.stderr)
@@ -58,6 +76,7 @@ component_main "$@"
         for row in rows for component in ('alpha', 'beta', *(defaults if row['name'] == cli_owner else ()))
     }, result.stdout
     assert not calls.exists()
+    assert not sudo_calls.exists()
     result = subprocess.run([*public, '--export-selection'], env=env, text=True, capture_output=True)
     assert result.returncode == 0, (result.stdout, result.stderr)
     document = json.loads(result.stdout)
@@ -120,4 +139,38 @@ component_main "$@"
         assert result.returncode == 2 and 'Traceback' not in result.stderr, (flag, result.stdout, result.stderr)
         assert calls.read_text() == expected, flag
         installer.write_text(original)
+    volume = projects/'linux_luks_configuration/install.sh'
+    volume.write_text('''#!/bin/bash
+set -eu
+case "$1" in
+  --list-components) printf 'cryptsetup_tools\\tTools\\toff\\nencrypted_volume\\tVolume\\toff\\n' ;;
+  --detect)
+    if [[ -n "${LUKS_TARGET_DEVICE:-}" && "${ISC_RECEIPT_DIR:-}" == "$XDG_STATE_HOME/isc/receipts" ]]; then
+      printf 'encrypted_volume\\tinstalled\\n'
+    fi ;;
+  --default) test -z "${ISC_RECEIPT_DIR:-}" ;;
+  --select|--reconfigure|--uninstall)
+    test "${ISC_RECEIPT_DIR:-}" = "$XDG_STATE_HOME/isc/receipts" || exit 29
+    test "$LUKS_TARGET_DEVICE" = /dev/test-fixture
+    test "$LUKS_CONFIRM_DEVICE" = /dev/test-fixture
+    test "$LUKS_PASSPHRASE" = fixture-secret-value ;;
+esac
+''')
+    explicit = dict(env, LUKS_TARGET_DEVICE='/dev/test-fixture', LUKS_CONFIRM_DEVICE='/dev/test-fixture',
+                    LUKS_PASSPHRASE='fixture-secret-value')
+    before = sudo_calls.read_bytes() if sudo_calls.exists() else b''
+    default_volume = subprocess.run([*public, '--select', 'linux_luks_configuration'], env=env, text=True, capture_output=True)
+    assert default_volume.returncode == 0, default_volume.stderr
+    assert (sudo_calls.read_bytes() if sudo_calls.exists() else b'') == before
+    for action in ('--select', '--reconfigure', '--uninstall'):
+        result = subprocess.run([*public, action, 'linux_luks_configuration', '--components', 'encrypted_volume'],
+                                env=explicit, text=True, capture_output=True)
+        assert result.returncode == 0, (action, result.stderr)
+        assert 'fixture-secret-value' not in result.stdout + result.stderr
+        sudo_command = sudo_calls.read_text().splitlines()[-1]
+        assert '--preserve-env=LUKS_TARGET_DEVICE,' in sudo_command and 'LUKS_PASSPHRASE' in sudo_command, sudo_command
+        assert 'fixture-secret-value' not in sudo_command
+    detected = subprocess.run([*public, '--detect'], env=explicit, text=True, capture_output=True)
+    assert detected.returncode == 0, detected.stderr
+    assert 'linux_luks_configuration\tencrypted_volume\tinstalled' in detected.stdout.splitlines(), detected.stdout
 print('PASS: hub detect/export, complete selection, reconfigure/removal, dry-run and rejection preserve owner state')
