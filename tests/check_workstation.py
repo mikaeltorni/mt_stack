@@ -51,6 +51,8 @@ with tempfile.TemporaryDirectory() as directory:
     environment = dict(os.environ, PATH=str(bin_dir) + ':' + os.environ['PATH'], HUB_CALLS=str(calls),
                        HUB_RECEIPT_PATHS=str(receipt_paths), ISC_RECEIPT_DIR=str(sandbox / 'user-receipts'),
                        HUB_PROJECTS=str(projects), HUB_REPOS=' '.join(owner for owner, _ in expected))
+    environment.pop('WINDOW_SELECTION_INDICATOR_DIR', None)
+    environment.pop('HUB_INDICATOR_OVERRIDE', None)
     command = ['bash', str(root / 'install.sh'), '--projects-dir', str(projects)]
     listed = subprocess.run(command + ['--workstation', '--list'], env=environment, text=True, capture_output=True, timeout=10)
     assert listed.returncode == 0, listed.stderr
@@ -77,7 +79,14 @@ case "$*" in
 esac
 ''' if owner == 'linux_programming_setup' else ''
         )
-        detection = 'printf "cursor_skills\\tinstalled\\n"' if context_check else ':'
+        if owner == 'agent_command_center':
+            context_check = '''
+case "$*" in
+  --default|--detect)
+    test "$WINDOW_SELECTION_INDICATOR_DIR" = "${HUB_INDICATOR_OVERRIDE:-$HUB_PROJECTS/linux_window_selection_indicator}" || exit 15 ;;
+esac
+'''
+        detection = 'printf "cursor_skills\\tinstalled\\n"' if owner == 'linux_programming_setup' else ':'
         (checkout / 'install.sh').write_text(
             '#!/bin/sh\n' + context_check + 'case "$1" in\n'
             f'--list-components) printf "{metadata}" ;;\n'
@@ -132,6 +141,12 @@ esac
         'linux_codex_claude_code_setup no 1 --default',
         'agent_command_center no 1 --default',
     ], calls.read_text()
+    custom_indicator = str(sandbox / 'explicit indicator checkout')
+    with_override = dict(environment, WINDOW_SELECTION_INDICATOR_DIR=custom_indicator,
+                         HUB_INDICATOR_OVERRIDE=custom_indicator)
+    result = subprocess.run(command + ['--workstation', '--select', 'agent_command_center'], env=with_override,
+                            text=True, capture_output=True, timeout=10)
+    assert result.returncode == 0 and calls.read_text().splitlines()[-1] == 'agent_command_center no 1 --default', result.stderr
     names = ','.join(new_owners)
     for flags in ([], ['--workstation']):
         selected = subprocess.run(command + flags + ['--select', names, '--offline'], env=environment, text=True, capture_output=True, timeout=10)

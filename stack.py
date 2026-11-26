@@ -115,7 +115,7 @@ def parse_arguments(arguments):
 def load_manifest(workstation, projects):
     """Load and validate the selected repository profile.
     Parameters: workstation - whether to use existing workstation checkouts; projects - resolved projects parent.
-    Returns: ordered validated metadata, including which optional workstation owners may be fetched.
+    Returns: ordered validated owner metadata, optional fetch eligibility and explicit sibling checkout paths.
     """
     print(f'workstation={workstation!r} projects={projects!r}', file=sys.stderr)
     result = json.loads((ROOT / ('workstation.json' if workstation else 'repositories.json')).read_text())
@@ -131,14 +131,21 @@ def load_manifest(workstation, projects):
             row['default_components'] = tuple(row['default_components'])
             row['fetch_optional'] = row['name'] in public_owners
     validate_manifest(result, workstation)
-    if workstation:
-        for row in result:
-            if row['name'] == 'linux_programming_setup':
-                row['environment'] = {
-                    'PROJECTS_DIR': str(projects),
-                    'PROGRAMMING_PROMPTS_DIR': str(projects / 'programming_prompts'),
-                    'CURSOR_SKILLS_REPOS': ' '.join(owner['name'] for owner in result),
-                }
+    for row in result:
+        if workstation and row['name'] == 'linux_programming_setup':
+            row['environment'] = {
+                'PROJECTS_DIR': str(projects),
+                'PROGRAMMING_PROMPTS_DIR': str(projects / 'programming_prompts'),
+                'CURSOR_SKILLS_REPOS': ' '.join(owner['name'] for owner in result),
+            }
+        elif row['name'] == 'linux_codex_claude_code_setup':
+            row['environment'] = {
+                'PROGRAMMING_PROMPTS_DIR': os.environ.get('PROGRAMMING_PROMPTS_DIR') or str(projects / 'programming_prompts'),
+            }
+        elif row['name'] == 'agent_command_center':
+            row['environment'] = {
+                'WINDOW_SELECTION_INDICATOR_DIR': os.environ.get('WINDOW_SELECTION_INDICATOR_DIR') or str(projects / 'linux_window_selection_indicator'),
+            }
     print(result, file=sys.stderr)
     return result
 

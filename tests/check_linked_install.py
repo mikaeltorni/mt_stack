@@ -88,10 +88,16 @@ with tempfile.TemporaryDirectory() as directory:
     projects = sandbox / 'projects'
     command = ['bash', str(root/'install.sh'), '--projects-dir', str(projects)]
     skills = 'skill-ssh-vm,dispatch-skill-github-seo,dispatch-skill-github-portfolio-scan'
-    preview = subprocess.run(command + ['--default', '--dry-run'], text=True, capture_output=True, timeout=10)
+    env = dict(os.environ)
+    env.pop('PROGRAMMING_PROMPTS_DIR', None)
+    preview = subprocess.run(command + ['--default', '--dry-run'], env=env, text=True, capture_output=True, timeout=10)
     assert preview.returncode == 0 and not projects.exists(), preview.stderr
     lines = preview.stdout.splitlines()
     assert len(lines) == 2, lines
     assert 'clone --single-branch --branch main -- https://github.com/mikaeltorni/linux_codex_claude_code_setup.git' in lines[0], lines[0]
-    assert lines[1] == f'bash {projects}/linux_codex_claude_code_setup/install.sh --select {skills}', lines[1]
+    assert lines[1] == f'env PROGRAMMING_PROMPTS_DIR={projects}/programming_prompts bash {projects}/linux_codex_claude_code_setup/install.sh --select {skills}', lines[1]
+    env['PROGRAMMING_PROMPTS_DIR'] = str(sandbox / 'explicit prompts checkout')
+    override = subprocess.run(command + ['--default', '--dry-run'], env=env, text=True, capture_output=True, timeout=10)
+    assert override.returncode == 0 and not projects.exists(), override.stderr
+    assert f"PROGRAMMING_PROMPTS_DIR={env['PROGRAMMING_PROMPTS_DIR']}" in override.stdout, override.stdout
 print('PASS: linked defaults use the public CLI Setup owner and select only its three default skills')
