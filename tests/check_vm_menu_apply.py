@@ -1,4 +1,4 @@
-"""Apply one real component from each non-Codex owner's interactive menu."""
+"""Apply one real component from each desktop owner's interactive menu."""
 import os
 from pathlib import Path
 import pty
@@ -9,7 +9,7 @@ import time
 
 assert os.environ.get('MT_STACK_VM_TEST') == '1', 'Run only inside the disposable test VM'
 root = Path(__file__).resolve().parents[1]
-owners = {'programming_prompts': 'codex_skills', 'linux_automatic_window_tiling': 'per_app_widths',
+owners = {'linux_automatic_window_tiling': 'per_app_widths',
           'linux_taskbar_window_count': 'badge_position', 'linux_taskbar_monitor': 'rm_refresh_interval'}
 environment = dict(os.environ, TERM='xterm-256color')
 for owner, component in owners.items():

@@ -9,7 +9,7 @@ import time
 
 assert os.environ.get('MT_STACK_VM_TEST') == '1', 'Run only inside the disposable test VM'
 root = Path(__file__).resolve().parents[1]
-owners = ('programming_prompts', 'codex', 'linux_automatic_window_tiling',
+owners = ('linux_codex_claude_code_setup', 'codex', 'linux_automatic_window_tiling',
           'linux_taskbar_window_count', 'linux_taskbar_monitor')
 environment = dict(os.environ, TERM='xterm-256color')
 for owner in owners:
@@ -30,12 +30,14 @@ for owner in owners:
                 break
         assert b'cancel' in data.lower() or b'Selection [q]:' in data or b'Configure components' in data, (owner, data.decode(errors='replace'))
         os.write(master, b'q\n')
-        process.wait(timeout=10)
-        while select.select([master], [], [], 0)[0]:
-            try:
-                data += os.read(master, 65536)
-            except OSError:
-                break
+        deadline = time.monotonic() + 10
+        while process.poll() is None and time.monotonic() < deadline:
+            if select.select([master], [], [], 0.2)[0]:
+                try:
+                    data += os.read(master, 65536)
+                except OSError:
+                    break
+        process.wait(timeout=2)
         assert process.returncode == 0, (owner, process.returncode, data.decode(errors='replace'))
     finally:
         if process.poll() is None:

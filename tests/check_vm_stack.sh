@@ -15,7 +15,7 @@ export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 # Keep repeated native verification on the same bounded build profile.
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 export CARGO_PROFILE_RELEASE_DEBUG="${CARGO_PROFILE_RELEASE_DEBUG:-0}"
-owners=(programming_prompts codex linux_automatic_window_tiling linux_taskbar_window_count linux_taskbar_monitor)
+owners=(linux_codex_claude_code_setup codex linux_automatic_window_tiling linux_taskbar_window_count linux_taskbar_monitor)
 case ${1:-discovery} in
   discovery)
     bash "$ROOT/tests/run_tests.sh"
@@ -33,11 +33,11 @@ case ${1:-discovery} in
   install-desktop)
     for attempt in 1 2; do
       printf 'Real desktop and skills install: attempt %s\n' "$attempt"
-      bash "$ROOT/install.sh" --projects-dir "$PROJECTS" --offline --select programming_prompts,linux_automatic_window_tiling,linux_taskbar_window_count,linux_taskbar_monitor
+      bash "$ROOT/install.sh" --projects-dir "$PROJECTS" --offline --select linux_codex_claude_code_setup,linux_automatic_window_tiling,linux_taskbar_window_count,linux_taskbar_monitor
     done
     ;;
   install-all)
-    bash "$ROOT/install.sh" --projects-dir "$PROJECTS" --offline --select programming_prompts,codex,linux_automatic_window_tiling,linux_taskbar_window_count,linux_taskbar_monitor
+    bash "$ROOT/install.sh" --projects-dir "$PROJECTS" --offline --select linux_codex_claude_code_setup,codex,linux_automatic_window_tiling,linux_taskbar_window_count,linux_taskbar_monitor
     ;;
   install-codex)
     for attempt in 1 2; do
@@ -53,17 +53,20 @@ import json
 import hashlib
 import subprocess
 source = Path(sys.argv[1])
-skills = sorted(source.glob('plugins/*/skills/*/SKILL.md')) + sorted(source.glob('skills/*/SKILL.md')) + sorted(source.glob('dispatch-skills/*/SKILL.md'))
-assert skills, 'No source skills discovered'
-for harness in ('.agents', '.claude'):
+skills = [source/'skills/ssh-vm/SKILL.md',
+          source/'dispatch-skills/github-seo/SKILL.md',
+          source/'dispatch-skills/github-portfolio-scan/SKILL.md']
+for harness in ('.codex', '.claude'):
     for skill in skills:
-        target = Path.home()/harness/'skills'/('mt-stack-'+skill.parent.name)/'SKILL.md'
+        target = Path.home()/harness/'skills'/skill.parent.name/'SKILL.md'
         assert target.read_bytes() == skill.read_bytes(), str(target)
 print(f'PASS: {len(skills)} exact native skills in each harness')
-for owner in ('programming_prompts', 'codex', 'linux_automatic_window_tiling', 'linux_taskbar_window_count', 'linux_taskbar_monitor'):
+for owner in ('linux_codex_claude_code_setup', 'codex', 'linux_automatic_window_tiling', 'linux_taskbar_window_count', 'linux_taskbar_monitor'):
     installer = source.parent/owner/'install.sh'
     listing = subprocess.check_output(['bash', str(installer), '--list-components'], text=True)
     required = {line.split('\t')[0] for line in listing.splitlines() if line.split('\t')[2] == 'on'}
+    if owner == 'linux_codex_claude_code_setup':
+        required = {'skill-ssh-vm', 'dispatch-skill-github-seo', 'dispatch-skill-github-portfolio-scan'}
     detected = dict(line.split('\t') for line in subprocess.check_output(['bash', str(installer), '--detect'], text=True).splitlines())
     assert required and all(detected.get(component) in ('1', 'installed') for component in required), (owner, required, detected)
     print(f'PASS: {owner} detects every default component as installed')

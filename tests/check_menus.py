@@ -11,7 +11,8 @@ import time
 root = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as directory:
     master, slave = pty.openpty()
-    process = subprocess.Popen(['bash', str(root/'install.sh'), '--menu', '--dry-run'], stdin=slave, stdout=slave, stderr=slave, env=dict(os.environ, HOME=directory))
+    projects = Path(directory)/'projects'
+    process = subprocess.Popen(['bash', str(root/'install.sh'), '--projects-dir', str(projects), '--menu', '--dry-run'], stdin=slave, stdout=slave, stderr=slave, env=dict(os.environ, HOME=directory))
     os.close(slave)
     data = b''
     deadline = time.monotonic()+10
