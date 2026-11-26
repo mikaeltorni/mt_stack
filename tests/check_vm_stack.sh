@@ -89,8 +89,35 @@ PY
     python3 "$ROOT/tests/check_vm_code_mode.py"
     env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin bash -lc 'set -e; test "$(command -v codex)" = "$HOME/.local/bin/codex"; test "$(command -v codex-code-mode-host)" = "$HOME/.local/bin/codex-code-mode-host"; codex --version'
     ;;
+  workstation-panel)
+    panel=dash-to-panel@jderose9.github.com
+    for uuid in "$panel" workspace-window-count@local Resource_Monitor@Ory0n; do
+      information="$(LC_ALL=C gnome-extensions info "$uuid")"
+      printf '%s\n' "$information"
+      [[ $information == *'State: ACTIVE'* ]]
+    done
+    information="$(LC_ALL=C gnome-extensions info ubuntu-dock@ubuntu.com)"
+    [[ $information == *'Enabled: No'* ]]
+    [[ $(gsettings get org.gnome.shell disable-user-extensions) == false ]]
+    systemctl --user is-enabled --quiet dash-to-panel-reapply.service
+    python3 - <<'PY'
+import re
+import subprocess
+
+width, height = map(int, subprocess.check_output(['xdotool', 'getdisplaygeometry'], text=True).split())
+output = subprocess.check_output(['xprop', '-root', '_NET_WORKAREA'], text=True)
+areas = list(map(int, re.findall(r'-?\d+', output.split('=', 1)[1])))
+assert areas and len(areas) % 4 == 0, output
+for offset in range(0, len(areas), 4):
+    x, y, usable_width, usable_height = areas[offset:offset + 4]
+    assert (x, y, usable_width) == (0, 0, width) and 0 < usable_height < height, (
+        'expected a bottom-only reservation on a single X11 display', (width, height), (x, y, usable_width, usable_height)
+    )
+print('PASS: every workspace reserves space only at the bottom of the display')
+PY
+    ;;
   *)
-    printf 'Usage: MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh [discovery|install-desktop|install-codex|install-all|installed]\n' >&2
+    printf 'Usage: MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh [discovery|install-desktop|install-codex|install-all|installed|workstation-panel]\n' >&2
     exit 2
     ;;
 esac
