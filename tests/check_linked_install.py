@@ -20,18 +20,18 @@ with tempfile.TemporaryDirectory() as directory:
         subprocess.run(['git','-C',str(checkout),'remote','add','origin',row['source']+'.git'],check=True)
         (checkout/'install.sh').write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$HUB_CALLS"\n')
     env = dict(os.environ, HUB_CALLS=str(temporary/'calls'))
-    result = subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--select','programming_prompts'],env=env,text=True,capture_output=True)
+    result = subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--select','linux_taskbar_window_count'],env=env,text=True,capture_output=True)
     assert result.returncode == 0, result.stderr
     assert (temporary/'calls').read_text()=='--default\n'
-    owner_installer = projects/'programming_prompts/install.sh'
+    owner_installer = projects/'linux_taskbar_window_count/install.sh'
     original = owner_installer.read_text()
     owner_installer.write_text(
         '#!/bin/sh\nprintf "%s %s <%s>\\n" "$INSTALLER_NO_REBOOT" "$ISC_NO_REBOOT" "$*" >> "$HUB_CALLS"\n'
     )
     (temporary/'calls').write_text('')
     commands = (
-        (['--select', 'programming_prompts'], '--default'),
-        (['--configure', 'programming_prompts'], ''),
+        (['--select', 'linux_taskbar_window_count'], '--default'),
+        (['--configure', 'linux_taskbar_window_count'], ''),
     )
     for arguments, expected in commands:
         inv_env = dict(env, INSTALLER_NO_REBOOT='0', ISC_NO_REBOOT='0')
@@ -65,18 +65,33 @@ with tempfile.TemporaryDirectory() as directory:
     (seed/'install.sh').write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$HUB_CALLS"\n')
     subprocess.run(['git','-C',str(seed),'add','install.sh'],check=True)
     subprocess.run(['git','-C',str(seed),'-c','user.name=Test','-c','user.email=test@example.invalid','commit','-qm','installer fixture'],check=True)
-    remote = temp/'remotes/programming_prompts.git'
+    remote = temp/'remotes/linux_taskbar_window_count.git'
     remote.parent.mkdir()
     subprocess.run(['git','clone','--bare','-q',str(seed),str(remote)],check=True)
     config = temp/'gitconfig'
     subprocess.run(['git','config','--file',str(config),'url.'+remote.parent.as_uri()+'/.insteadOf','https://github.com/mikaeltorni/'],check=True)
     projects = temp/'fresh-projects'
     env = dict(os.environ,GIT_CONFIG_GLOBAL=str(config),HUB_CALLS=str(temp/'calls'))
-    result = subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--select','programming_prompts','--offline'],env=env,text=True,capture_output=True)
+    result = subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--select','linux_taskbar_window_count','--offline'],env=env,text=True,capture_output=True)
     assert result.returncode != 0 and not projects.exists(), result.stderr
     for attempt in range(2):
-        result = subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--select','programming_prompts'],env=env,text=True,capture_output=True)
+        result = subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--select','linux_taskbar_window_count'],env=env,text=True,capture_output=True)
         assert result.returncode == 0, result.stderr
     assert (temp/'calls').read_text() == '--default\n--default\n'
-    assert (projects/'programming_prompts/.git').is_dir()
+    assert (projects/'linux_taskbar_window_count/.git').is_dir()
 print('PASS: fresh public-URL clone, offline rejection and unchanged checkout reuse')
+
+# The public prompt catalog is content-only. The linked profile should obtain
+# the published Linux CLI Setup installer and select only the three default skills.
+with tempfile.TemporaryDirectory() as directory:
+    sandbox = Path(directory)
+    projects = sandbox / 'projects'
+    command = ['bash', str(root/'install.sh'), '--projects-dir', str(projects)]
+    skills = 'skill-ssh-vm,dispatch-skill-github-seo,dispatch-skill-github-portfolio-scan'
+    preview = subprocess.run(command + ['--default', '--dry-run'], text=True, capture_output=True, timeout=10)
+    assert preview.returncode == 0 and not projects.exists(), preview.stderr
+    lines = preview.stdout.splitlines()
+    assert len(lines) == 2, lines
+    assert 'clone --single-branch --branch main -- https://github.com/mikaeltorni/linux_codex_claude_code_setup.git' in lines[0], lines[0]
+    assert lines[1] == f'bash {projects}/linux_codex_claude_code_setup/install.sh --select {skills}', lines[1]
+print('PASS: linked defaults use the public CLI Setup owner and select only its three default skills')

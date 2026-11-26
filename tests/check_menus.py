@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as directory:
         if select.select([master], [], [], 0.2)[0]:
             data += os.read(master, 65536)
     assert b'Installation Components' in data, data.decode(errors='replace')
-    assert b'programming_prompts' in data and b'codex' in data, data
+    assert b'linux_codex_claude_code_setup' in data and b'codex' in data, data
     os.write(master, b'\r')
     deadline = time.monotonic() + 10
     while process.poll() is None and time.monotonic() < deadline:

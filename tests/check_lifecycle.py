@@ -34,19 +34,29 @@ apply_component() { printf 'parameters=none\\n0\\n' >&2; }
 # Parameters: none. Returns: zero.
 remove_component() { printf 'parameters=none\\n0\\n' >&2; }
 ISC_COMPONENTS=("alpha|Alpha|on|apply_component||remove_component" "beta|Beta|off|apply_component||remove_component")
+for default_id in ${HUB_PROFILE_IDS:-}; do
+  if [[ "$ISC_REPO_NAME" == linux_codex_claude_code_setup ]]; then
+    ISC_COMPONENTS+=("$default_id|Skill|off|apply_component||remove_component")
+  fi
+done
 case "${1:-}" in
  --select|--select=*|--uninstall|--uninstall=*|--reconfigure|--reconfigure=*|--default|--all)
   printf '%s:%s\\n' "$ISC_REPO_NAME" "$*" >> "$OWNER_CALLS" ;;
 esac
 component_main "$@"
 ''')
+    defaults = ('skill-ssh-vm', 'dispatch-skill-github-seo', 'dispatch-skill-github-portfolio-scan')
+    cli_owner = 'linux_codex_claude_code_setup'
     env = dict(PATH=os.environ['PATH'], HOME=str(home), USER=os.environ.get('USER', 'mk'),
                OWNER_CALLS=str(calls), XDG_STATE_HOME=str(temporary/'state'),
-               XDG_CACHE_HOME=str(temporary/'cache'), TERM='xterm')
+               XDG_CACHE_HOME=str(temporary/'cache'), TERM='xterm', HUB_PROFILE_IDS=' '.join(defaults))
     public = ['bash', str(ROOT/'install.sh'), '--projects-dir', str(projects), '--offline']
     result = subprocess.run([*public, '--detect'], env=env, text=True, capture_output=True)
     assert result.returncode == 0, (result.stdout, result.stderr)
-    assert set(result.stdout.splitlines()) == {row['name']+'\t'+component+'\tabsent' for row in rows for component in ('alpha', 'beta')}, result.stdout
+    assert set(result.stdout.splitlines()) == {
+        row['name']+'\t'+component+'\tabsent'
+        for row in rows for component in ('alpha', 'beta', *(defaults if row['name'] == cli_owner else ()))
+    }, result.stdout
     assert not calls.exists()
     result = subprocess.run([*public, '--export-selection'], env=env, text=True, capture_output=True)
     assert result.returncode == 0, (result.stdout, result.stderr)
@@ -56,7 +66,8 @@ component_main "$@"
     for row in rows:
         record = document['repos'][row['name']]
         assert record['enabled'] == int(row['default']), (row, record)
-        assert record['components']['alpha']['on'] == 1 and record['components']['beta']['on'] == 0, record
+        selected = {name for name, component in record['components'].items() if component['on']}
+        assert selected == (set(defaults) if row['name'] == cli_owner else {'alpha'}), record
     assert not calls.exists()
     result = subprocess.run([*public, '--all'], env=env, text=True, capture_output=True)
     assert result.returncode == 0, (result.stdout, result.stderr)
@@ -64,13 +75,13 @@ component_main "$@"
     assert calls.read_text() == expected, calls.read_text()
     for arguments, additions in (
         (['--all', '--components', 'codex=alpha'], ''.join(row['name'] + (':--select alpha\n' if row['name'] == 'codex' else ':--all\n') for row in rows)),
-        (['--uninstall', 'programming_prompts,codex', '--components', 'programming_prompts=alpha', '--components', 'codex=beta'], 'programming_prompts:--uninstall alpha\ncodex:--uninstall beta\n'),
+        (['--uninstall', 'linux_taskbar_window_count,codex', '--components', 'linux_taskbar_window_count=alpha', '--components', 'codex=beta'], 'codex:--uninstall beta\nlinux_taskbar_window_count:--uninstall alpha\n'),
         (['--reconfigure', 'codex', '--components', 'alpha'], 'codex:--reconfigure alpha\n'),
         (['--reconfigure', 'codex'], 'codex:--reconfigure alpha\n'),
-        (['--reconfigure', 'programming_prompts,codex', '--components', 'programming_prompts=beta', '--components', 'codex=alpha'], 'programming_prompts:--reconfigure beta\ncodex:--reconfigure alpha\n'),
+        (['--reconfigure', 'linux_taskbar_window_count,codex', '--components', 'linux_taskbar_window_count=beta', '--components', 'codex=alpha'], 'codex:--reconfigure alpha\nlinux_taskbar_window_count:--reconfigure beta\n'),
         (['--reconfigure', 'codex', '--components', ''], 'codex:--reconfigure \n'),
-        (['--uninstall', 'programming_prompts'], 'programming_prompts:--uninstall beta\n'),
-        (['--uninstall', 'programming_prompts'], ''),
+        (['--uninstall', 'linux_taskbar_window_count'], 'linux_taskbar_window_count:--uninstall beta\n'),
+        (['--uninstall', 'linux_taskbar_window_count'], ''),
         (['--uninstall', 'codex', '--components', ''], 'codex:--uninstall \n'),
     ):
         result = subprocess.run([*public, *arguments], env=env, text=True, capture_output=True)
@@ -80,10 +91,10 @@ component_main "$@"
     result = subprocess.run([*public, '--detect'], env=env, text=True, capture_output=True)
     assert result.returncode == 0, (result.stdout, result.stderr)
     states = {tuple(line.split('\t')[:2]): line.split('\t')[2] for line in result.stdout.splitlines()}
-    assert states['programming_prompts', 'alpha'] == states['programming_prompts', 'beta'] == 'absent', states
+    assert states['linux_taskbar_window_count', 'alpha'] == states['linux_taskbar_window_count', 'beta'] == 'absent', states
     assert states['codex', 'alpha'] == 'installed' and states['codex', 'beta'] == 'absent', states
     for arguments in (
-        ['--uninstall', 'programming_prompts,codex', '--components', 'programming_prompts=alpha', '--components', 'codex=unknown'],
+        ['--uninstall', 'linux_taskbar_window_count,codex', '--components', 'linux_taskbar_window_count=alpha', '--components', 'codex=unknown'],
         ['--reconfigure', 'codex', '--components', 'alpha,alpha'],
         ['--uninstall'], ['--reconfigure'], ['--all', '--default'],
         ['--detect', '--components', 'alpha'], ['--export-selection', '--components', 'alpha'],
