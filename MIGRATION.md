@@ -1,5 +1,49 @@
 # Linked repository migration audit
 
+## Ubuntu VM verification on 2026-11-26
+
+The Ubuntu 24.04.5 live guest ran GNOME 46 on X11. All 23 public repositories
+in the original two profiles cloned without credentials. The 22 public
+installer owners and the privately fetched Agent Command Center returned
+catalogs matching their standalone installers. Programming Prompts was
+verified as a content source.
+
+The workstation profile installed across all 13 default owners. Nine MT Stack
+extensions were active after the X11 Shell reload. The guest first detected
+52 of 53 default components, and then detected all 53 after the window
+placement service recognized a simulated mouse with a Back button. The boot
+ID and cursor size matched the values recorded before installation.
+
+| Local change | Verified VM result |
+| --- | --- |
+| `436405c` | Cold `--detect` and `--export-selection` previews succeeded in both profiles without creating checkouts. |
+| `1229ef1` | The linked default installed the three selected skill files in Codex and Claude, with exact source parity. |
+| `38b7c31` | MT Stack passed LUKS target and format-consent checks, then provisioned and reopened a separate 192 MiB fixture. Receipt removal preserved its contents. |
+| `4179749` | Linux CLI Setup used the selected Programming Prompts checkout and Agent Command Center installed its tracker and Kitty help from a custom checkout parent. |
+
+The framework passed install, reconfigure, and uninstall. Selected Kitty and
+Claude Code Status Bar components installed successfully. The taskbar status,
+standalone TTS and model-free LM Studio installs returned success. Owner tests
+passed for Kitty (23), LM Studio (30), TTS (39), and the taskbar installer (106).
+The guest responded to the configured workspace shortcut.
+
+Separately, the local hub suite passed after the VM runner update (`f61a63e`)
+and the component diagnostic repair (`62b263d`). Both `--all --dry-run` plans
+matched the registry order for all 12 linked owners and 22 workstation owners.
+Across 23 distinct owners, all 210 invalid selections returned exit 2 without
+planning an action. The Codex fork's installer fixture passed with simulated
+binaries.
+
+Catalog reads marked the bundled `safe_system_action.sh` executable in 12 of
+the audited checkouts. The shared loader produced mode changes from `100644`
+to `100755`. The file contents, checked-out revisions, and isolated user state
+matched their baselines. The framework owns the loader and its generated copies.
+
+The VM stopped responding during the native Codex build. A current build
+result, Code Mode IPC check, the updated discovery runner, and the remaining
+desktop runtime checks still require a responsive guest. Authenticated provider
+accounts and optional LLM models remain untested in this run.
+
 ## Public release on 2026-11-25
 
 MT Stack was published from a reviewed source snapshot at
