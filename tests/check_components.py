@@ -23,9 +23,27 @@ with tempfile.TemporaryDirectory() as directory:
     result=subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--select','linux_taskbar_window_count','--components','skills'],env=env,text=True,capture_output=True)
     assert result.returncode==0,result.stderr
     assert (temp/'calls').read_text()=='--select skills\n'
-    for args in (['--select','linux_taskbar_window_count','--components','unknown'],['--select','linux_taskbar_window_count,codex','--components','skills'],['--select','codex','--components','skills,skills']):
-        result=subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),*args],env=env,text=True,capture_output=True)
-        assert result.returncode!=0 and (temp/'calls').read_text()=='--select skills\n',(args,result.stdout,result.stderr)
+    component_errors = [
+        ('unknown', 'select one or more known component IDs; use --list-components OWNER'),
+        ('skills,skills', 'duplicate component selection'),
+    ]
+    rejected = [
+        ([action, 'codex', '--components', ids], diagnostic)
+        for action in ('--select', '--reconfigure', '--uninstall')
+        for ids, diagnostic in component_errors
+    ]
+    rejected.extend([
+        (['--select', 'linux_taskbar_window_count,codex', '--components', 'skills'],
+         'unqualified --components requires exactly one selected repository'),
+        (['--select', 'unknown'], 'select one or more known repository names; use --list'),
+        (['--select', 'codex,codex'], 'duplicate repository selection'),
+    ])
+    for args, diagnostic in rejected:
+        result = subprocess.run(['bash', str(root/'install.sh'), '--projects-dir', str(projects), *args],
+                                env=env, text=True, capture_output=True)
+        assert result.returncode == 2 and not result.stdout, (args, result.stdout, result.stderr)
+        assert result.stderr.splitlines()[-2:] == [diagnostic, '2'], (args, result.stderr)
+        assert (temp/'calls').read_text() == '--select skills\n', (args, (temp/'calls').read_text())
     result=subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--configure','codex','--dry-run'],env=env,text=True,capture_output=True)
     assert result.returncode==0 and str(projects/'codex/install.sh') in result.stdout,result.stderr
     assert (temp/'calls').read_text()=='--select skills\n'

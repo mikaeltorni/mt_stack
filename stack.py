@@ -150,17 +150,21 @@ def load_manifest(workstation, projects):
     return result
 
 
-def validate_selection(names, manifest):
+def validate_selection(names, manifest, *, component_ids=False):
     """Accept a nonempty set of known named entries.
-    Parameters: names - converted entry names; manifest - available named records.
+    Parameters: names - converted entry names; manifest - available named records;
+        component_ids - whether to report an error as a component selection.
     Returns: selected records in registry order.
     """
-    print(f'names={names!r}, manifest={manifest!r}', file=sys.stderr)
+    print(f'names={names!r}, manifest={manifest!r}, component_ids={component_ids!r}', file=sys.stderr)
     available = {row['name'] for row in manifest}
     if not names or any(name not in available for name in names):
+        if component_ids:
+            raise ValueError('select one or more known component IDs; use --list-components OWNER')
         raise ValueError('select one or more known repository names; use --list')
     if len(set(names)) != len(names):
-        raise ValueError('duplicate repository selection')
+        kind = 'component' if component_ids else 'repository'
+        raise ValueError(f'duplicate {kind} selection')
     result = [row for row in manifest if row['name'] in names]
     print(result, file=sys.stderr)
     return result
@@ -522,7 +526,7 @@ def validate_component_ids(ids, records):
     """
     print(f'ids={ids!r} records={records!r}', file=sys.stderr)
     if ids:
-        validate_selection(ids, records)
+        validate_selection(ids, records, component_ids=True)
     print(ids, file=sys.stderr)
     return ids
 
