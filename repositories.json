@@ -1,13 +1,14 @@
 [
   {
-    "name": "programming_prompts",
-    "purpose": "Coding-agent policies, plugins and skills installed by the CLI setup",
-    "source": "https://github.com/mikaeltorni/programming_prompts",
-    "github_id": "R_kgDOOL21WQ",
-    "branch": "master",
+    "name": "linux_codex_claude_code_setup",
+    "purpose": "Coding-agent CLI and Programming Prompts skill installer",
+    "source": "https://github.com/mikaeltorni/linux_codex_claude_code_setup",
+    "github_id": "R_kgDOTAr_kw",
+    "branch": "main",
     "visibility": "public",
     "kind": "linked",
     "default": true,
+    "default_components": ["skill-ssh-vm", "dispatch-skill-github-seo", "dispatch-skill-github-portfolio-scan"],
     "category": "linux-development",
     "installer": "install.sh"
   },

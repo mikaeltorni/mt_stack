@@ -74,9 +74,16 @@ with tempfile.TemporaryDirectory(prefix='stack menu ') as directory:
         subprocess.run(['git', '-C', str(owner), 'remote', 'add', 'origin', row['source']+'.git'], check=True)
         (owner/'install.sh').write_text('''#!/bin/bash
 set -eu
+owner=$(basename "$PWD")
 case "${1:-}" in
- --list-components) printf 'alpha\\tAlpha component\\ton\\n beta\\tBeta component\\toff\\n' | sed 's/^ //' ;;
- --detect) if [[ $(basename "$PWD") == codex ]]; then printf 'alpha\\t0\\nbeta\\t0\\n'; else printf 'alpha\\tabsent\\nbeta\\tabsent\\n'; fi ;;
+ --list-components)
+   if [[ "$owner" == linux_codex_claude_code_setup ]]; then
+     printf 'skill-ssh-vm\\tAlpha component\\toff\\nbeta\\tBeta component\\ton\\n'
+     printf 'dispatch-skill-github-seo\\tSEO\\toff\\ndispatch-skill-github-portfolio-scan\\tPortfolio\\toff\\n'
+   else
+     printf 'alpha\\tAlpha component\\ton\\nbeta\\tBeta component\\toff\\n'
+   fi ;;
+ --detect) if [[ "$owner" == codex ]]; then printf 'alpha\\t0\\nbeta\\t0\\n'; else printf 'beta\\tabsent\\n'; fi ;;
  --list-configurable-components) printf 'beta\\n' ;;
  --list-select-configure-components|--list-component-config-values) : ;;
  --configure-component) [[ "$2" == beta ]]; printf '%s:beta\\n' "$(basename "$PWD")" >> "$HUB_CONFIG_CALLS"; printf 'Configured beta\\n' ;;
@@ -97,22 +104,23 @@ esac
         (b'Installation Components', b'\r'),
     ])
     assert code == 0, output
-    expected = 'programming_prompts:--select:beta\ncodex:--select:alpha\n'
+    first_selection = 'beta,dispatch-skill-github-seo,dispatch-skill-github-portfolio-scan'
+    expected = f'linux_codex_claude_code_setup:--select:{first_selection}\ncodex:--select:alpha\n'
     assert calls.read_text() == expected, calls.read_text()
     calls.unlink()
-    result = subprocess.run(['bash', str(ROOT/'install.sh'), '--offline', '--projects-dir', str(projects), '--select', 'programming_prompts,codex', '--components', 'programming_prompts=beta', '--components', 'codex=alpha'], env=env, text=True, capture_output=True)
+    result = subprocess.run(['bash', str(ROOT/'install.sh'), '--offline', '--projects-dir', str(projects), '--select', 'linux_codex_claude_code_setup,codex', '--components', f'linux_codex_claude_code_setup={first_selection}', '--components', 'codex=alpha'], env=env, text=True, capture_output=True)
     assert result.returncode == 0 and calls.read_text() == expected, (result.stdout, result.stderr)
     before = calls.read_bytes()
-    result = subprocess.run(['bash', str(ROOT/'install.sh'), '--offline', '--projects-dir', str(projects), '--select', 'programming_prompts,codex', '--components', 'programming_prompts=alpha', '--components', 'codex=unknown'], env=env, text=True, capture_output=True)
+    result = subprocess.run(['bash', str(ROOT/'install.sh'), '--offline', '--projects-dir', str(projects), '--select', 'linux_codex_claude_code_setup,codex', '--components', 'linux_codex_claude_code_setup=skill-ssh-vm', '--components', 'codex=unknown'], env=env, text=True, capture_output=True)
     assert result.returncode == 2 and calls.read_bytes() == before, (result.stdout, result.stderr)
     for assignment in (
-        ['--components','programming_prompts=alpha','--components','programming_prompts=beta'],
-        ['--components','programming_prompts=alpha,alpha'],
+        ['--components','linux_codex_claude_code_setup=alpha','--components','linux_codex_claude_code_setup=beta'],
+        ['--components','linux_codex_claude_code_setup=alpha,alpha'],
         ['--components','missing=alpha'],
         ['--components','=alpha'],
         ['--components','alpha'],
     ):
-        result = subprocess.run(['bash',str(ROOT/'install.sh'),'--offline','--projects-dir',str(projects),'--select','programming_prompts,codex',*assignment],env=env,text=True,capture_output=True)
+        result = subprocess.run(['bash',str(ROOT/'install.sh'),'--offline','--projects-dir',str(projects),'--select','linux_codex_claude_code_setup,codex',*assignment],env=env,text=True,capture_output=True)
         assert result.returncode == 2 and calls.read_bytes() == before,(assignment,result.stdout,result.stderr)
     code, output = run_menu(projects, env, [
         (b'Installation Components', b'\x1b[C'),
@@ -122,7 +130,7 @@ esac
     ])
     assert code == 0 and calls.read_bytes() == before, output
     configured = temporary / 'configured'
-    assert configured.read_text() == 'programming_prompts:beta\n'
+    assert configured.read_text() == 'linux_codex_claude_code_setup:beta\n'
     configured.unlink()
     code, output = run_menu(projects, env, [
         (b'Installation Components', b'\x1b[C'),
