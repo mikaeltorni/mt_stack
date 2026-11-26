@@ -5,6 +5,7 @@ import os
 import re
 import shlex
 import tempfile
+from contextlib import redirect_stdout
 from pathlib import Path
 import subprocess
 import sys
@@ -583,13 +584,17 @@ def read_owner_states(checkout, row, records):
 def query_repositories(mode, projects, offline, dry_run, manifest):
     """Inspect every linked owner without executing any installation action.
 
-    Parameters: mode - converted detect/export selector; manifest - registry metadata; projects - external checkout parent; offline - forbid cloning; dry_run - preserve clone preview behavior.
-    Returns: formatted owner/component states or a shared master configuration JSON document.
+    Parameters: mode - converted detect/export selector; manifest - registry metadata; projects - external checkout parent; offline - forbid cloning; dry_run - preview missing clones on stderr.
+    Returns: formatted component states or a shared master JSON document for owners available to query.
     """
     print(f'mode={mode!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     lines = []
     document = {'schema_version': 1, 'scope': 'master', 'repos': {}}
-    for row, checkout in aggregate_checkouts(manifest, projects, offline, dry_run):
+    with redirect_stdout(sys.stderr):
+        checkouts = aggregate_checkouts(manifest, projects, offline, dry_run)
+    for row, checkout in checkouts:
+        if dry_run and not checkout.exists():
+            continue
         records = read_components(checkout, row)
         if mode == 'detect':
             states = read_owner_states(checkout, row, records)

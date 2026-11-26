@@ -1,4 +1,5 @@
 """Verify explicit workstation fetch uses Git authentication and reuses checkouts."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -27,6 +28,19 @@ with tempfile.TemporaryDirectory() as directory:
     preview = subprocess.run(command + ['--workstation', '--fetch', '--dry-run'], env=environment, capture_output=True, text=True, timeout=10)
     assert preview.returncode == 0 and not projects.exists(), preview.stderr
     assert 'git clone' in preview.stdout and 'credential.helper=' not in preview.stdout, preview.stdout
+    query = ['bash', str(root / 'install.sh'), '--projects-dir', str(projects), '--dry-run']
+    for profile in ([], ['--workstation', '--fetch']):
+        for flag in ('--export-selection', '--detect'):
+            result = subprocess.run(query + profile + [flag], env=environment, capture_output=True, text=True, timeout=10)
+            assert result.returncode == 0 and not projects.exists(), (profile, flag, result.stderr)
+            assert ' clone --single-branch ' in result.stderr, result.stderr
+            assert ' clone --single-branch ' not in result.stdout, result.stdout
+            if flag == '--export-selection':
+                assert json.loads(result.stdout) == {'schema_version': 1, 'scope': 'master', 'repos': {}}
+            else:
+                assert not result.stdout.strip(), result.stdout
+    rejected = subprocess.run(query + ['--workstation', '--offline', '--export-selection'], env=environment, capture_output=True, text=True, timeout=10)
+    assert rejected.returncode == 2 and not projects.exists(), rejected.stderr
     fetched = subprocess.run(command + ['--workstation', '--fetch'], env=environment, capture_output=True, text=True, timeout=10)
     assert fetched.returncode == 0 and fetched.stdout.startswith('clock_calendar\tClock\ton\n'), (fetched.stdout, fetched.stderr)
     checkout = projects / owner
@@ -34,4 +48,14 @@ with tempfile.TemporaryDirectory() as directory:
     assert branch == 'owner-default', branch
     reused = subprocess.run(command + ['--workstation', '--offline'], env=environment, capture_output=True, text=True, timeout=10)
     assert reused.returncode == 0 and reused.stdout.startswith('clock_calendar\t'), reused.stderr
+    preview_catalog = subprocess.run(query + ['--workstation', '--fetch', '--export-selection'], env=environment, capture_output=True, text=True, timeout=10)
+    assert preview_catalog.returncode == 0, preview_catalog.stderr
+    expected_components = ('clock_calendar', 'dark_mode', 'terminal_theme', 'kitty_defaults', 'tmux_defaults')
+    assert json.loads(preview_catalog.stdout)['repos'] == {
+        owner: {'enabled': 1, 'components': {name: {'on': 1, 'uninstall': 0} for name in expected_components}}
+    }, preview_catalog.stdout
+    preview_status = subprocess.run(query + ['--workstation', '--fetch', '--detect'], env=environment, capture_output=True, text=True, timeout=10)
+    assert preview_status.returncode == 0, preview_status.stderr
+    assert preview_status.stdout.splitlines() == [f'{owner}\t{name}\tabsent' for name in expected_components], preview_status.stdout
+    assert sorted(projects.iterdir()) == [checkout], list(projects.iterdir())
 print('PASS: explicit fresh workstation clone, inherited Git authentication, default branch and offline reuse')
