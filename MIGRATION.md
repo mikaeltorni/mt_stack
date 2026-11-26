@@ -1,5 +1,27 @@
 # Linked repository migration audit
 
+## Bottom taskbar verification on 2026-11-26
+
+The earlier workstation profile explicitly selected five Linux Configuration
+Setup components and omitted that owner's default `dash_to_panel` component.
+The VM had the stock GNOME top bar and Ubuntu Dock on the left. Hub commit
+`861cff7` adds Dash-to-Panel to the workstation defaults.
+
+On the Ubuntu 24.04.5 VM with GNOME 46 on X11, the hub installed pinned
+Dash-to-Panel v73, disabled Ubuntu Dock, and detected all 54 defaults. After
+the in-place X11 Shell reload, the 1024×768 display reserved the bottom
+48 pixels on all eight workspaces. A four-window Terminal tiling check
+showed a window-count badge of four alongside live Resource Monitor metrics.
+The original favorites and the other enabled extensions were preserved.
+
+Linux Configuration Setup commit `4894b9f` writes the monitor positions in
+the format the extension expects and reports download failures through the
+installer exit status. A targeted hub reconfigure cleared a deliberately
+set top-panel override. The login reapply service ran successfully and
+the panel remained active at the bottom. The saved `workstation-panel`
+runner passed on the live VM and rejected a simulated top reservation.
+All remote commands used SSH with TTY allocation disabled.
+
 ## No-TTY Ubuntu rerun on 2026-11-26
 
 The fresh Ubuntu 24.04.5 live guest ran GNOME 46 on X11. The verified SSH

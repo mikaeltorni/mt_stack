@@ -141,8 +141,9 @@ Their explicit `PROGRAMMING_PROMPTS_DIR` and
 `WINDOW_SELECTION_INDICATOR_DIR` overrides remain available.
 
 `--default` installs base Ubuntu packages first, then GNOME, Kitty, and tmux
-settings. Task Workspaces provisions Rust before the native monitor, hotkey
-and workspace helpers. The remaining defaults cover tiling, taskbar tools,
+settings. The `dash_to_panel` component installs a bottom Dash-to-Panel taskbar
+and disables Ubuntu Dock. Task Workspaces provisions Rust before the native
+monitor, hotkey and workspace helpers. The remaining defaults cover tiling, taskbar tools,
 Cursor and the focused-window outline. The [workstation profile](workstation.json)
 lists the exact components. Cursor skills use the workstation registry and
 the public `programming_prompts` source.
@@ -158,6 +159,7 @@ bash install.sh --workstation --menu
 bash install.sh --workstation --list-components linux_configuration_setup
 bash install.sh --workstation --select linux_installations_setup,linux_configuration_setup --dry-run
 bash install.sh --workstation --select linux_configuration_setup --components dark_mode
+bash install.sh --workstation --reconfigure linux_configuration_setup --components dash_to_panel
 bash install.sh --workstation --fetch --select linux_codex_claude_code_setup,agent_command_center
 ```
 
@@ -174,6 +176,11 @@ The default profile was installed and run again on Ubuntu 24.04.5 with GNOME
 button tiler skipped because the virtual mouse lacks that button. All nine
 stack-managed extensions were active after the X11 Shell reload. The two
 optional agent owners were verified for command routing.
+
+A later X11 verification recorded 54 of 54 defaults with the bottom taskbar
+selected, including the pointer Back-button tiler with a virtual Back button.
+The panel displayed live Resource Monitor metrics and the Terminal window
+count. See the [migration audit](MIGRATION.md#bottom-taskbar-verification-on-2026-11-26).
 
 ## Related Linux setup projects
 
@@ -415,14 +422,18 @@ MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-codex
 MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-all
 MT_STACK_VM_TEST=1 python3 tests/check_vm_menu_apply.py
 MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh installed
+MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh workstation-panel
 ```
 
 `discovery` runs hub tests, real owner menus, component discovery/export and
 invalid-selection checks. `install-desktop` and `install-codex` install twice;
 `install-all` runs the complete selection once. `installed` checks default
 component detection, exact skills, executable receipts, active extensions,
-Code Mode IPC and fresh-login PATH. The runners default native compilation to
-two jobs with release debug information disabled; keep those settings consistent
+Code Mode IPC and fresh-login PATH. `workstation-panel` checks Dash-to-Panel,
+Ubuntu Dock, the login reapply service, the window-count extension, Resource
+Monitor, and the bottom-only work area on every workspace. Run it from a
+single-display X11 VM with `xdotool` and `xprop`. The runners default native
+compilation to two jobs with release debug information disabled; keep those settings consistent
 across repeated builds. Allow substantial build storage (the test used a separate
 40 GB disk). The runners do not activate newly installed extension code: follow
 the desktop activation procedure before `installed`.
