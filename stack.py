@@ -11,6 +11,12 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
+LUKS_OWNER = 'linux_luks_configuration'
+LUKS_ENVIRONMENT = (
+    'LUKS_TARGET_DEVICE', 'LUKS_CONFIRM_DEVICE', 'LUKS_PASSPHRASE',
+    'LUKS_ALLOW_FORMAT', 'LUKS_ALLOW_WIPE_SIGNATURES', 'LUKS_MAPPING_NAME',
+    'LUKS_MOUNT_POINT',
+)
 
 
 def parse_identifier(text):
@@ -322,12 +328,15 @@ def owner_command(checkout, row, arguments, elevated=False):
     """Build an owner command with elevation when the operation needs root.
 
     Parameters: checkout - verified external checkout; row - selected owner with its environment; arguments - owner installer operands; elevated - whether this operation needs sudo.
-    Returns: installer argv with reboot suppression and system receipts for sudo actions.
+    Returns: installer argv with reboot suppression, system receipts and explicit LUKS environment names for sudo actions.
     """
     print(f'checkout={checkout!r} row={row!r} arguments={arguments!r} elevated={elevated!r}', file=sys.stderr)
     command = ['bash', str(checkout / 'install.sh'), *arguments]
     if row['name'] == 'linux_installations_setup' or elevated:
-        command = ['sudo', '--', 'env', 'INSTALLER_NO_REBOOT=1', 'ISC_NO_REBOOT=1',
+        sudo_command = ['sudo']
+        if row['name'] == LUKS_OWNER:
+            sudo_command.append('--preserve-env=' + ','.join(LUKS_ENVIRONMENT))
+        command = [*sudo_command, '--', 'env', 'INSTALLER_NO_REBOOT=1', 'ISC_NO_REBOOT=1',
                    'ISC_RECEIPT_DIR=/var/lib/mt-stack/receipts', *command]
     elif row.get('environment'):
         command = ['env', *(f'{name}={value}' for name, value in row['environment'].items()), *command]
@@ -336,14 +345,15 @@ def owner_command(checkout, row, arguments, elevated=False):
 
 
 def owner_action_commands(checkout, action, ids, row):
-    """Separate the system Cursor package action from per-user editor setup.
+    """Build lifecycle commands with elevation for selected system components.
 
     Parameters: checkout - verified external owner checkout; action - accepted lifecycle action; ids - selected component tuple or None; row - owner metadata.
     Returns: ordered argv lists for the selected owner.
     """
     print(f'checkout={checkout!r} action={action!r} ids={ids!r} row={row!r}', file=sys.stderr)
+    luks_action = row['name'] == LUKS_OWNER and (action == 'all' or bool(ids))
     if ids is None:
-        commands = [owner_command(checkout, row, ['--all' if action == 'all' else '--default'])]
+        commands = [owner_command(checkout, row, ['--all' if action == 'all' else '--default'], elevated=luks_action)]
     else:
         flag = {'install': '--select', 'reconfigure': '--reconfigure', 'uninstall': '--uninstall'}[action]
         if row['name'] == 'linux_programming_setup' and 'cursor' in ids:
@@ -355,7 +365,7 @@ def owner_action_commands(checkout, action, ids, row):
             else:
                 commands.insert(0, package)
         else:
-            commands = [owner_command(checkout, row, [flag, ','.join(ids)])]
+            commands = [owner_command(checkout, row, [flag, ','.join(ids)], elevated=luks_action)]
     print(commands, file=sys.stderr)
     return commands
 
@@ -368,7 +378,7 @@ def operate_repository(name, projects, offline, dry_run, configure, manifest):
     print(f'name={name!r}, manifest={manifest!r}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}, configure={configure!r}', file=sys.stderr)
     row = validate_selection((name,), manifest)[0]
     checkout = ensure_checkout(row, projects, offline, dry_run)
-    command = owner_command(checkout, row, []) if configure else ['bash', str(checkout / row['installer']), '--list-components']
+    command = owner_command(checkout, row, [], elevated=row['name'] == LUKS_OWNER) if configure else ['bash', str(checkout / row['installer']), '--list-components']
     if dry_run:
         print(shlex.join(command))
     elif configure:
@@ -624,11 +634,14 @@ def query_owner(checkout, row, flag, optional=False):
     """Read one owner protocol without sourcing its implementation.
 
     Parameters: checkout - accepted external owner; row - registry metadata; flag - metadata query; optional - accept unsupported optional metadata.
-    Returns: the validated raw owner reply.
+    Returns: the validated raw owner reply, using read-only sudo detection when an explicit LUKS target is supplied.
     """
     print(f'checkout={checkout!r} row={row!r} flag={flag!r} optional={optional!r}', file=sys.stderr)
     environment = dict(os.environ, **row.get('environment', {}))
-    reply = subprocess.run(['bash', str(checkout/row['installer']), flag], cwd=checkout,
+    luks_detection = row['name'] == LUKS_OWNER and flag == '--detect' and bool(environment.get('LUKS_TARGET_DEVICE'))
+    command = (owner_command(checkout, row, [flag], elevated=True) if luks_detection
+               else ['bash', str(checkout/row['installer']), flag])
+    reply = subprocess.run(command, cwd=checkout,
                            text=True, capture_output=True, env=environment)
     result = validate_query_result(reply, optional)
     print(result, file=sys.stderr)
