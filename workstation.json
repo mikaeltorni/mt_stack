@@ -9,7 +9,7 @@
     "name": "linux_configuration_setup",
     "purpose": "GNOME, Kitty and tmux settings",
     "category": "linux-desktop",
-    "default_components": ["clock_calendar", "dark_mode", "terminal_theme", "kitty_defaults", "tmux_defaults"]
+    "default_components": ["clock_calendar", "dark_mode", "terminal_theme", "kitty_defaults", "tmux_defaults", "dash_to_panel"]
   },
   {
     "name": "linux_task_workspaces",

@@ -9,7 +9,7 @@ root = Path(__file__).resolve().parents[1]
 base = 'linux_installations_setup'
 desktop = 'linux_configuration_setup'
 base_components = 'git,curl,gpg,jq,tmux,gnome_tooling,build_tools,python_runtime,desktop_utils,terminal'
-desktop_components = 'clock_calendar,dark_mode,terminal_theme,kitty_defaults,tmux_defaults'
+desktop_components = 'clock_calendar,dark_mode,terminal_theme,kitty_defaults,tmux_defaults,dash_to_panel'
 new_owners = (
     'linux_installation_scripts_functions',
     'claude_code_status_bar',
@@ -100,6 +100,7 @@ esac
     exported = subprocess.run(command + ['--workstation', '--export-selection'], env=environment, text=True, capture_output=True, timeout=10)
     assert exported.returncode == 0, exported.stderr
     defaults = json.loads(exported.stdout)['repos']
+    assert defaults[desktop]['components']['dash_to_panel'] == {'on': 1, 'uninstall': 0}, defaults[desktop]
     assert defaults['agent_command_center'] == {
         'enabled': 0, 'components': {'optional': {'on': 1, 'uninstall': 0}},
     }, defaults['agent_command_center']
