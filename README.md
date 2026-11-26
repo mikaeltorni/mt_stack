@@ -47,8 +47,9 @@ Use arrows to move and Space to enable repositories; Right opens their
 component selection, including nested configuration and installed-component
 removal. Enter applies the selection and `q`/Escape cancels. Without a
 terminal, no arguments install the selected profile's default components.
-Use the workstation profile for a fresh checkout. The older linked profile
-defaults to a prepared Programming Prompts checkout with a standalone installer.
+Use the workstation profile for the full Ubuntu desktop setup. The linked
+profile defaults to the SSH VM, GitHub SEO, and GitHub Portfolio Scan skills.
+Linux CLI Setup installs those skills from the public Programming Prompts source.
 
 ```bash
 bash install.sh --list
@@ -71,8 +72,9 @@ bash install.sh --offline --select linux_taskbar_window_count
 `--projects-dir PATH` chooses an external checkout parent; the
 `MT_STACK_PROJECTS_DIR` environment variable supplies its default. Checkouts inside
 the hub, including symlinks resolving inside it, are rejected. `--offline`
-requires existing checkouts. `--dry-run` prints clone/install commands without
-creating directories, cloning or running installers. `--help` / `-h` lists flags.
+requires existing checkouts. `--dry-run` previews clone and installation actions.
+The hub can still query component catalogs and installed state from existing
+owners. `--help` / `-h` lists flags.
 
 ## Linked public projects
 
@@ -81,7 +83,7 @@ runs their own installers. Each project remains usable independently of the hub.
 
 | Repository | Default branch | Role and connection to the stack |
 | --- | --- | --- |
-| [programming_prompts](https://github.com/mikaeltorni/programming_prompts) | `master` | Provides reusable coding-agent skills and policies. The public source is consumed by Linux CLI Setup for Codex and Claude, and by Programming Setup for Cursor. |
+| [linux_codex_claude_code_setup](https://github.com/mikaeltorni/linux_codex_claude_code_setup) | `main` | Installs coding-agent tools and Programming Prompts skills. The linked profile defaults to three skill components. |
 | [codex](https://github.com/mikaeltorni/codex) | `main` | Provides the terminal coding agent and its Code Mode host. It can discover installed `programming_prompts` skills, and also runs independently of the prompt library and desktop tools. |
 | [linux_automatic_window_tiling](https://github.com/mikaeltorni/linux_automatic_window_tiling) | `master` | Arranges application windows through GNOME shortcuts. It complements the window-count badges and resource monitor without requiring either extension. |
 | [linux_taskbar_window_count](https://github.com/mikaeltorni/linux_taskbar_window_count) | `master` | Shows per-application window counts in the GNOME taskbar, making open windows easier to identify alongside the tiling workflow. It does not call or require the tiling extension. |
@@ -89,11 +91,10 @@ runs their own installers. Each project remains usable independently of the hub.
 
 ### How the projects work together
 
-The development tools form an optional pair: `programming_prompts` supplies skills
-that Codex can use, while the Codex fork supplies the coding runtime. Installing
-the prompt library does not install Codex, and installing Codex does not require
-the prompt library. Claude can also consume the library's native skills outside
-this hub.
+[Programming Prompts](https://github.com/mikaeltorni/programming_prompts) supplies
+the skills, Linux CLI Setup installs them for Codex and Claude, and Programming
+Setup installs them for Cursor. The Codex fork provides the independently
+selectable coding runtime.
 
 The three desktop projects are parallel GNOME enhancements: tiling arranges
 windows, window-count badges show how many are open, and the monitor reports
@@ -134,6 +135,11 @@ are somewhere other than `~/projects`. The optional Agent Command Center
 checkout requires Git access to its private repository. Individual owners can
 download packages and assets during installation.
 
+Linux CLI Setup looks for Programming Prompts under the selected checkout
+parent. Agent Command Center looks there for the window selection indicator.
+Their explicit `PROGRAMMING_PROMPTS_DIR` and
+`WINDOW_SELECTION_INDICATOR_DIR` overrides remain available.
+
 `--default` installs base Ubuntu packages first, then GNOME, Kitty, and tmux
 settings. Task Workspaces provisions Rust before the native monitor, hotkey
 and workspace helpers. The remaining defaults cover tiling, taskbar tools,
@@ -141,11 +147,11 @@ Cursor and the focused-window outline. The [workstation profile](workstation.jso
 lists the exact components. Cursor skills use the workstation registry and
 the public `programming_prompts` source.
 
-Run the hub as the desktop user. It calls sudo for base packages and the
-Cursor system package. Cursor extensions and skills are configured under the
-desktop user's account. Owner reboot requests are suppressed. Use an X11
-session for X11-specific shortcuts and follow the owners' activation guidance
-for new GNOME extensions.
+Run the hub as the desktop user. It calls sudo for base packages, the Cursor
+system package, and selected LUKS operations. Cursor extensions and skills
+are configured under the desktop user's account. The hub suppresses owner
+reboot requests. Use an X11 session for X11-specific shortcuts and follow the
+owners' activation guidance for new GNOME extensions.
 
 ```bash
 bash install.sh --workstation --menu
@@ -201,9 +207,11 @@ bash install.sh --workstation --fetch --select linux_installation_scripts_functi
 
 For standalone use, clone the linked project, enter its checkout, and run
 `bash install.sh --list-components` or `bash install.sh --select ID,...`.
-For LUKS tools alone, select `cryptsetup_tools`. Encrypted-volume provisioning
-requires explicitly selecting `encrypted_volume` and following the owner's
+For LUKS tools alone, select `cryptsetup_tools`. MT Stack uses sudo for selected
+LUKS operations and preserves the owner's device and confirmation settings.
+For `encrypted_volume`, follow the owner's
 [device and confirmation instructions](https://github.com/mikaeltorni/linux_luks_configuration#readme).
+Set `LUKS_TARGET_DEVICE` when detecting the encrypted-volume component.
 
 ## Select components centrally or use an owner directly
 
@@ -248,11 +256,17 @@ bash install.sh --offline --export-selection
 Use `--list-components OWNER` for each owner's current IDs. All actions
 support `--projects-dir PATH`, `--offline` and `--dry-run`. Dry-run prints
 commands; existing owners may be queried to validate their component IDs and
-installed state, while missing owners remain a clone/install preview. Explicit
-`--components OWNER=` preserves an empty selection, including owner-defined
-core-only installation. Empty uninstall is a no-op. With no installed components,
-maintenance performs no action. The hub validates the entire selected plan before
-install/removal; malformed, duplicate and unknown IDs reject before mutations.
+installed state. A dry-run `--detect` or `--export-selection` reports the
+existing owners on stdout and sends missing checkout clone previews to stderr.
+An explicit `--components OWNER=` preserves an empty selection, including
+owner-defined core-only installation. Empty uninstall is a no-op. With no
+installed components, maintenance performs no action. The hub rejects malformed,
+duplicate, and unknown IDs before running any planned action. An unknown
+component ID points to `--list-components OWNER`.
+
+Some published owner checkouts mark their bundled
+`.installer-support/safe_system_action.sh` executable during catalog queries.
+This can show up as a mode change in `git status`, including after a dry run.
 
 The shared menu and CLI call the same owner actions with the same component
 IDs. Nested configuration remains in each owner. Some actions cannot be reversed:
@@ -441,7 +455,7 @@ Project-specific model, compiler, provider and desktop dependencies still apply.
 
 The hub owns registration, external checkout discovery/clone/reuse and routing.
 The original `installation_scripts` orchestrator remains a separate supported
-consumer; it is not copied into the hub. Local verification covers terminal
-selection, query/install/remove parity and isolated rejection/preservation. LUKS
-verification is static only; this task did not perform a new full desktop/OS VM
-installation or a complete native Codex build.
+consumer. The hub suite covers terminal selection, query and lifecycle routing,
+and rejection without changing installed state. See the
+[VM verification record](MIGRATION.md#ubuntu-vm-verification-on-2026-11-26)
+for the tested workstation, skill, and encrypted-volume paths.
