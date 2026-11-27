@@ -137,16 +137,19 @@ download packages and assets during installation.
 
 Linux CLI Setup looks for Programming Prompts under the selected checkout
 parent. Agent Command Center looks there for the window selection indicator.
-Their explicit `PROGRAMMING_PROMPTS_DIR` and
-`WINDOW_SELECTION_INDICATOR_DIR` overrides remain available.
+Linux Configuration Setup reads favorite metadata from the Linux Installations
+Setup checkout under that parent. Use `PROGRAMMING_PROMPTS_DIR`,
+`WINDOW_SELECTION_INDICATOR_DIR`, or `LIS_INSTALL_SH` to override those paths.
 
-`--default` installs base Ubuntu packages first, then GNOME, Kitty, and tmux
-settings. The `dash_to_panel` component installs a bottom Dash-to-Panel taskbar
-and disables Ubuntu Dock. Task Workspaces provisions Rust before the native
-monitor, hotkey and workspace helpers. The remaining defaults cover tiling, taskbar tools,
-Cursor and the focused-window outline. The [workstation profile](workstation.json)
-lists the exact components. Cursor skills use the workstation registry and
-the public `programming_prompts` source.
+`--default` installs base Ubuntu packages first. Task Workspaces provisions
+Rust before the native monitor, hotkey and workspace helpers. The hub
+installs Cursor before GNOME configuration so the `favorites` component can
+pin its launcher. That component also pins installed default apps such as
+Kitty and Files and preserves unrelated pins. The `dash_to_panel` component
+installs a bottom Dash-to-Panel taskbar and disables Ubuntu Dock. The
+[workstation profile](workstation.json) lists the exact components. Cursor
+skills use the workstation registry and the public `programming_prompts`
+source.
 
 Run the hub as the desktop user. It calls sudo for base packages, the Cursor
 system package, and selected LUKS operations. Cursor extensions and skills
@@ -159,6 +162,7 @@ bash install.sh --workstation --menu
 bash install.sh --workstation --list-components linux_configuration_setup
 bash install.sh --workstation --select linux_installations_setup,linux_configuration_setup --dry-run
 bash install.sh --workstation --select linux_configuration_setup --components dark_mode
+bash install.sh --workstation --reconfigure linux_configuration_setup --components favorites
 bash install.sh --workstation --reconfigure linux_configuration_setup --components dash_to_panel
 bash install.sh --workstation --fetch --select linux_codex_claude_code_setup,agent_command_center
 ```
@@ -181,6 +185,11 @@ A later X11 verification recorded 54 of 54 defaults with the bottom taskbar
 selected, including the pointer Back-button tiler with a virtual Back button.
 The panel displayed live Resource Monitor metrics and the Terminal window
 count. See the [migration audit](MIGRATION.md#bottom-taskbar-verification-on-2026-11-26).
+
+With favorites added, a fresh Ubuntu 24.04.5 GNOME 46 X11 session installed
+all 55 workstation defaults. The live check confirmed all eight default
+launchers and five Cursor extensions. The session also installed all three
+linked defaults. See the [fresh installation audit](MIGRATION.md#fresh-workstation-and-favorites-verification-on-2026-11-27).
 
 ## Related Linux setup projects
 
@@ -423,6 +432,7 @@ MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-all
 MT_STACK_VM_TEST=1 python3 tests/check_vm_menu_apply.py
 MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh installed
 MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh workstation-panel
+MT_STACK_VM_TEST=1 MT_STACK_PROJECTS_DIR="$HOME/projects" bash tests/check_vm_stack.sh workstation-installed
 ```
 
 `discovery` runs hub tests, real owner menus, component discovery/export and
@@ -432,8 +442,14 @@ component detection, exact skills, executable receipts, active extensions,
 Code Mode IPC and fresh-login PATH. `workstation-panel` checks Dash-to-Panel,
 Ubuntu Dock, the login reapply service, the window-count extension, Resource
 Monitor, and the bottom-only work area on every workspace. Run it from a
-single-display X11 VM with `xdotool` and `xprop`. The runners default native
-compilation to two jobs with release debug information disabled; keep those settings consistent
+single-display X11 VM with `xdotool` and `xprop`. `workstation-installed` adds
+the complete profile state check, active desktop extensions and services,
+live favorites and the installed Cursor extension list. Run it after the
+default installation and X11 Shell activation. Use a Back-button mouse or
+virtual equivalent for the pointer tiler, and set `MT_STACK_PROJECTS_DIR`
+to the parent containing the exact installed owner checkouts. The runners
+default native compilation to two jobs with release debug information
+disabled. Keep those settings consistent
 across repeated builds. Allow substantial build storage (the test used a separate
 40 GB disk). The runners do not activate newly installed extension code: follow
 the desktop activation procedure before `installed`.

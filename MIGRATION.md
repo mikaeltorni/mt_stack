@@ -1,5 +1,31 @@
 # Linked repository migration audit
 
+## Fresh workstation and favorites verification on 2026-11-27
+
+The workstation profile omitted the `favorites` component and configured GNOME
+before Cursor's launcher was installed. The owner also counted Ubuntu's stock
+pins as installed. Hub commit `f5a6758` selects favorites after Cursor, and
+Linux Configuration Setup commit `3d11593` applies the package owner's
+default-on favorites and checks that the applied pins are still present.
+
+A fresh Ubuntu 24.04.5 GNOME 46 X11 session started with stock Ubuntu pins and
+no Cursor package. After the normal default install and the in-place X11
+Shell reload, the hub exported and detected all 55 defaults across 13 owners.
+The live checks confirmed the bottom panel on all eight workspaces, ten
+active stack extensions, the workspace and virtual Back-button tiler
+services, the configured terminal appearance, and five Cursor extensions.
+All eight default favorites appeared on the panel, with seven other
+pre-existing pins preserved. Clicking the Files favorite opened Nautilus.
+Removing the Cursor pin caused the live audit to fail. The original pins
+were restored and kept the same order on reconfigure.
+
+The linked default run installed three skill components. All six files
+installed into Codex and Claude matched the chosen Programming Prompts
+source. Both profile catalogs matched the standalone owner installers for
+all 34 entries. Full dry runs preserved the profile order, and all 210
+invalid selections returned exit 2 before planning an installer action.
+Remote commands used SSH with TTY allocation disabled.
+
 ## Bottom taskbar verification on 2026-11-26
 
 The earlier workstation profile explicitly selected five Linux Configuration
