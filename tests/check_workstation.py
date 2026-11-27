@@ -9,7 +9,7 @@ root = Path(__file__).resolve().parents[1]
 base = 'linux_installations_setup'
 desktop = 'linux_configuration_setup'
 base_components = 'git,curl,gpg,jq,tmux,gnome_tooling,build_tools,python_runtime,desktop_utils,terminal'
-desktop_components = 'clock_calendar,dark_mode,terminal_theme,kitty_defaults,tmux_defaults,dash_to_panel'
+desktop_components = 'clock_calendar,dark_mode,favorites,terminal_theme,kitty_defaults,tmux_defaults,dash_to_panel'
 new_owners = (
     'linux_installation_scripts_functions',
     'claude_code_status_bar',
@@ -21,7 +21,6 @@ new_owners = (
 )
 expected = (
     (base, base_components),
-    (desktop, desktop_components),
     ('linux_task_workspaces', 'task_workspaces'),
     ('linux_active_monitor_placement', 'active_monitor_placement'),
     ('linux_monitor_window_hotkeys', 'monitor_window_hotkeys'),
@@ -32,6 +31,7 @@ expected = (
     ('linux_taskbar_window_count', 'badge_position,count_threshold,workspace_scope,badge_appearance'),
     ('linux_taskbar_monitor', 'rm_refresh_interval,rm_gradient_colors,rm_vram,rm_per_disk,rm_panel_spacing,rm_hide_eth_icon,rm_process_popup'),
     ('linux_programming_setup', 'cursor,cursor_extensions,cursor_skills'),
+    (desktop, desktop_components),
     ('linux_window_selection_indicator', 'outline'),
     ('linux_codex_claude_code_setup', ''),
     ('agent_command_center', ''),
@@ -53,6 +53,7 @@ with tempfile.TemporaryDirectory() as directory:
                        HUB_PROJECTS=str(projects), HUB_REPOS=' '.join(owner for owner, _ in expected))
     environment.pop('WINDOW_SELECTION_INDICATOR_DIR', None)
     environment.pop('HUB_INDICATOR_OVERRIDE', None)
+    environment.pop('LIS_INSTALL_SH', None)
     command = ['bash', str(root / 'install.sh'), '--projects-dir', str(projects)]
     listed = subprocess.run(command + ['--workstation', '--list'], env=environment, text=True, capture_output=True, timeout=10)
     assert listed.returncode == 0, listed.stderr
@@ -79,6 +80,13 @@ case "$*" in
 esac
 ''' if owner == 'linux_programming_setup' else ''
         )
+        if owner == desktop:
+            context_check = '''
+case "$1" in
+  --select|--detect|--reconfigure)
+    test "$LIS_INSTALL_SH" = "${HUB_FAVORITE_OVERRIDE:-$HUB_PROJECTS/linux_installations_setup/install.sh}" || exit 16 ;;
+esac
+'''
         if owner == 'agent_command_center':
             context_check = '''
 case "$*" in
@@ -101,6 +109,7 @@ esac
     assert exported.returncode == 0, exported.stderr
     defaults = json.loads(exported.stdout)['repos']
     assert defaults[desktop]['components']['dash_to_panel'] == {'on': 1, 'uninstall': 0}, defaults[desktop]
+    assert defaults[desktop]['components']['favorites'] == {'on': 1, 'uninstall': 0}, defaults[desktop]
     assert defaults['agent_command_center'] == {
         'enabled': 0, 'components': {'optional': {'on': 1, 'uninstall': 0}},
     }, defaults['agent_command_center']
@@ -142,6 +151,11 @@ esac
         'linux_codex_claude_code_setup no 1 --default',
         'agent_command_center no 1 --default',
     ], calls.read_text()
+    favorite_override = str(sandbox / 'explicit package checkout' / 'install.sh')
+    result = subprocess.run(command + ['--workstation', '--reconfigure', desktop, '--components', 'favorites'],
+                            env=dict(environment, LIS_INSTALL_SH=favorite_override, HUB_FAVORITE_OVERRIDE=favorite_override),
+                            text=True, capture_output=True, timeout=10)
+    assert result.returncode == 0 and calls.read_text().splitlines()[-1] == f'{desktop} no 1 --reconfigure favorites', result.stderr
     custom_indicator = str(sandbox / 'explicit indicator checkout')
     with_override = dict(environment, WINDOW_SELECTION_INDICATOR_DIR=custom_indicator,
                          HUB_INDICATOR_OVERRIDE=custom_indicator)

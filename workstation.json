@@ -6,12 +6,6 @@
     "default_components": ["git", "curl", "gpg", "jq", "tmux", "gnome_tooling", "build_tools", "python_runtime", "desktop_utils", "terminal"]
   },
   {
-    "name": "linux_configuration_setup",
-    "purpose": "GNOME, Kitty and tmux settings",
-    "category": "linux-desktop",
-    "default_components": ["clock_calendar", "dark_mode", "terminal_theme", "kitty_defaults", "tmux_defaults", "dash_to_panel"]
-  },
-  {
     "name": "linux_task_workspaces",
     "purpose": "Named task workspaces, saved layouts and Rust bootstrap for native tools",
     "category": "linux-desktop",
@@ -70,6 +64,12 @@
     "purpose": "Cursor editor, extensions and programming skills",
     "category": "linux-development",
     "default_components": ["cursor", "cursor_extensions", "cursor_skills"]
+  },
+  {
+    "name": "linux_configuration_setup",
+    "purpose": "GNOME, Kitty and tmux settings and taskbar favorites",
+    "category": "linux-desktop",
+    "default_components": ["clock_calendar", "dark_mode", "favorites", "terminal_theme", "kitty_defaults", "tmux_defaults", "dash_to_panel"]
   },
   {
     "name": "linux_window_selection_indicator",
