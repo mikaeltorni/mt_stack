@@ -89,6 +89,93 @@ PY
     python3 "$ROOT/tests/check_vm_code_mode.py"
     env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin bash -lc 'set -e; test "$(command -v codex)" = "$HOME/.local/bin/codex"; test "$(command -v codex-code-mode-host)" = "$HOME/.local/bin/codex-code-mode-host"; codex --version'
     ;;
+  workstation-installed)
+    MT_STACK_VM_TEST=1 bash "$ROOT/tests/check_vm_stack.sh" workstation-panel
+    for uuid in task-workspaces@local active-monitor-placement@local monitor-window-hotkeys@local \
+      workspace-number-indicator@local window-move-resize@local automatic-window-tiling@local \
+      window-selection-indicator@local; do
+      information="$(LC_ALL=C gnome-extensions info "$uuid")"
+      [[ $information == *'State: ACTIVE'* ]]
+      printf 'PASS: %s active\n' "$uuid"
+    done
+    systemctl --user is-active --quiet task-workspaces.service
+    systemctl --user is-active --quiet window-placement-tiling.service
+    [[ $(gsettings get org.gnome.desktop.interface clock-show-weekday) == true ]]
+    [[ $(gsettings get org.gnome.desktop.interface color-scheme) == "'prefer-dark'" ]]
+    [[ $(gsettings get org.gnome.mutter dynamic-workspaces) == false ]]
+    [[ $(gsettings get org.gnome.desktop.wm.preferences num-workspaces) == 8 ]]
+    for tool in git curl gpg jq tmux gnome-extensions xdotool cc python3 kitty cursor tws; do
+      command -v "$tool"
+    done
+    /usr/bin/python3 - "$ROOT" "$PROJECTS" <<'PY'
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+from gi.repository import Gio
+
+root, projects = map(Path, sys.argv[1:])
+profile = json.loads((root / 'workstation.json').read_text())
+command = ['bash', root / 'install.sh', '--workstation', '--offline', '--projects-dir', projects]
+detected = subprocess.check_output([*command, '--detect'], text=True, stderr=subprocess.PIPE)
+installed = {tuple(line.split('\t')[:2]) for line in detected.splitlines() if line.endswith('\tinstalled')}
+expected = {(row['name'], component) for row in profile for component in row['default_components']}
+assert expected <= installed, ('Missing workstation defaults', sorted(expected - installed))
+exported = json.loads(subprocess.check_output([*command, '--export-selection'], text=True, stderr=subprocess.PIPE))
+selected = {
+    (owner, component)
+    for owner, row in exported['repos'].items() if row['enabled']
+    for component, selection in row['components'].items() if selection['on']
+}
+assert selected == expected, ('Different exported defaults', sorted(selected ^ expected))
+print(f'PASS: all {len(expected)} workstation defaults detected across {len({owner for owner, _ in expected})} owners')
+
+terminal_profiles = Gio.Settings.new('org.gnome.Terminal.ProfilesList')
+profile_id = terminal_profiles.get_string('default')
+terminal = Gio.Settings.new_with_path(
+    'org.gnome.Terminal.Legacy.Profile', f'/org/gnome/terminal/legacy/profiles:/:{profile_id}/',
+)
+assert not terminal.get_boolean('use-theme-colors')
+assert terminal.get_string('background-color') == 'rgb(0,0,0)'
+assert terminal.get_string('foreground-color') == 'rgb(255,255,255)'
+print('PASS: GNOME Terminal has the configured dark appearance')
+
+package_installer = projects / 'linux_installations_setup' / 'install.sh'
+metadata = subprocess.check_output(
+    ['bash', package_installer, '--list-favorite-components'], text=True, stderr=subprocess.PIPE,
+)
+candidate_groups = [
+    ['cursor.desktop'],
+    ['org.gnome.Nautilus.desktop'],
+    ['org.gnome.Settings.desktop', 'gnome-control-center.desktop'],
+    ['org.gnome.Notes.desktop', 'org.gnome.TextEditor.desktop'],
+    ['update-manager.desktop'],
+]
+for row in metadata.splitlines():
+    _, candidates, *default = row.split('\t')
+    if not default or default[0] == 'on':
+        candidate_groups.append(candidates.split(','))
+available = {application.get_id() for application in Gio.AppInfo.get_all()}
+required_pins = set()
+for group in candidate_groups:
+    desktop_id = next((item for item in group if item in available), None)
+    if desktop_id:
+        required_pins.add(desktop_id)
+live_pins = Gio.Settings.new('org.gnome.shell').get_strv('favorite-apps')
+assert {'cursor.desktop', 'kitty.desktop'} <= required_pins, required_pins
+assert required_pins <= set(live_pins), ('Missing pins', sorted(required_pins - set(live_pins)))
+assert 'org.gnome.SystemMonitor.desktop' not in live_pins, live_pins
+print('PASS: live GNOME favorites include the installed default launchers', ', '.join(sorted(required_pins)))
+
+extension_list = projects / 'linux_programming_setup' / 'configs' / 'vsc_cursor_extensions'
+extensions = {line.strip().lower() for line in extension_list.read_text().splitlines()
+              if line.strip() and not line.lstrip().startswith('#')}
+actual = set(subprocess.check_output(['cursor', '--list-extensions'], text=True).lower().splitlines())
+assert extensions <= actual, ('Missing Cursor extensions', sorted(extensions - actual))
+print(f'PASS: all {len(extensions)} configured Cursor extensions are installed')
+PY
+    ;;
   workstation-panel)
     panel=dash-to-panel@jderose9.github.com
     for uuid in "$panel" workspace-window-count@local Resource_Monitor@Ory0n; do
@@ -99,6 +186,7 @@ PY
     information="$(LC_ALL=C gnome-extensions info ubuntu-dock@ubuntu.com)"
     [[ $information == *'Enabled: No'* ]]
     [[ $(gsettings get org.gnome.shell disable-user-extensions) == false ]]
+    [[ $(dconf read /org/gnome/shell/extensions/dash-to-panel/show-favorites) == true ]]
     systemctl --user is-enabled --quiet dash-to-panel-reapply.service
     python3 - <<'PY'
 import re
@@ -117,7 +205,7 @@ print('PASS: every workspace reserves space only at the bottom of the display')
 PY
     ;;
   *)
-    printf 'Usage: MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh [discovery|install-desktop|install-codex|install-all|installed|workstation-panel]\n' >&2
+    printf 'Usage: MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh [discovery|install-desktop|install-codex|install-all|installed|workstation-panel|workstation-installed]\n' >&2
     exit 2
     ;;
 esac
