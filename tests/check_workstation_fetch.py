@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as directory:
     (seed / 'install.sh').write_text(
         '#!/bin/sh\ncase "$1" in\n'
         '--list-components) printf "%s\\t%s\\ton\\n" '
-        'clock_calendar Clock dark_mode Theme terminal_theme Terminal kitty_defaults Kitty '
+        'clock_calendar Clock dark_mode Theme favorites Favorites terminal_theme Terminal kitty_defaults Kitty '
         'tmux_defaults Tmux dash_to_panel Dash-to-Panel;;\nesac\n'
     )
     subprocess.run(['git', '-C', str(seed), 'add', 'install.sh'], check=True)
@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert reused.returncode == 0 and reused.stdout.startswith('clock_calendar\t'), reused.stderr
     preview_catalog = subprocess.run(query + ['--workstation', '--fetch', '--export-selection'], env=environment, capture_output=True, text=True, timeout=10)
     assert preview_catalog.returncode == 0, preview_catalog.stderr
-    expected_components = ('clock_calendar', 'dark_mode', 'terminal_theme', 'kitty_defaults', 'tmux_defaults', 'dash_to_panel')
+    expected_components = ('clock_calendar', 'dark_mode', 'favorites', 'terminal_theme', 'kitty_defaults', 'tmux_defaults', 'dash_to_panel')
     assert json.loads(preview_catalog.stdout)['repos'] == {
         owner: {'enabled': 1, 'components': {name: {'on': 1, 'uninstall': 0} for name in expected_components}}
     }, preview_catalog.stdout

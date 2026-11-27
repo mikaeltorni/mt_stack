@@ -138,6 +138,10 @@ def load_manifest(workstation, projects):
                 'PROGRAMMING_PROMPTS_DIR': str(projects / 'programming_prompts'),
                 'CURSOR_SKILLS_REPOS': ' '.join(owner['name'] for owner in result),
             }
+        elif workstation and row['name'] == 'linux_configuration_setup':
+            row['environment'] = {
+                'LIS_INSTALL_SH': os.environ.get('LIS_INSTALL_SH') or str(projects / 'linux_installations_setup' / 'install.sh'),
+            }
         elif row['name'] == 'linux_codex_claude_code_setup':
             row['environment'] = {
                 'PROGRAMMING_PROMPTS_DIR': os.environ.get('PROGRAMMING_PROMPTS_DIR') or str(projects / 'programming_prompts'),
