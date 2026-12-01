@@ -6,6 +6,7 @@ from `installation_scripts`. Keep the old setup chain working.
 When asked to transfer another project:
 
 - Confirm its actual public GitHub visibility, Linux setup purpose, immutable ID and default branch. Add a link in `repositories.json`; keep private candidates out of the active registry.
+- At the top of each newly linked project’s root `README.md`, immediately after its title, add the same membership description used by the other owners: `This repository is part of [Mt_stack](https://github.com/mikaeltorni/mt_stack), a collection of independent Linux setup projects.` Verify the link and preserve the project’s own introduction.
 - Keep each project in its own external Git checkout. Never embed its source, a repository snapshot or a Git submodule in this hub.
 - Fix installer behavior in the owning repository. Every linked project needs a standalone `install.sh`, selection menu and clean-install support without required private downloads or private sibling repositories.
 - Preserve owner licenses and user configuration. Keep user-mode installation sudo-free and follow the selected Linux desktop deployment policy.
