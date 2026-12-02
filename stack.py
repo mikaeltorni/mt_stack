@@ -4,8 +4,10 @@ import json
 import os
 import re
 import shlex
+import shutil
 import tempfile
 from contextlib import redirect_stdout
+from itertools import groupby
 from pathlib import Path
 import subprocess
 import sys
@@ -16,6 +18,8 @@ ACC_INSTALL_CHECKOUTS = {
     'WINDOW_SELECTION_INDICATOR_DIR': ('linux_window_selection_indicator', 'install.sh'),
     'PROGRAMMING_PROMPTS_DIR': ('programming_prompts', 'scripts/global_instructions.py'),
 }
+TTS_OWNER = 'linux_codex_claude_code_tts_announcements'
+CLI_SETUP_OWNER = 'linux_codex_claude_code_setup'
 LUKS_OWNER = 'linux_luks_configuration'
 LUKS_ENVIRONMENT = (
     'LUKS_TARGET_DEVICE', 'LUKS_CONFIRM_DEVICE', 'LUKS_PASSPHRASE',
@@ -74,7 +78,7 @@ def parse_arguments(arguments):
     mode.add_argument('--check', action='store_true', help='validate Linux scope and portable installer contracts')
     mode.add_argument('--menu', action='store_true', help='choose repositories and components interactively')
     mode.add_argument('--list', action='store_true', help='list repository names and purposes')
-    mode.add_argument('--select', type=parse_repository_ids, help='install exactly these comma-separated repositories')
+    mode.add_argument('--select', type=parse_repository_ids, help='install these comma-separated repositories and required components')
     mode.add_argument('--default', action='store_true', help='install the default selection')
     mode.add_argument('--all', action='store_true', help='install every component of every linked owner')
     mode.add_argument('--uninstall', type=parse_repository_ids, metavar='REPOSITORIES', help='remove selected owner components')
@@ -112,17 +116,17 @@ def parse_arguments(arguments):
     else:
         interface = 'menu' if options.menu else 'auto' if not options.default and options.select is None and options.components is None and options.action == 'install' else 'cli'
         result = 'apply', (interface, options.owners, options.dry_run, options.projects_dir, options.offline, options.components, options.action)
-    result = (*result, (options.workstation, options.projects_dir))
+    result = (*result, (options.workstation, options.projects_dir, options.offline))
     print(result, file=sys.stderr)
     return result
 
 
-def load_manifest(workstation, projects):
+def load_manifest(workstation, projects, offline):
     """Load and validate the selected repository profile.
-    Parameters: workstation - whether to use existing workstation checkouts; projects - resolved projects parent.
+    Parameters: workstation - whether to use existing workstation checkouts; projects - resolved projects parent; offline - forbid repository fetching.
     Returns: ordered validated owner metadata, optional fetch eligibility and explicit sibling checkout paths.
     """
-    print(f'workstation={workstation!r} projects={projects!r}', file=sys.stderr)
+    print(f'workstation={workstation!r} projects={projects!r} offline={offline!r}', file=sys.stderr)
     result = json.loads((ROOT / ('workstation.json' if workstation else 'repositories.json')).read_text())
     if workstation:
         linked = json.loads((ROOT / 'repositories.json').read_text())
@@ -159,6 +163,11 @@ def load_manifest(workstation, projects):
         elif row['name'] == 'phrase_automation':
             row['environment'] = {
                 'AGENT_COMMAND_CENTER_DIR': str(projects / 'agent_command_center'),
+            }
+        elif row['name'] == TTS_OWNER:
+            row['environment'] = {
+                'TTS_CLI_SETUP_DIR': os.environ.get('TTS_CLI_SETUP_DIR') or str(projects / CLI_SETUP_OWNER),
+                'TTS_CLI_SETUP_OFFLINE': '1' if offline else os.environ.get('TTS_CLI_SETUP_OFFLINE', '0'),
             }
     print(result, file=sys.stderr)
     return result
@@ -428,6 +437,10 @@ def validate_manifest(manifest, workstation):
         requires = row.get('install_requires', ())
         if any(dependency not in names for dependency in requires):
             raise ValueError(f'{name}: install prerequisites must precede the owner in the profile')
+        for prerequisites in row.get('requires', {}).values():
+            for owner, component in prerequisites:
+                if owner not in names or not component:
+                    raise ValueError(f'{name}: prerequisite {owner}/{component} must name an earlier owner component')
         names.add(name)
         if row.get('category') not in ('installer-support', 'linux-desktop', 'linux-development'):
             raise ValueError(f'{name}: only Linux setup-related projects belong here')
@@ -560,6 +573,144 @@ def validate_action(action, ids):
     print(None, file=sys.stderr)
 
 
+def selected_components(checkout, action, ids, row):
+    """Resolve the effective component IDs for an installation action.
+
+    Parameters: checkout - accepted or preview owner path; action - install, all or reconfigure; ids - assigned IDs or None for owner defaults; row - registry metadata.
+    Returns: the component IDs that the action would apply.
+    """
+    print(f'checkout={checkout!r} action={action!r} ids={ids!r} row={row!r}', file=sys.stderr)
+    if ids is not None:
+        result = ids
+    elif (checkout / row['installer']).is_file():
+        result = tuple(record['name'] for record in read_components(checkout, row)
+                       if action == 'all' or record['default'])
+    else:
+        result = tuple(row.get('default_components') or row.get('requires', {}))
+    print(result, file=sys.stderr)
+    return result
+
+
+def installed_runtime(row, required):
+    """Find prerequisite executables and installed assets without a source checkout.
+
+    Parameters: row - owner metadata with runtime commands or installed paths; required - required component IDs.
+    Returns: required component IDs with the expected executable or assets.
+    """
+    print(f'row={row!r} required={required!r}', file=sys.stderr)
+    paths = os.pathsep.join((str(Path.home() / '.local/bin'), os.environ.get('PATH', os.defpath)))
+    result = {key for key, command in row.get('runtime_commands', {}).items()
+              if key in required and shutil.which(command, path=paths)}
+    result.update(key for key, files in row.get('runtime_files', {}).items()
+                  if key in required and all((Path.home() / file).is_file() for file in files))
+    print(result, file=sys.stderr)
+    return result
+
+
+def installed_prerequisites(checkout, row, required):
+    """Query the base owner's live installation state for required components.
+
+    Parameters: checkout - accepted or preview owner path; row - base owner metadata; required - required component IDs.
+    Returns: required IDs currently installed.
+    """
+    print(f'checkout={checkout!r} row={row!r} required={required!r}', file=sys.stderr)
+    result = installed_runtime(row, required)
+    if (checkout / row['installer']).is_file():
+        records = read_components(checkout, row)
+        validate_component_ids(tuple(required), records)
+        states = read_owner_states(checkout, row, records)
+        result.update(required & {key for key, installed in states.items() if installed})
+    print(result, file=sys.stderr)
+    return result
+
+
+def validate_prerequisite_removal(owner, removed, required):
+    """Reject removal of a base component used by another action in the same request.
+
+    Parameters: owner - base owner name; removed - requested removal IDs; required - required installation IDs.
+    Returns: None when no prerequisite would be removed.
+    """
+    print(f'owner={owner!r} removed={removed!r} required={required!r}', file=sys.stderr)
+    conflicts = removed & required
+    if conflicts:
+        raise ValueError(f"{owner}: cannot remove required components {', '.join(sorted(conflicts))}")
+    print(None, file=sys.stderr)
+
+
+def plan_required_actions(actions, manifest, projects, offline, dry_run):
+    """Include each missing prerequisite once and keep it ahead of its consumers.
+
+    Parameters: actions - accepted actions; manifest - ordered registry; projects - external checkout parent; offline - forbid checkout fetches; dry_run - preview only.
+    Returns: ordered actions and the base component IDs to verify after installation.
+    """
+    print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
+    by_owner = {}
+    for action in actions:
+        by_owner.setdefault(action[3]['name'], []).append(action)
+    required = {}
+    verify = {}
+    for row in reversed(manifest):
+        name = row['name']
+        own = by_owner.get(name, [])
+        needed = required.get(name, set())
+        dependencies = row.get('requires', {})
+        if not needed and not dependencies:
+            continue
+        applied = set()
+        removed = set()
+        for checkout, action, ids, _ in own:
+            if action == 'uninstall':
+                removed.update(ids)
+            else:
+                applied.update(selected_components(checkout, action, ids, row))
+        if needed:
+            validate_prerequisite_removal(name, removed, needed)
+            if not own:
+                # Recognize existing native commands even when their installer
+                # checkout has never been cloned.
+                needed = needed - installed_runtime(row, needed)
+                if name == 'linux_installations_setup' and not (projects / name).exists():
+                    available = {key for key, command in (('tmux', 'tmux'), ('terminal', 'kitty'))
+                                 if shutil.which(command)}
+                    needed = needed - available
+            if needed:
+                checkout = own[0][0] if own else ensure_checkout(row, projects, offline, dry_run)
+                missing = needed - installed_prerequisites(checkout, row, needed) - applied
+                if missing:
+                    install = next((index for index, (_, action, ids, _) in enumerate(own)
+                                    if action == 'install' and ids is not None), None)
+                    extra = tuple(sorted(missing))
+                    if install is None:
+                        own.insert(0, (checkout, 'install', extra, row))
+                    else:
+                        _, _, original, _ = own[install]
+                        own[install] = (checkout, 'install', (*original, *extra), row)
+                    applied.update(missing)
+                    by_owner[name] = own
+                if own:
+                    verify[name] = needed
+        for component in applied:
+            for base, prerequisite in dependencies.get(component, ()):
+                required.setdefault(base, set()).add(prerequisite)
+    ordered = [action for row in manifest for action in by_owner.get(row['name'], ())]
+    result = ordered, verify
+    print(result, file=sys.stderr)
+    return result
+
+
+def require_installed_prerequisites(checkout, row, required):
+    """Stop the plan when an installer completes without providing its prerequisite.
+
+    Parameters: checkout - accepted base owner path; row - base owner metadata; required - base component IDs.
+    Returns: None after all required components are detected.
+    """
+    print(f'checkout={checkout!r} row={row!r} required={required!r}', file=sys.stderr)
+    missing = required - installed_prerequisites(checkout, row, required)
+    if missing:
+        raise ValueError(f"{row['name']}: required components still absent: {', '.join(sorted(missing))}")
+    print(None, file=sys.stderr)
+
+
 def include_install_prerequisites(actions, manifest, projects, offline, dry_run):
     """Add the default action for each missing prerequisite in profile order.
 
@@ -617,19 +768,23 @@ def prepare_acc_install_inputs(plan, projects, offline, dry_run):
 def execute_actions(actions, dry_run, manifest, projects, offline):
     """Execute the same prepared owner actions for terminal and CLI selections.
 
-    Parameters: actions - checkout/action/component/owner tuples; dry_run - preview only; manifest - ordered owner profile; projects - checkout parent; offline - require existing checkouts.
-    Returns: None after requested actions and install prerequisites succeed or are previewed.
+    Parameters: actions - checkout/action/component/owner tuples; dry_run - preview only; manifest - ordered registry; projects - external checkout parent; offline - forbid checkout fetches.
+    Returns: None after every requested command succeeds or is previewed.
     """
     print(f'actions={actions!r} dry_run={dry_run!r} manifest={manifest!r} projects={projects!r} offline={offline!r}', file=sys.stderr)
-    plan = include_install_prerequisites(actions, manifest, projects, offline, dry_run)
-    for checkout, action, ids, row in plan:
+    for checkout, action, ids, row in actions:
         validate_action(action, ids)
+    expanded = include_install_prerequisites(actions, manifest, projects, offline, dry_run)
+    plan, verify = plan_required_actions(expanded, manifest, projects, offline, dry_run)
     prepare_acc_install_inputs(plan, projects, offline, dry_run)
-    for checkout, action, ids, row in plan:
-        for command in owner_action_commands(checkout, action, ids, row):
-            print(shlex.join(command))
-            if not dry_run:
-                run_owner_installer(command, checkout)
+    for owner, steps in groupby(plan, key=lambda step: step[3]['name']):
+        for checkout, action, ids, row in steps:
+            for command in owner_action_commands(checkout, action, ids, row):
+                print(shlex.join(command))
+                if not dry_run:
+                    run_owner_installer(command, checkout)
+        if not dry_run and owner in verify:
+            require_installed_prerequisites(checkout, row, verify[owner])
     print(None, file=sys.stderr)
 
 

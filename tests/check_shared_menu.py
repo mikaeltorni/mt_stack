@@ -187,3 +187,42 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
         'phrase_automation:--select optional',
     ], calls.read_text()
 print('PASS: shared workstation menu applies the ACC prerequisite before Phrase Automation')
+
+with tempfile.TemporaryDirectory(prefix='stack prerequisite menu ') as directory:
+    sandbox = Path(directory)
+    projects = sandbox/'projects'
+    calls = sandbox/'calls'
+    installed = sandbox/'packages-installed'
+    bin_dir = sandbox/'bin'
+    bin_dir.mkdir()
+    sudo = bin_dir/'sudo'
+    sudo.write_text('#!/bin/sh\n[ "$1" = -- ] && shift\nexec "$@"\n')
+    sudo.chmod(0o755)
+    defaults = [row for row in json.loads((ROOT/'workstation.json').read_text())
+                if row['default_components']]
+    for row in defaults:
+        owner = projects/row['name']
+        subprocess.run(['git', 'init', '-q', str(owner)], check=True)
+        subprocess.run(['git', '-C', str(owner), 'remote', 'add', 'origin',
+                        f'https://github.com/mikaeltorni/{owner.name}.git'], check=True)
+        records = ''.join(f'{key}\\t{key}\\ton\\n' for key in row['default_components'])
+        (owner/'install.sh').write_text(
+            '#!/bin/sh\ncase "$1" in\n'
+            f'--list-components) printf "{records}" ;;\n'
+            '--detect) if [ "${PWD##*/}" = linux_installations_setup ] && [ -f "$HUB_INSTALLED" ]; then printf "tmux\\tinstalled\\nterminal\\tinstalled\\n"; fi ;;\n'
+            '--select) printf "%s:%s\\n" "${PWD##*/}" "$*" >> "$HUB_CALLS"; '
+            'if [ "${PWD##*/}" = linux_installations_setup ]; then touch "$HUB_INSTALLED"; fi ;;\n'
+            'esac\n'
+        )
+    env = dict(PATH=str(bin_dir) + ':' + os.environ['PATH'], HOME=str(sandbox/'home'),
+               HUB_CALLS=str(calls), HUB_INSTALLED=str(installed), TERM='xterm', LANG='C.UTF-8')
+    keys = b'\x1b[B'.join(b'' if row['name'] == 'linux_configuration_setup' else b' '
+                          for row in defaults) + b'\r'
+    code, output = run_menu(projects, env, [(b'Installation Components', keys)], ('--workstation',))
+    assert code == 0, output
+    expected = [
+        'linux_installations_setup:--select terminal,tmux',
+        'linux_configuration_setup:--select clock_calendar,dark_mode,favorites,terminal_theme,kitty_defaults,tmux_defaults,dash_to_panel',
+    ]
+    assert calls.read_text().splitlines() == expected, calls.read_text()
+print('PASS: workstation terminal selection installs only the required Kitty and tmux packages')

@@ -10,7 +10,17 @@
     "default": true,
     "default_components": ["skill-ssh-vm", "dispatch-skill-github-seo", "dispatch-skill-github-portfolio-scan"],
     "category": "linux-development",
-    "installer": "install.sh"
+    "installer": "install.sh",
+    "runtime_commands": {
+      "codex_cli": "codex",
+      "claude_code": "claude",
+      "cline_cli": "cline",
+      "grok_cli": "grok",
+      "qwen_cli": "qwen",
+      "openrouter_cli": "openr",
+      "opencode_cli": "opencode",
+      "vibe_cli": "vibe"
+    }
   },
   {
     "name": "codex",
@@ -82,7 +92,16 @@
     "kind": "linked",
     "default": false,
     "category": "linux-development",
-    "installer": "install.sh"
+    "installer": "install.sh",
+    "requires": {
+      "codex_tui": [["linux_codex_claude_code_setup", "codex_cli"]],
+      "claude_tui": [["linux_codex_claude_code_setup", "claude_code"]],
+      "cline_tui": [["linux_codex_claude_code_setup", "cline_cli"]],
+      "grok_tui": [["linux_codex_claude_code_setup", "grok_cli"]],
+      "qwen_tui": [["linux_codex_claude_code_setup", "qwen_cli"]],
+      "openrouter_tui": [["linux_codex_claude_code_setup", "openrouter_cli"]],
+      "nvidia_tui": [["linux_codex_claude_code_setup", "codex_cli"]]
+    }
   },
   {
     "name": "linux_taskbar_agentic_coding_cli_status_bar",
@@ -94,7 +113,14 @@
     "kind": "linked",
     "default": false,
     "category": "linux-desktop",
-    "installer": "install.sh"
+    "installer": "install.sh",
+    "requires": {
+      "codex_monitor": [["linux_codex_claude_code_setup", "codex_cli"]],
+      "claude_code_monitor": [["linux_codex_claude_code_setup", "claude_code"]],
+      "grok_monitor": [["linux_codex_claude_code_setup", "grok_cli"]],
+      "opencode_go_monitor": [["linux_codex_claude_code_setup", "opencode_cli"]],
+      "vibe_monitor": [["linux_codex_claude_code_setup", "vibe_cli"]]
+    }
   },
   {
     "name": "linux_kitty_terminal_description",
@@ -106,7 +132,10 @@
     "kind": "linked",
     "default": false,
     "category": "linux-development",
-    "installer": "install.sh"
+    "installer": "install.sh",
+    "requires": {
+      "claude_hook": [["linux_codex_claude_code_setup", "claude_code"]]
+    }
   },
   {
     "name": "linux_lmstudio_local_agents",

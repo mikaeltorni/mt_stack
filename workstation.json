@@ -9,7 +9,10 @@
     "name": "linux_task_workspaces",
     "purpose": "Named task workspaces, saved layouts and Rust bootstrap for native tools",
     "category": "linux-desktop",
-    "default_components": ["task_workspaces"]
+    "default_components": ["task_workspaces"],
+    "requires": {
+      "task_workspaces": [["linux_installations_setup", "tmux"]]
+    }
   },
   {
     "name": "linux_active_monitor_placement",
@@ -21,25 +24,40 @@
     "name": "linux_monitor_window_hotkeys",
     "purpose": "Monitor movement, half-tiling and workspace send-mode",
     "category": "linux-desktop",
-    "default_components": ["monitor_window_hotkeys"]
+    "default_components": ["monitor_window_hotkeys"],
+    "runtime_files": {
+      "monitor_window_hotkeys": [
+        ".local/share/gnome-shell/extensions/monitor-window-hotkeys@local/metadata.json",
+        ".local/share/gnome-shell/extensions/monitor-window-hotkeys@local/schemas/gschemas.compiled"
+      ]
+    }
   },
   {
     "name": "linux_hotkey_setup",
     "purpose": "Desktop, workspace and window-placement shortcuts",
     "category": "linux-desktop",
-    "default_components": ["screenshot", "workspace_behavior", "workspace_switch_1", "workspace_switch_2", "workspace_switch_3", "workspace_switch_4", "workspace_switch_5", "workspace_switch_6", "workspace_switch_7", "workspace_switch_8", "workspace_move_modifier", "window_placement_tiling"]
+    "default_components": ["screenshot", "workspace_behavior", "workspace_switch_1", "workspace_switch_2", "workspace_switch_3", "workspace_switch_4", "workspace_switch_5", "workspace_switch_6", "workspace_switch_7", "workspace_switch_8", "workspace_move_modifier", "window_placement_tiling"],
+    "requires": {
+      "window_placement_tiling": [["linux_monitor_window_hotkeys", "monitor_window_hotkeys"]]
+    }
   },
   {
     "name": "linux_workspaces_setup",
     "purpose": "Workspace popup and monitor hotkey integration",
     "category": "linux-desktop",
-    "default_components": ["workspace_send_mode", "workspace_popup"]
+    "default_components": ["workspace_send_mode", "workspace_popup"],
+    "requires": {
+      "workspace_send_mode": [["linux_monitor_window_hotkeys", "monitor_window_hotkeys"]]
+    }
   },
   {
     "name": "linux_hotkey_window_tools",
     "purpose": "Pointer-driven move and resize tools",
     "category": "linux-desktop",
-    "default_components": ["move_hotkey", "resize_hotkey", "open_kitty_sort_hotkey"]
+    "default_components": ["move_hotkey", "resize_hotkey", "open_kitty_sort_hotkey"],
+    "requires": {
+      "open_kitty_sort_hotkey": [["linux_installations_setup", "terminal"]]
+    }
   },
   {
     "name": "linux_automatic_window_tiling",
@@ -69,7 +87,11 @@
     "name": "linux_configuration_setup",
     "purpose": "GNOME, Kitty and tmux settings and taskbar favorites",
     "category": "linux-desktop",
-    "default_components": ["clock_calendar", "dark_mode", "favorites", "terminal_theme", "kitty_defaults", "tmux_defaults", "dash_to_panel"]
+    "default_components": ["clock_calendar", "dark_mode", "favorites", "terminal_theme", "kitty_defaults", "tmux_defaults", "dash_to_panel"],
+    "requires": {
+      "tmux_defaults": [["linux_installations_setup", "tmux"]],
+      "kitty_defaults": [["linux_installations_setup", "terminal"]]
+    }
   },
   {
     "name": "linux_window_selection_indicator",
@@ -81,14 +103,27 @@
     "name": "linux_codex_claude_code_setup",
     "purpose": "Optional coding-agent CLI setup and Codex build",
     "category": "linux-development",
-    "default_components": []
+    "default_components": [],
+    "runtime_commands": {
+      "codex_cli": "codex",
+      "claude_code": "claude",
+      "cline_cli": "cline",
+      "grok_cli": "grok",
+      "qwen_cli": "qwen",
+      "openrouter_cli": "openr",
+      "opencode_cli": "opencode",
+      "vibe_cli": "vibe"
+    }
   },
   {
     "name": "agent_command_center",
     "purpose": "Optional coding-agent monitoring and launch wrappers",
     "category": "linux-development",
     "default_components": [],
-    "installed_file": ".local/bin/worktree_behind.py"
+    "installed_file": ".local/bin/worktree_behind.py",
+    "requires": {
+      "agent_tracker": [["linux_installations_setup", "tmux"]]
+    }
   },
   {
     "name": "phrase_automation",
@@ -107,19 +142,40 @@
     "name": "claude_code_status_bar",
     "purpose": "Terminal status lines for coding-agent CLIs",
     "category": "linux-development",
-    "default_components": []
+    "default_components": [],
+    "requires": {
+      "codex_tui": [["linux_codex_claude_code_setup", "codex_cli"]],
+      "claude_tui": [["linux_codex_claude_code_setup", "claude_code"]],
+      "cline_tui": [["linux_codex_claude_code_setup", "cline_cli"]],
+      "grok_tui": [["linux_codex_claude_code_setup", "grok_cli"]],
+      "qwen_tui": [["linux_codex_claude_code_setup", "qwen_cli"]],
+      "openrouter_tui": [["linux_codex_claude_code_setup", "openrouter_cli"]],
+      "nvidia_tui": [["linux_codex_claude_code_setup", "codex_cli"]]
+    }
   },
   {
     "name": "linux_taskbar_agentic_coding_cli_status_bar",
     "purpose": "GNOME panel for coding-agent usage and limits",
     "category": "linux-desktop",
-    "default_components": []
+    "default_components": [],
+    "requires": {
+      "codex_monitor": [["linux_codex_claude_code_setup", "codex_cli"]],
+      "claude_code_monitor": [["linux_codex_claude_code_setup", "claude_code"]],
+      "grok_monitor": [["linux_codex_claude_code_setup", "grok_cli"]],
+      "opencode_go_monitor": [["linux_codex_claude_code_setup", "opencode_cli"]],
+      "vibe_monitor": [["linux_codex_claude_code_setup", "vibe_cli"]],
+      "tmux_console": [["linux_installations_setup", "tmux"]]
+    }
   },
   {
     "name": "linux_kitty_terminal_description",
     "purpose": "Kitty title summaries and commit-subject generation",
     "category": "linux-development",
-    "default_components": []
+    "default_components": [],
+    "requires": {
+      "claude_hook": [["linux_codex_claude_code_setup", "claude_code"]],
+      "kitty_remote_control": [["linux_installations_setup", "terminal"]]
+    }
   },
   {
     "name": "linux_lmstudio_local_agents",
