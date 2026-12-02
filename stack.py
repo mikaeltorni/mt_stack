@@ -406,12 +406,21 @@ def owner_action_commands(checkout, action, ids, row):
 
 
 def operate_repository(name, projects, offline, dry_run, configure, manifest):
-    """Open an owner's menu or print its component definitions.
+    """Open dependency-aware configuration or print the owner component definitions.
     Parameters: name - parsed repository name; manifest - validated owner profile; projects - external parent; offline - forbid cloning; dry_run - preview only; configure - open the owner menu.
     Returns: None after a successful owner action or preview.
     """
     print(f'name={name!r}, manifest={manifest!r}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}, configure={configure!r}', file=sys.stderr)
     row = validate_selection((name,), [row for row in manifest if not row.get('dependency_only')])[0]
+    if configure and (row.get('requires') or row.get('install_requires')):
+        if sys.stdin.isatty() and sys.stdout.isatty():
+            actions = choose_repositories([{**row, 'default': True}], projects, offline, dry_run)
+            if actions is not None:
+                execute_actions(actions, dry_run, manifest, projects, offline)
+        else:
+            install_repositories((name,), manifest, dry_run, projects, offline, None)
+        print(None, file=sys.stderr)
+        return
     checkout = ensure_checkout(row, projects, offline, dry_run)
     command = owner_command(checkout, row, [], elevated=row['name'] == LUKS_OWNER) if configure else ['bash', str(checkout / row['installer']), '--list-components']
     if dry_run:
@@ -721,7 +730,7 @@ def include_install_prerequisites(actions, manifest, projects, offline, dry_run)
     Returns: ordered actions with each prerequisite installed once.
     """
     print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
-    installing = {row['name'] for _, action, _, row in actions if action in ('install', 'all')}
+    installing = {row['name'] for _, action, _, row in actions if action in ('install', 'all', 'reconfigure')}
     installed = {row['name'] for row in manifest if row.get('installed_file')
                  and (Path.home() / row['installed_file']).is_file()}
     implied = set()
@@ -756,7 +765,7 @@ def prepare_acc_install_inputs(plan, projects, offline, dry_run):
     Returns: None after verifying or staging the configured sources for a planned ACC install.
     """
     print(f'plan={plan!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
-    if any(row['name'] == 'agent_command_center' and action in ('install', 'all')
+    if any(row['name'] == 'agent_command_center' and action in ('install', 'all', 'reconfigure')
            for _, action, _, row in plan):
         prepared = {row['name'] for _, _, _, row in plan}
         for variable, (name, installer) in ACC_INSTALL_CHECKOUTS.items():

@@ -207,6 +207,17 @@ done
                                 text=True, capture_output=True, timeout=10)
     assert failed_acc.returncode == 2 and not calls.exists(), failed_acc.stderr
 
+    reconfigured = subprocess.run(
+        command + ['--workstation', '--reconfigure', 'phrase_automation', '--components', 'optional'],
+        env=environment, text=True, capture_output=True, timeout=10,
+    )
+    assert reconfigured.returncode == 0, reconfigured.stderr
+    assert calls.read_text().splitlines() == [
+        'agent_command_center no 1 --default',
+        'phrase_automation no 1 --reconfigure optional',
+    ], calls.read_text()
+    calls.unlink()
+
     installed_acc = sandbox / 'home/.local/bin/worktree_behind.py'
     installed_acc.parent.mkdir(parents=True)
     installed_acc.touch()

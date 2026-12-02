@@ -38,7 +38,8 @@ def run_menu(projects, env, steps, extra=()):
     """
     print(f'projects={projects} env={env!r} steps={steps!r} extra={extra!r}')
     master, slave = pty.openpty()
-    process = subprocess.Popen(['bash', str(ROOT/'install.sh'), '--menu', '--offline', '--projects-dir', str(projects), *extra], stdin=slave, stdout=slave, stderr=slave, env=env)
+    selector = () if '--configure' in extra else ('--menu',)
+    process = subprocess.Popen(['bash', str(ROOT/'install.sh'), *selector, '--offline', '--projects-dir', str(projects), *extra], stdin=slave, stdout=slave, stderr=slave, env=env)
     os.close(slave)
     output = b''
     try:
@@ -225,4 +226,13 @@ with tempfile.TemporaryDirectory(prefix='stack prerequisite menu ') as directory
         'linux_configuration_setup:--select clock_calendar,dark_mode,favorites,terminal_theme,kitty_defaults,tmux_defaults,dash_to_panel',
     ]
     assert calls.read_text().splitlines() == expected, calls.read_text()
+    calls.unlink()
+    installed.unlink()
+    code, output = run_menu(
+        projects, env, [(b'Installation Components', b'\r')],
+        ('--workstation', '--configure', 'linux_configuration_setup'),
+    )
+    assert code == 0, output
+    assert calls.read_text().splitlines() == expected, calls.read_text()
 print('PASS: workstation terminal selection installs only the required Kitty and tmux packages')
+print('PASS: single-owner configure uses the same prerequisite plan')
