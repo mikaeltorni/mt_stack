@@ -273,9 +273,10 @@ def install_repositories(names, manifest, dry_run, projects, offline, components
     Returns: None after exact owner commands have completed or been previewed.
     """
     print(f'names={names!r} manifest={manifest!r} dry_run={dry_run!r} projects={projects!r} offline={offline!r} components={components!r} action={action!r}', file=sys.stderr)
+    selectable = [row for row in manifest if not row.get('dependency_only')]
     if names is None:
-        names = tuple(row['name'] for row in manifest if action == 'all' or row['default'])
-    selected = validate_selection(names, manifest)
+        names = tuple(row['name'] for row in selectable if action == 'all' or row['default'])
+    selected = validate_selection(names, selectable)
     choices = validate_component_assignments(components, selected)
     actions = []
     for row in selected:
@@ -410,7 +411,7 @@ def operate_repository(name, projects, offline, dry_run, configure, manifest):
     Returns: None after a successful owner action or preview.
     """
     print(f'name={name!r}, manifest={manifest!r}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}, configure={configure!r}', file=sys.stderr)
-    row = validate_selection((name,), manifest)[0]
+    row = validate_selection((name,), [row for row in manifest if not row.get('dependency_only')])[0]
     checkout = ensure_checkout(row, projects, offline, dry_run)
     command = owner_command(checkout, row, [], elevated=row['name'] == LUKS_OWNER) if configure else ['bash', str(checkout / row['installer']), '--list-components']
     if dry_run:
@@ -465,6 +466,8 @@ def aggregate_checkouts(manifest, projects, offline, dry_run):
     require_external_path(projects)
     result = []
     for row in manifest:
+        if row.get('dependency_only'):
+            continue
         if row['kind'] == 'local' and not row['default'] and not (projects / row['name']).exists():
             if offline or not row['fetch_optional']:
                 continue
@@ -973,7 +976,8 @@ def inspect_registry(mode, manifest):
     """
     print(f'mode={mode!r} manifest={manifest!r}', file=sys.stderr)
     profile = 'local workstation checkouts' if manifest and manifest[0]['kind'] == 'local' else 'public Linux setup links'
-    result = f'PASS: {profile} and external repository architecture' if mode == 'check' else '\n'.join(row['name'] + '\t' + row['purpose'] for row in manifest)
+    result = f'PASS: {profile} and external repository architecture' if mode == 'check' else '\n'.join(
+        row['name'] + '\t' + row['purpose'] for row in manifest if not row.get('dependency_only'))
     print(result, file=sys.stderr)
     return result
 
