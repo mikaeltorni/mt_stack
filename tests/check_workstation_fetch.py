@@ -94,7 +94,7 @@ esac
     config = sandbox / 'gitconfig'
     subprocess.run(['git', 'config', '--file', str(config), f'url.{remotes.as_uri()}/.insteadOf',
                     'https://github.com/mikaeltorni/'], check=True)
-    environment = dict(os.environ, GIT_CONFIG_GLOBAL=str(config), HUB_CALLS=str(calls))
+    environment = dict(os.environ, GIT_CONFIG_GLOBAL=str(config), HUB_CALLS=str(calls), HOME=str(sandbox / 'home'))
     command = ['bash', str(root / 'install.sh'), '--workstation', '--fetch', '--select']
     for variable in ('CODEX_CLAUDE_SETUP_DIR', 'WINDOW_SELECTION_INDICATOR_DIR', 'PROGRAMMING_PROMPTS_DIR'):
         environment.pop(variable, None)
