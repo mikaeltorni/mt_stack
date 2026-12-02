@@ -128,12 +128,12 @@ bash install.sh --workstation --fetch --default
 bash install.sh --workstation --detect
 ```
 
-The hub clones missing public owners at their remote default branches and
-reuses existing checkouts with the expected origin. Without `--fetch`, all
+The hub clones missing owners at their remote default branches and reuses
+existing checkouts with the expected origin. Without `--fetch`, all
 selected owners must already be present. Use `--projects-dir PATH` if they
-are somewhere other than `~/projects`. The optional Agent Command Center
-checkout requires Git access to its private repository. Individual owners can
-download packages and assets during installation.
+are somewhere other than `~/projects`. The optional private Agent Command
+Center and Phrase Automation checkouts require Git read access. Individual
+owners can download packages and assets during installation.
 
 Linux CLI Setup looks for Programming Prompts under the selected checkout
 parent. Agent Command Center looks there for the window selection indicator.
@@ -167,13 +167,12 @@ bash install.sh --workstation --reconfigure linux_configuration_setup --componen
 bash install.sh --workstation --fetch --select linux_codex_claude_code_setup,agent_command_center
 ```
 
-The CLI setup and Agent Command Center are optional. Install the default
-workstation profile first so tmux and the focused-window outline are available.
-Selecting either optional owner by name runs that owner's defaults unless
-you specify `--components`. `--configure`, `--export-selection`,
-`--reconfigure`, `--uninstall`, and `--all` also use the selected profile.
-`--all` explicitly selects every owner and its components. Review the
-result with `--dry-run` before applying it.
+Install the default workstation profile first for tmux and the focused-window
+outline. A directly selected optional owner runs its defaults unless you
+specify `--components`. The `--configure`, `--export-selection`,
+`--reconfigure`, and `--uninstall` commands use the selected profile.
+`--all` explicitly selects every owner and its components. Use `--dry-run` to
+preview the selection.
 
 The default profile was installed and run again on Ubuntu 24.04.5 with GNOME
 46 on X11. The VM detected 52 of 53 default components, with the pointer Back
@@ -190,6 +189,32 @@ With favorites added, a fresh Ubuntu 24.04.5 GNOME 46 X11 session installed
 all 55 workstation defaults. The live check confirmed all eight default
 launchers and five Cursor extensions. The session also installed all three
 linked defaults. See the [fresh installation audit](MIGRATION.md#fresh-workstation-and-favorites-verification-on-2026-11-27).
+
+### Install Agent Command Center and Phrase Automation
+
+Both are optional workstation owners. To fetch either private checkout, configure
+GitHub Git authentication for an account with read access.
+
+```bash
+bash install.sh --workstation --offline --select agent_command_center --dry-run
+bash install.sh --workstation --offline --select phrase_automation --dry-run
+bash install.sh --workstation --fetch --select phrase_automation
+```
+
+Agent Command Center (ACC) runs independently. Selecting Phrase Automation in the
+workstation menu or with `--select` reuses ACC when its shared API is installed.
+Otherwise the stack installs ACC first using its defaults. If you select both
+owners explicitly, the stack applies the chosen ACC components before Phrase
+Automation. `--offline` uses existing checkouts. Once the Phrase Automation
+checkout is present, you can select its components in `--workstation --menu`.
+
+When ACC is installed through the profile, the stack stages the CLI setup,
+focused-window indicator, and Programming Prompts checkouts under
+`--projects-dir`. You can override those paths with `CODEX_CLAUDE_SETUP_DIR`,
+`WINDOW_SELECTION_INDICATOR_DIR`, and `PROGRAMMING_PROMPTS_DIR`. ACC uses
+the Programming Prompts source and delegates CLI setup and focused-window
+installation to their owners. Both private owners are opt-in through the
+workstation profile.
 
 ## Related Linux setup projects
 
@@ -347,7 +372,7 @@ installation unapplied.
 
 The default owner repositories and Programming Prompts source are public.
 GitHub authentication is needed if you opt into an owner whose repository is
-private, such as Agent Command Center.
+private, such as Agent Command Center or Phrase Automation.
 
 ### Does MT Stack update repositories I already cloned?
 

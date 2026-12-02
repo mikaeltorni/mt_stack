@@ -1,5 +1,25 @@
 # Linked repository migration audit
 
+## Private ACC and Phrase Automation workstation integration
+
+The workstation profile supports Agent Command Center (ACC) on its own and
+Phrase Automation with ACC. The public linked registry contains public owners.
+Private sources remain in separate Git checkouts with their existing visibility.
+
+The hub adds ACC before a Phrase Automation install when ACC's shared worktree
+API is missing. It reuses an existing installation or honors an explicit ACC
+component selection. A fresh ACC selection stages its required CLI setup,
+focused-window indicator, and Programming Prompts checkouts before running the
+ACC installer.
+
+The hub suite exercises CLI and terminal-menu ordering, clean Git fixture fetch,
+existing checkout reuse, and failure before downstream installation. An
+isolated core install ran the real ACC owner installer without Phrase Automation
+and exercised the installed help and session list. A second isolated install
+ran both real owners, verified `pa help`, and checked the generated Phrase
+Automation service unit. Native provider installation and desktop activation
+were stubbed in that probe.
+
 ## Fresh workstation and favorites verification on 2026-11-27
 
 The workstation profile omitted the `favorites` component and configured GNOME
@@ -189,7 +209,7 @@ The opt-in `--workstation` profile keeps workstation owner checkouts separate
 from the public registry. It reuses external Git checkouts or, with explicit
 `--fetch`, clones them with the workstation owner's configured Git access.
 Foundation packages and GNOME configuration precede the desktop and
-programming tools. The coding CLI setup and Agent Command Center remain opt-in.
+programming tools. The coding CLI setup, Agent Command Center, and Phrase Automation remain opt-in.
 
 Workstation validation cloned the 13 default owners from GitHub with
 authenticated Git discovery. On the Ubuntu 24.04.5 X11 VM, MT Stack
