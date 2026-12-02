@@ -57,6 +57,81 @@ with tempfile.TemporaryDirectory() as directory:
     assert result.returncode != 0 and (temporary/'calls').read_bytes()==before, result.stderr
 print('PASS: public-only linked checkouts, external install routing, safe dry run, invalid names/paths/origins preserve state')
 
+with tempfile.TemporaryDirectory() as directory:
+    sandbox = Path(directory)
+    projects = sandbox/'projects'
+    calls = sandbox/'calls'
+    base = 'linux_codex_claude_code_setup'
+    status = 'claude_code_status_bar'
+    monitor = 'linux_taskbar_agentic_coding_cli_status_bar'
+    titles = 'linux_kitty_terminal_description'
+    tts = 'linux_codex_claude_code_tts_announcements'
+    cases = (
+        (status, 'codex_tui', 'codex_cli'), (status, 'qwen_tui', 'qwen_cli'),
+        (status, 'openrouter_tui', 'openrouter_cli'), (status, 'nvidia_tui', 'codex_cli'),
+        (status, 'claude_tui', 'claude_code'), (status, 'grok_tui', 'grok_cli'),
+        (status, 'cline_tui', 'cline_cli'), (monitor, 'codex_monitor', 'codex_cli'),
+        (monitor, 'claude_code_monitor', 'claude_code'), (monitor, 'grok_monitor', 'grok_cli'),
+        (monitor, 'opencode_go_monitor', 'opencode_cli'), (monitor, 'vibe_monitor', 'vibe_cli'),
+        (titles, 'claude_hook', 'claude_code'),
+    )
+    catalogs = {
+        base: sorted({required for _, _, required in cases} | {
+            'skill-ssh-vm', 'dispatch-skill-github-seo', 'dispatch-skill-github-portfolio-scan',
+        }),
+        **{owner: [component for name, component, _ in cases if owner == name]
+           for owner in (status, monitor, titles)},
+        tts: ['codex_notify'],
+    }
+    for owner, components in catalogs.items():
+        checkout = projects/owner
+        subprocess.run(['git', 'init', '-q', str(checkout)], check=True)
+        subprocess.run(['git', '-C', str(checkout), 'remote', 'add', 'origin',
+                        f'https://github.com/mikaeltorni/{owner}.git'], check=True)
+        records = ''.join(f'{key}\\t{key}\\ton\\n' for key in components)
+        (checkout/'install.sh').write_text(
+            '#!/bin/sh\nset -eu\ncase "$1" in\n'
+            f'--list-components) printf "{records}" ;;\n'
+            '--detect) if [ -f "$HUB_INSTALLED" ]; then printf "%s\\tinstalled\\n" "$(cat "$HUB_INSTALLED")"; fi ;;\n'
+            '--select|--reconfigure) printf "%s:%s\\n" "${PWD##*/}" "$*" >> "$HUB_CALLS"; '
+            f'if [ "${{PWD##*/}}" = {base} ]; then printf "%s" "$2" > "$HUB_INSTALLED"; fi ;;\n'
+            'esac\n'
+        )
+    (projects/tts/'install.sh').write_text(
+        '#!/bin/sh\ncase "$1" in\n'
+        '--list-components) printf "codex_notify\\tHook\\ton\\n" ;;\n'
+        '*) printf "%s|%s|%s\\n" "$TTS_CLI_SETUP_DIR" "$TTS_CLI_SETUP_OFFLINE" "$*" >> "$HUB_CALLS" ;;\n'
+        'esac\n'
+    )
+    commands = sandbox/'bin'
+    commands.mkdir()
+    for executable in ('bash', 'dirname', 'python3', 'git', 'cat', 'env'):
+        (commands/executable).symlink_to('/usr/bin/' + executable)
+    env = dict(os.environ, HOME=str(sandbox/'home'), PATH=str(commands),
+               HUB_CALLS=str(calls), HUB_INSTALLED=str(sandbox/'installed'))
+    env.pop('TTS_CLI_SETUP_DIR', None)
+    env.pop('TTS_CLI_SETUP_OFFLINE', None)
+    argv = ['bash', str(root/'install.sh'), '--projects-dir', str(projects), '--offline']
+    for owner, component, required in cases:
+        (sandbox/'installed').unlink(missing_ok=True)
+        calls.unlink(missing_ok=True)
+        selected = ['--select', owner, '--components', component]
+        result = subprocess.run(argv + selected, env=env, text=True, capture_output=True, timeout=10)
+        assert result.returncode == 0, (component, result.stderr)
+        assert calls.read_text().splitlines() == [
+            f'{base}:--select {required}', f'{owner}:--select {component}',
+        ], (component, calls.read_text())
+        calls.unlink()
+        configured = ['--reconfigure', owner, '--components', component]
+        result = subprocess.run(argv + configured, env=env, text=True, capture_output=True, timeout=10)
+        assert result.returncode == 0, (component, result.stderr)
+        assert calls.read_text().splitlines() == [f'{owner}:--reconfigure {component}'], calls.read_text()
+    result = subprocess.run(argv + ['--select', tts, '--components', 'codex_notify'],
+                            env=env, text=True, capture_output=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    assert calls.read_text().splitlines()[-1] == f'{projects/base}|1|--select codex_notify'
+print('PASS: public status and hook prerequisites install before dependents and reuse existing bases')
+
 # Exercise real Git clone routing using isolated public-URL-to-local fixtures.
 with tempfile.TemporaryDirectory() as directory:
     temp = Path(directory)

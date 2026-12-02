@@ -51,7 +51,8 @@ with tempfile.TemporaryDirectory() as directory:
     sudo.chmod(0o755)
     environment = dict(os.environ, PATH=str(bin_dir) + ':' + os.environ['PATH'], HUB_CALLS=str(calls),
                        HUB_RECEIPT_PATHS=str(receipt_paths), ISC_RECEIPT_DIR=str(sandbox / 'user-receipts'),
-                       HUB_PROJECTS=str(projects), HOME=str(sandbox / 'home'), HUB_REPOS=' '.join(owner for owner, _ in expected))
+                       HUB_PROJECTS=str(projects), HUB_STATE=str(sandbox), HOME=str(sandbox/'home'),
+                       HUB_REPOS=' '.join(owner for owner, _ in expected))
     environment.pop('WINDOW_SELECTION_INDICATOR_DIR', None)
     environment.pop('HUB_INDICATOR_OVERRIDE', None)
     environment.pop('LIS_INSTALL_SH', None)
@@ -98,11 +99,23 @@ esac
         if owner == 'phrase_automation':
             context_check = 'test "$AGENT_COMMAND_CENTER_DIR" = "$HUB_PROJECTS/agent_command_center" || exit 17\n'
         detection = 'printf "cursor_skills\\tinstalled\\n"' if owner == 'linux_programming_setup' else ':'
+        if owner == base:
+            detection = 'for key in tmux terminal; do if [ -f "$HUB_STATE/$key" ]; then printf "%s\\tinstalled\\n" "$key"; fi; done'
+        elif owner == 'linux_monitor_window_hotkeys':
+            detection = 'if [ -f "$HUB_STATE/monitor_window_hotkeys" ]; then printf "monitor_window_hotkeys\\tinstalled\\n"; fi'
+        record_install = '''
+for key in tmux terminal monitor_window_hotkeys; do
+  case ",${2:-}," in
+    *,"$key",*) touch "$HUB_STATE/$key" ;;
+  esac
+done
+'''
         (checkout / 'install.sh').write_text(
             '#!/bin/sh\n' + context_check + 'case "$1" in\n'
             f'--list-components) printf "{metadata}" ;;\n'
             f'--detect) {detection} ;;\n'
-            '*) test "${HUB_FAIL_OWNER:-}" != "${PWD##*/}" || exit 16; printf "%s %s %s %s\\n" "${PWD##*/}" "${HUB_ELEVATED:-no}" "$INSTALLER_NO_REBOOT" "$*" >> "$HUB_CALLS"; printf "%s\\n" "$ISC_RECEIPT_DIR" >> "$HUB_RECEIPT_PATHS" ;;\nesac\n'
+            '*) test "${HUB_FAIL_OWNER:-}" != "${PWD##*/}" || exit 16; printf "%s %s %s %s\\n" "${PWD##*/}" "${HUB_ELEVATED:-no}" "$INSTALLER_NO_REBOOT" "$*" >> "$HUB_CALLS"; printf "%s\\n" "$ISC_RECEIPT_DIR" >> "$HUB_RECEIPT_PATHS"; '
+            + record_install + ' ;;\nesac\n'
         )
     prompts = projects / 'programming_prompts'
     subprocess.run(['git', 'init', '-q', str(prompts)], check=True)
@@ -244,4 +257,38 @@ esac
     for private_owner in ('agent_command_center', 'phrase_automation'):
         assert private_owner not in snapshot and not (projects / private_owner).exists()
     assert calls.read_bytes() == before
+    for owner, component, prerequisite, base_id in (
+        (desktop, 'tmux_defaults', base, 'tmux'),
+        (desktop, 'kitty_defaults', base, 'terminal'),
+        ('linux_task_workspaces', 'task_workspaces', base, 'tmux'),
+        ('linux_hotkey_window_tools', 'open_kitty_sort_hotkey', base, 'terminal'),
+        ('linux_hotkey_setup', 'window_placement_tiling', 'linux_monitor_window_hotkeys', 'monitor_window_hotkeys'),
+        ('linux_workspaces_setup', 'workspace_send_mode', 'linux_monitor_window_hotkeys', 'monitor_window_hotkeys'),
+    ):
+        (sandbox/base_id).unlink(missing_ok=True)
+        calls.unlink(missing_ok=True)
+        arguments = ['--workstation', '--select', owner, '--components', component]
+        result = subprocess.run(command + arguments, env=environment, text=True, capture_output=True, timeout=10)
+        assert result.returncode == 0, (component, result.stderr)
+        assert calls.read_text().splitlines() == [
+            f"{prerequisite} {'yes' if prerequisite == base else 'no'} 1 --select {base_id}",
+            f'{owner} no 1 --select {component}',
+        ], (component, calls.read_text())
+        calls.unlink()
+        repeated = subprocess.run(command + arguments, env=environment, text=True, capture_output=True, timeout=10)
+        assert repeated.returncode == 0, (component, repeated.stderr)
+        assert calls.read_text().splitlines() == [f'{owner} no 1 --select {component}'], (component, calls.read_text())
+    extension_owner = projects/'linux_monitor_window_hotkeys'
+    extension_owner.rename(sandbox/'detached-monitor-checkout')
+    extension = sandbox/'home/.local/share/gnome-shell/extensions/monitor-window-hotkeys@local'
+    (extension/'schemas').mkdir(parents=True)
+    (extension/'schemas/gschemas.compiled').touch()
+    (extension/'metadata.json').write_text('{}')
+    calls.unlink()
+    result = subprocess.run(command + ['--workstation', '--select', 'linux_workspaces_setup',
+                                       '--components', 'workspace_send_mode'], env=environment,
+                            text=True, capture_output=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    assert calls.read_text().splitlines() == ['linux_workspaces_setup no 1 --select workspace_send_mode']
+    assert not extension_owner.exists()
 print('PASS: workstation profile isolation, ordering, checkout validation, privilege and component dispatch')

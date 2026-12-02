@@ -79,6 +79,7 @@ with tempfile.TemporaryDirectory() as directory:
         (seed / 'install.sh').write_text('''#!/bin/sh
 set -eu
 case "$1" in
+  --list-components) printf 'optional\\tOptional\\ton\\n' ;;
   --default) printf '%s\n' "${PWD##*/}" >> "$HUB_CALLS" ;;
   *) exit 91 ;;
 esac
