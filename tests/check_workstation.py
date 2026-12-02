@@ -35,6 +35,7 @@ expected = (
     ('linux_window_selection_indicator', 'outline'),
     ('linux_codex_claude_code_setup', ''),
     ('agent_command_center', ''),
+    ('phrase_automation', ''),
     *((owner, '') for owner in new_owners),
 )
 
@@ -94,13 +95,21 @@ case "$*" in
     test "$WINDOW_SELECTION_INDICATOR_DIR" = "${HUB_INDICATOR_OVERRIDE:-$HUB_PROJECTS/linux_window_selection_indicator}" || exit 15 ;;
 esac
 '''
+        if owner == 'phrase_automation':
+            context_check = 'test "$AGENT_COMMAND_CENTER_DIR" = "$HUB_PROJECTS/agent_command_center" || exit 17\n'
         detection = 'printf "cursor_skills\\tinstalled\\n"' if owner == 'linux_programming_setup' else ':'
         (checkout / 'install.sh').write_text(
             '#!/bin/sh\n' + context_check + 'case "$1" in\n'
             f'--list-components) printf "{metadata}" ;;\n'
             f'--detect) {detection} ;;\n'
-            '*) printf "%s %s %s %s\\n" "${PWD##*/}" "${HUB_ELEVATED:-no}" "$INSTALLER_NO_REBOOT" "$*" >> "$HUB_CALLS"; printf "%s\\n" "$ISC_RECEIPT_DIR" >> "$HUB_RECEIPT_PATHS" ;;\nesac\n'
+            '*) test "${HUB_FAIL_OWNER:-}" != "${PWD##*/}" || exit 16; printf "%s %s %s %s\\n" "${PWD##*/}" "${HUB_ELEVATED:-no}" "$INSTALLER_NO_REBOOT" "$*" >> "$HUB_CALLS"; printf "%s\\n" "$ISC_RECEIPT_DIR" >> "$HUB_RECEIPT_PATHS" ;;\nesac\n'
         )
+    prompts = projects / 'programming_prompts'
+    subprocess.run(['git', 'init', '-q', str(prompts)], check=True)
+    subprocess.run(['git', '-C', str(prompts), 'remote', 'add', 'origin',
+                    'https://github.com/mikaeltorni/programming_prompts.git'], check=True)
+    (prompts / 'scripts').mkdir()
+    (prompts / 'scripts/global_instructions.py').touch()
     preview = subprocess.run(command + ['--workstation', '--default', '--dry-run'], env=environment, text=True, capture_output=True, timeout=10)
     assert preview.returncode == 0 and not calls.exists(), preview.stderr
     assert preview.stdout.splitlines()[0].startswith('sudo -- env '), preview.stdout
@@ -113,6 +122,7 @@ esac
     assert defaults['agent_command_center'] == {
         'enabled': 0, 'components': {'optional': {'on': 1, 'uninstall': 0}},
     }, defaults['agent_command_center']
+    assert defaults['phrase_automation']['enabled'] == 0, defaults['phrase_automation']
     detected = subprocess.run(command + ['--workstation', '--detect'], env=environment, text=True, capture_output=True, timeout=10)
     assert detected.returncode == 0, detected.stderr
     assert 'linux_programming_setup\tcursor_skills\tinstalled' in detected.stdout, detected.stdout
@@ -151,6 +161,39 @@ esac
         'linux_codex_claude_code_setup no 1 --default',
         'agent_command_center no 1 --default',
     ], calls.read_text()
+    select = command + ['--workstation', '--select']
+    calls.unlink()
+    acc_only = subprocess.run(select + ['agent_command_center'], env=environment, text=True, capture_output=True, timeout=10)
+    assert acc_only.returncode == 0, acc_only.stderr
+    assert calls.read_text().splitlines() == ['agent_command_center no 1 --default'], calls.read_text()
+
+    calls.unlink()
+    phrase = subprocess.run(select + ['phrase_automation', '--components', 'optional'], env=environment, text=True, capture_output=True, timeout=10)
+    assert phrase.returncode == 0, phrase.stderr
+    assert calls.read_text().splitlines() == [
+        'agent_command_center no 1 --default',
+        'phrase_automation no 1 --select optional',
+    ], calls.read_text()
+
+    calls.unlink()
+    explicit = subprocess.run(
+        select + ['phrase_automation,agent_command_center', '--components', 'agent_command_center=optional'],
+        env=environment, text=True, capture_output=True, timeout=10,
+    )
+    assert explicit.returncode == 0, explicit.stderr
+    assert calls.read_text().splitlines() == [
+        'agent_command_center no 1 --select optional',
+        'phrase_automation no 1 --default',
+    ], calls.read_text()
+
+    calls.unlink()
+    reject_phrase = subprocess.run(select + ['phrase_automation', '--components', 'unknown'], env=environment,
+                                   text=True, capture_output=True, timeout=10)
+    assert reject_phrase.returncode == 2 and not calls.exists(), reject_phrase.stderr
+    failed_acc = subprocess.run(select + ['phrase_automation'], env=dict(environment, HUB_FAIL_OWNER='agent_command_center'),
+                                text=True, capture_output=True, timeout=10)
+    assert failed_acc.returncode == 2 and not calls.exists(), failed_acc.stderr
+
     favorite_override = str(sandbox / 'explicit package checkout' / 'install.sh')
     result = subprocess.run(command + ['--workstation', '--reconfigure', desktop, '--components', 'favorites'],
                             env=dict(environment, LIS_INSTALL_SH=favorite_override, HUB_FAVORITE_OVERRIDE=favorite_override),
@@ -173,7 +216,8 @@ esac
     fetch_owner = new_owners[0]
     seed = sandbox / 'seed'
     (projects / fetch_owner).rename(seed)
-    (projects / 'agent_command_center').rename(sandbox / 'private-owner')
+    for private_owner in ('agent_command_center', 'phrase_automation'):
+        (projects / private_owner).rename(sandbox / private_owner)
     subprocess.run(['git', '-C', str(seed), 'add', 'install.sh'], check=True)
     subprocess.run(['git', '-C', str(seed), '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'optional owner fixture'], check=True)
     remotes = sandbox / 'remotes'
@@ -188,6 +232,7 @@ esac
     assert fetched.returncode == 0, fetched.stderr
     snapshot = json.loads(fetched.stdout)['repos']
     assert snapshot[fetch_owner]['enabled'] == 0, snapshot[fetch_owner]
-    assert 'agent_command_center' not in snapshot and not (projects / 'agent_command_center').exists()
+    for private_owner in ('agent_command_center', 'phrase_automation'):
+        assert private_owner not in snapshot and not (projects / private_owner).exists()
     assert calls.read_bytes() == before
 print('PASS: workstation profile isolation, ordering, checkout validation, privilege and component dispatch')

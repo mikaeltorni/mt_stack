@@ -11,6 +11,11 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
+ACC_INSTALL_CHECKOUTS = {
+    'CODEX_CLAUDE_SETUP_DIR': ('linux_codex_claude_code_setup', 'install.sh'),
+    'WINDOW_SELECTION_INDICATOR_DIR': ('linux_window_selection_indicator', 'install.sh'),
+    'PROGRAMMING_PROMPTS_DIR': ('programming_prompts', 'scripts/global_instructions.py'),
+}
 LUKS_OWNER = 'linux_luks_configuration'
 LUKS_ENVIRONMENT = (
     'LUKS_TARGET_DEVICE', 'LUKS_CONFIRM_DEVICE', 'LUKS_PASSPHRASE',
@@ -148,7 +153,12 @@ def load_manifest(workstation, projects):
             }
         elif row['name'] == 'agent_command_center':
             row['environment'] = {
-                'WINDOW_SELECTION_INDICATOR_DIR': os.environ.get('WINDOW_SELECTION_INDICATOR_DIR') or str(projects / 'linux_window_selection_indicator'),
+                variable: os.environ.get(variable) or str(projects / name)
+                for variable, (name, _) in ACC_INSTALL_CHECKOUTS.items()
+            }
+        elif row['name'] == 'phrase_automation':
+            row['environment'] = {
+                'AGENT_COMMAND_CENTER_DIR': str(projects / 'agent_command_center'),
             }
     print(result, file=sys.stderr)
     return result
@@ -202,7 +212,7 @@ def require_checkout(checkout, row):
     if Path(top).resolve() != checkout or remote not in aliases:
         raise ValueError(f"{row['name']}: existing path is not its registered Git checkout")
     if not (checkout / row['installer']).is_file():
-        raise ValueError(f"{row['name']}: owner install.sh is missing from the checkout")
+        raise ValueError(f"{row['name']}: owner {row['installer']} is missing from the checkout")
     print(checkout, file=sys.stderr)
     return checkout
 
@@ -277,7 +287,7 @@ def install_repositories(names, manifest, dry_run, projects, offline, components
         if action == 'all' and ids is not None:
             owner_action = 'install'
         actions.append((checkout, owner_action, ids, row))
-    execute_actions(actions, dry_run)
+    execute_actions(actions, dry_run, manifest, projects, offline)
     print(None, file=sys.stderr)
 
 
@@ -415,6 +425,9 @@ def validate_manifest(manifest, workstation):
         name = row['name']
         if name in names or not name or Path(name).name != name or name in ('.', '..'):
             raise ValueError('invalid or duplicate repository name')
+        requires = row.get('install_requires', ())
+        if any(dependency not in names for dependency in requires):
+            raise ValueError(f'{name}: install prerequisites must precede the owner in the profile')
         names.add(name)
         if row.get('category') not in ('installer-support', 'linux-desktop', 'linux-development'):
             raise ValueError(f'{name}: only Linux setup-related projects belong here')
@@ -547,16 +560,70 @@ def validate_action(action, ids):
     print(None, file=sys.stderr)
 
 
-def execute_actions(actions, dry_run):
+def include_install_prerequisites(actions, manifest, projects, offline, dry_run):
+    """Add the default action for each missing prerequisite in profile order.
+
+    Parameters: actions - prepared owner actions; manifest - ordered owner profile; projects - checkout parent; offline - require existing checkouts; dry_run - preview without cloning.
+    Returns: ordered actions with each prerequisite installed once.
+    """
+    print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
+    installing = {row['name'] for _, action, _, row in actions if action in ('install', 'all')}
+    implied = set()
+    for row in reversed(manifest):
+        if row['name'] in installing:
+            missing = set(row.get('install_requires', ())) - installing
+            implied.update(missing)
+            installing.update(missing)
+    result = actions
+    if implied:
+        by_owner = {}
+        for action in actions:
+            by_owner.setdefault(action[3]['name'], []).append(action)
+        result = []
+        for row in manifest:
+            name = row['name']
+            if name in implied:
+                checkout = ensure_checkout(row, projects, offline, dry_run)
+                ids = row.get('default_components') or None
+                if ids is not None and (checkout / row['installer']).is_file():
+                    validate_component_ids(ids, read_components(checkout, row))
+                result.append((checkout, 'install', ids, row))
+            result.extend(by_owner.get(name, ()))
+    print(result, file=sys.stderr)
+    return result
+
+
+def prepare_acc_install_inputs(plan, projects, offline, dry_run):
+    """Make ACC's delegated installer and instruction sources available before applying.
+
+    Parameters: plan - complete owner actions; projects - checkout parent; offline - require existing checkouts; dry_run - preview without cloning.
+    Returns: None after verifying or staging the configured sources for a planned ACC install.
+    """
+    print(f'plan={plan!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
+    if any(row['name'] == 'agent_command_center' and action in ('install', 'all')
+           for _, action, _, row in plan):
+        prepared = {row['name'] for _, _, _, row in plan}
+        for variable, (name, installer) in ACC_INSTALL_CHECKOUTS.items():
+            if name in prepared or os.environ.get(variable):
+                continue
+            dependency = {'name': name, 'installer': installer, 'kind': 'local',
+                          'source': 'https://github.com/mikaeltorni/' + name}
+            ensure_checkout(dependency, projects, offline, dry_run)
+    print(None, file=sys.stderr)
+
+
+def execute_actions(actions, dry_run, manifest, projects, offline):
     """Execute the same prepared owner actions for terminal and CLI selections.
 
-    Parameters: actions - checkout/action/component/owner tuples; dry_run - print commands without executing.
-    Returns: None after every requested command succeeds or is previewed.
+    Parameters: actions - checkout/action/component/owner tuples; dry_run - preview only; manifest - ordered owner profile; projects - checkout parent; offline - require existing checkouts.
+    Returns: None after requested actions and install prerequisites succeed or are previewed.
     """
-    print(f'actions={actions!r} dry_run={dry_run!r}', file=sys.stderr)
-    for checkout, action, ids, row in actions:
+    print(f'actions={actions!r} dry_run={dry_run!r} manifest={manifest!r} projects={projects!r} offline={offline!r}', file=sys.stderr)
+    plan = include_install_prerequisites(actions, manifest, projects, offline, dry_run)
+    for checkout, action, ids, row in plan:
         validate_action(action, ids)
-    for checkout, action, ids, row in actions:
+    prepare_acc_install_inputs(plan, projects, offline, dry_run)
+    for checkout, action, ids, row in plan:
         for command in owner_action_commands(checkout, action, ids, row):
             print(shlex.join(command))
             if not dry_run:
@@ -764,7 +831,7 @@ def apply_stack_request(interface, owners, dry_run, projects, offline, component
     if interface == 'menu' or (interface == 'auto' and sys.stdin.isatty()):
         actions = choose_repositories(manifest, projects, offline, dry_run)
         if actions is not None:
-            execute_actions(actions, dry_run)
+            execute_actions(actions, dry_run, manifest, projects, offline)
     else:
         install_repositories(owners, manifest, dry_run, projects, offline, components, action)
     print(None, file=sys.stderr)

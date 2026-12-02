@@ -144,3 +144,46 @@ esac
     code, output = run_menu(projects, env, [(b'Installation Components', b'q')])
     assert code == 0 and calls.read_bytes() == before, output
 print('PASS: shared nested multi-selection, exact multi-owner CLI parity, cancellation and whole-plan validation')
+
+with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
+    temporary = Path(directory)
+    projects = temporary / 'projects'
+    calls = temporary / 'calls'
+    config = json.loads((ROOT / 'workstation.json').read_text())
+    default_count = 0
+    for row in config:
+        components = row['default_components']
+        if components:
+            default_count += 1
+        elif row['name'] not in ('linux_codex_claude_code_setup', 'agent_command_center', 'phrase_automation'):
+            continue
+        name = row['name']
+        owner = projects / name
+        subprocess.run(['git', 'init', '-q', str(owner)], check=True)
+        subprocess.run(['git', '-C', str(owner), 'remote', 'add', 'origin',
+                        f'https://github.com/mikaeltorni/{name}.git'], check=True)
+        metadata = ''.join(f'{component}\t{component}\ton\n' for component in (components or ['optional']))
+        (owner / 'install.sh').write_text(
+            '#!/bin/sh\ncase "$1" in\n'
+            f'--list-components) printf %s "{metadata}" ;;\n'
+            '--detect|--list-configurable-components) : ;;\n'
+            '--default|--select) printf "%s:%s\n" "${PWD##*/}" "$*" >> "$HUB_CALLS" ;;\n'
+            'esac\n'
+        )
+    prompts = projects / 'programming_prompts'
+    subprocess.run(['git', 'init', '-q', str(prompts)], check=True)
+    subprocess.run(['git', '-C', str(prompts), 'remote', 'add', 'origin',
+                    'https://github.com/mikaeltorni/programming_prompts.git'], check=True)
+    (prompts / 'scripts').mkdir()
+    (prompts / 'scripts/global_instructions.py').touch()
+    env = dict(PATH=os.environ['PATH'], USER=os.environ.get('USER', 'mk'), HOME=str(temporary / 'home'),
+               HUB_CALLS=str(calls), TERM='xterm', LANG='C.UTF-8')
+    code, output = run_menu(projects, env, [
+        (b'Installation Components', b' \x1b[B' * default_count + b'\x1b[B' * 2 + b' \r'),
+    ], ('--workstation',))
+    assert code == 0, output
+    assert calls.read_text().splitlines() == [
+        'agent_command_center:--default',
+        'phrase_automation:--select optional',
+    ], calls.read_text()
+print('PASS: shared workstation menu applies the ACC prerequisite before Phrase Automation')
