@@ -433,3 +433,14 @@ installers are never probed. It and all 43 retained component/manifest tests pas
 All nineteen affected private owner entrypoints also pass the static awareness
 check without executing any installer. These original-orchestrator commits were
 merged locally; its unrelated README, dependency and manifest drafts were retained.
+
+## Component prerequisite audit
+
+The hub plans missing required components before their consumers and reuses
+installed bases. The public profile covers selected agent displays, usage
+monitors, and the Claude title hook. Workstation dependencies include tmux and
+Monitor Window Hotkeys. TTS provisions only the runtime for the selected hook
+and supports standalone speech installation.
+
+Verified local changes using isolated homes, owner-interface fixtures, a real
+terminal selection, and a fresh TTS checkout with a fixture CLI installer.
