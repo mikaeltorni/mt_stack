@@ -1,5 +1,19 @@
 [
   {
+    "name": "linux_installations_setup",
+    "purpose": "Ubuntu packages needed by selected components",
+    "source": "https://github.com/mikaeltorni/linux_installations_setup",
+    "github_id": "R_kgDOSwWM-A",
+    "branch": "master",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "dependency_only": true,
+    "category": "linux-desktop",
+    "installer": "install.sh",
+    "runtime_commands": {"tmux": "tmux", "terminal": "kitty"}
+  },
+  {
     "name": "linux_codex_claude_code_setup",
     "purpose": "Coding-agent CLI and Programming Prompts skill installer",
     "source": "https://github.com/mikaeltorni/linux_codex_claude_code_setup",
@@ -119,7 +133,8 @@
       "claude_code_monitor": [["linux_codex_claude_code_setup", "claude_code"]],
       "grok_monitor": [["linux_codex_claude_code_setup", "grok_cli"]],
       "opencode_go_monitor": [["linux_codex_claude_code_setup", "opencode_cli"]],
-      "vibe_monitor": [["linux_codex_claude_code_setup", "vibe_cli"]]
+      "vibe_monitor": [["linux_codex_claude_code_setup", "vibe_cli"]],
+      "tmux_console": [["linux_installations_setup", "tmux"]]
     }
   },
   {
@@ -134,7 +149,8 @@
     "category": "linux-development",
     "installer": "install.sh",
     "requires": {
-      "claude_hook": [["linux_codex_claude_code_setup", "claude_code"]]
+      "claude_hook": [["linux_codex_claude_code_setup", "claude_code"]],
+      "kitty_remote_control": [["linux_installations_setup", "terminal"]]
     }
   },
   {

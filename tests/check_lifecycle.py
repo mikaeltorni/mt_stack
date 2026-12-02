@@ -8,7 +8,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-rows = json.loads((ROOT/'repositories.json').read_text())
+rows = [row for row in json.loads((ROOT/'repositories.json').read_text())
+        if not row.get('dependency_only')]
 with tempfile.TemporaryDirectory(prefix='hub lifecycle ') as directory:
     temporary = Path(directory)
     projects = temporary/'projects'

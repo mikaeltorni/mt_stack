@@ -8,7 +8,8 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 assert not (root/'repositories').exists(), 'hub must not embed project copies'
 rows = json.loads((root/'repositories.json').read_text())
-assert len(rows) == 12 and all(row['visibility']=='public' for row in rows)
+assert sum(not row.get('dependency_only') for row in rows) == 12
+assert all(row['visibility']=='public' for row in rows)
 with tempfile.TemporaryDirectory() as directory:
     temporary = Path(directory)
     projects = temporary/'projects with spaces'
@@ -62,6 +63,7 @@ with tempfile.TemporaryDirectory() as directory:
     projects = sandbox/'projects'
     calls = sandbox/'calls'
     base = 'linux_codex_claude_code_setup'
+    packages = 'linux_installations_setup'
     status = 'claude_code_status_bar'
     monitor = 'linux_taskbar_agentic_coding_cli_status_bar'
     titles = 'linux_kitty_terminal_description'
@@ -74,6 +76,7 @@ with tempfile.TemporaryDirectory() as directory:
         (monitor, 'claude_code_monitor', 'claude_code'), (monitor, 'grok_monitor', 'grok_cli'),
         (monitor, 'opencode_go_monitor', 'opencode_cli'), (monitor, 'vibe_monitor', 'vibe_cli'),
         (titles, 'claude_hook', 'claude_code'),
+        (titles, 'kitty_remote_control', 'terminal'), (monitor, 'tmux_console', 'tmux'),
     )
     catalogs = {
         base: sorted({required for _, _, required in cases} | {
@@ -82,6 +85,7 @@ with tempfile.TemporaryDirectory() as directory:
         **{owner: [component for name, component, _ in cases if owner == name]
            for owner in (status, monitor, titles)},
         tts: ['codex_notify'],
+        packages: ['terminal', 'tmux'],
     }
     for owner, components in catalogs.items():
         checkout = projects/owner
@@ -94,7 +98,7 @@ with tempfile.TemporaryDirectory() as directory:
             f'--list-components) printf "{records}" ;;\n'
             '--detect) if [ -f "$HUB_INSTALLED" ]; then printf "%s\\tinstalled\\n" "$(cat "$HUB_INSTALLED")"; fi ;;\n'
             '--select|--reconfigure) printf "%s:%s\\n" "${PWD##*/}" "$*" >> "$HUB_CALLS"; '
-            f'if [ "${{PWD##*/}}" = {base} ]; then printf "%s" "$2" > "$HUB_INSTALLED"; fi ;;\n'
+            f'case "${{PWD##*/}}" in {base}|{packages}) printf "%s" "$2" > "$HUB_INSTALLED" ;; esac ;;\n'
             'esac\n'
         )
     (projects/tts/'install.sh').write_text(
@@ -107,19 +111,23 @@ with tempfile.TemporaryDirectory() as directory:
     commands.mkdir()
     for executable in ('bash', 'dirname', 'python3', 'git', 'cat', 'env'):
         (commands/executable).symlink_to('/usr/bin/' + executable)
+    sudo = commands/'sudo'
+    sudo.write_text('#!/bin/sh\n[ "$1" = -- ] && shift\nexec "$@"\n')
+    sudo.chmod(0o755)
     env = dict(os.environ, HOME=str(sandbox/'home'), PATH=str(commands),
                HUB_CALLS=str(calls), HUB_INSTALLED=str(sandbox/'installed'))
     env.pop('TTS_CLI_SETUP_DIR', None)
     env.pop('TTS_CLI_SETUP_OFFLINE', None)
     argv = ['bash', str(root/'install.sh'), '--projects-dir', str(projects), '--offline']
     for owner, component, required in cases:
+        providing_owner = packages if required in ('terminal', 'tmux') else base
         (sandbox/'installed').unlink(missing_ok=True)
         calls.unlink(missing_ok=True)
         selected = ['--select', owner, '--components', component]
         result = subprocess.run(argv + selected, env=env, text=True, capture_output=True, timeout=10)
         assert result.returncode == 0, (component, result.stderr)
         assert calls.read_text().splitlines() == [
-            f'{base}:--select {required}', f'{owner}:--select {component}',
+            f'{providing_owner}:--select {required}', f'{owner}:--select {component}',
         ], (component, calls.read_text())
         calls.unlink()
         configured = ['--reconfigure', owner, '--components', component]
@@ -130,6 +138,18 @@ with tempfile.TemporaryDirectory() as directory:
                             env=env, text=True, capture_output=True, timeout=10)
     assert result.returncode == 0, result.stderr
     assert calls.read_text().splitlines()[-1] == f'{projects/base}|1|--select codex_notify'
+    (projects/packages).rename(sandbox/'package-source')
+    (sandbox/'installed').unlink()
+    calls.unlink()
+    for executable in ('tmux', 'kitty'):
+        binary = commands/executable
+        binary.write_text('#!/bin/sh\nexit 0\n')
+        binary.chmod(0o755)
+    for owner, component in ((titles, 'kitty_remote_control'), (monitor, 'tmux_console')):
+        result = subprocess.run(argv + ['--select', owner, '--components', component],
+                                env=env, text=True, capture_output=True, timeout=10)
+        assert result.returncode == 0 and not (projects/packages).exists(), result.stderr
+        assert calls.read_text().splitlines()[-1] == f'{owner}:--select {component}'
 print('PASS: public status and hook prerequisites install before dependents and reuse existing bases')
 
 # Exercise real Git clone routing using isolated public-URL-to-local fixtures.
