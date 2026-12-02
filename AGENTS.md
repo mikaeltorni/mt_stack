@@ -37,7 +37,7 @@ run only the required base components through the owning installer, verify
 the result, and then apply the dependent. Stop dependent actions if a required
 base fails. Preserve explicit base selections, keep discovery and uninstall
 free of auto-installs, and keep offline checkout rules. Use the same
-dependency path for CLI and aggregate menu actions.
+dependency path for CLI, aggregate menu, and single-owner configuration actions.
 
 Use the profile's component dependency map for hub-managed prerequisites.
 Keep provider-specific installation and optional integrations with their

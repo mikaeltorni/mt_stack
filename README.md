@@ -120,7 +120,7 @@ remains available separately.
 Select the dependent component normally. Mt_stack checks the installed base,
 adds only missing prerequisite components, and runs them before the
 dependent. If the base is already installed, the dependent still runs.
-A missing or failed base stops the dependent action. Preview the plan with
+If the base cannot be installed or verified, the dependent action stops. Preview the plan with
 `--dry-run`. `--offline` requires existing checkouts for any owners the
 installer still needs.
 
@@ -302,7 +302,7 @@ The hub's complete interface is:
 | `--components ID,...` | Select exact component IDs for a single selected owner. |
 | `--components OWNER=ID,...` | Repeat this option to give multiple owners different exact selections. |
 | `--list-components OWNER` | Query one owner's component catalog. |
-| `--configure OWNER` | Open that owner's standalone menu. |
+| `--configure OWNER` | Open the owner's menu. Owners with declared cross-repository requirements use the hub's dependency-aware menu. |
 | `--detect` | Print `OWNER<TAB>ID<TAB>installed` or `absent`. |
 | `--export-selection` | Export registry defaults in the shared master JSON schema; does not apply them. |
 | `--reconfigure OWNER,...` | Reapply specified components, or each owner's currently installed components. |
