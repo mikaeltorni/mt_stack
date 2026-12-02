@@ -87,7 +87,8 @@
     "name": "agent_command_center",
     "purpose": "Optional coding-agent monitoring and launch wrappers",
     "category": "linux-development",
-    "default_components": []
+    "default_components": [],
+    "installed_file": ".local/bin/worktree_behind.py"
   },
   {
     "name": "phrase_automation",

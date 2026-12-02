@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as directory:
     sudo.chmod(0o755)
     environment = dict(os.environ, PATH=str(bin_dir) + ':' + os.environ['PATH'], HUB_CALLS=str(calls),
                        HUB_RECEIPT_PATHS=str(receipt_paths), ISC_RECEIPT_DIR=str(sandbox / 'user-receipts'),
-                       HUB_PROJECTS=str(projects), HUB_REPOS=' '.join(owner for owner, _ in expected))
+                       HUB_PROJECTS=str(projects), HOME=str(sandbox / 'home'), HUB_REPOS=' '.join(owner for owner, _ in expected))
     environment.pop('WINDOW_SELECTION_INDICATOR_DIR', None)
     environment.pop('HUB_INDICATOR_OVERRIDE', None)
     environment.pop('LIS_INSTALL_SH', None)
@@ -193,6 +193,15 @@ esac
     failed_acc = subprocess.run(select + ['phrase_automation'], env=dict(environment, HUB_FAIL_OWNER='agent_command_center'),
                                 text=True, capture_output=True, timeout=10)
     assert failed_acc.returncode == 2 and not calls.exists(), failed_acc.stderr
+
+    installed_acc = sandbox / 'home/.local/bin/worktree_behind.py'
+    installed_acc.parent.mkdir(parents=True)
+    installed_acc.touch()
+    reused_acc = subprocess.run(select + ['phrase_automation'], env=environment,
+                                text=True, capture_output=True, timeout=10)
+    assert reused_acc.returncode == 0, reused_acc.stderr
+    assert calls.read_text().splitlines() == ['phrase_automation no 1 --default'], calls.read_text()
+    installed_acc.unlink()
 
     favorite_override = str(sandbox / 'explicit package checkout' / 'install.sh')
     result = subprocess.run(command + ['--workstation', '--reconfigure', desktop, '--components', 'favorites'],

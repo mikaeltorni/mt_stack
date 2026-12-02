@@ -568,10 +568,12 @@ def include_install_prerequisites(actions, manifest, projects, offline, dry_run)
     """
     print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     installing = {row['name'] for _, action, _, row in actions if action in ('install', 'all')}
+    installed = {row['name'] for row in manifest if row.get('installed_file')
+                 and (Path.home() / row['installed_file']).is_file()}
     implied = set()
     for row in reversed(manifest):
         if row['name'] in installing:
-            missing = set(row.get('install_requires', ())) - installing
+            missing = set(row.get('install_requires', ())) - installing - installed
             implied.update(missing)
             installing.update(missing)
     result = actions
