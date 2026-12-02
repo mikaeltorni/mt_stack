@@ -438,8 +438,9 @@ merged locally; its unrelated README, dependency and manifest drafts were retain
 
 The hub plans missing required components before their consumers and reuses
 installed bases. The public profile covers selected agent displays, usage
-monitors, and the Claude title hook. Workstation dependencies include tmux and
-Monitor Window Hotkeys. TTS provisions only the runtime for the selected hook
+monitors, and the Claude title hook. The linked profile resolves tmux and
+Kitty through the base package installer only when those components are
+required. Workstation dependencies include tmux, Kitty, and Monitor Window Hotkeys. TTS provisions only the runtime for the selected hook
 and supports standalone speech installation.
 
 Verified local changes using isolated homes, owner-interface fixtures, a real

@@ -137,8 +137,10 @@ The workstation profile prepares tmux for terminal workspace and tracker
 components, and Monitor Window Hotkeys for placement tiling and workspace send
 mode.
  Linked TUI displays and local usage monitors check their matching
-CLIs. The workstation profile also prepares Kitty for the components that use
-it and tmux for the taskbar debug console.
+CLIs. The linked profile supplies Kitty for the title integration and tmux
+for the taskbar debug console. It invokes only the required Ubuntu package
+component. The workstation profile also supplies Kitty for terminal settings
+and the open-and-sort hotkey.
 
 
 ## Install the workstation profile
