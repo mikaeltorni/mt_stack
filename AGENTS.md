@@ -24,6 +24,25 @@ MIT text and the appropriate copyright year and holder. Add a root
 `DISCLAIMER.md` matching the hub's disclaimer. Use this hub's legal files as
 the templates and include both in the new owner's initial commit.
 
+## Component dependencies
+
+Document every cross-repository prerequisite in the dependent owner's root
+README immediately below its Mt_stack attribution. Name the affected
+components and link the owner that provides each prerequisite. Explain the
+behavior on a clean installation and with an existing base installation.
+
+The installer must detect the actual prerequisite before acting. Reuse an
+installed base and run the requested dependent normally. If it is missing,
+run only the required base components through the owning installer, verify
+the result, and then apply the dependent. Stop dependent actions if a required
+base fails. Preserve explicit base selections, keep discovery and uninstall
+free of auto-installs, and keep offline checkout rules. Use the same
+dependency path for CLI and aggregate menu actions.
+
+Use the profile's component dependency map for hub-managed prerequisites.
+Keep provider-specific installation and optional integrations with their
+owners. Test clean and repeated installs through the public entrypoints.
+
 ## Installer framework contract
 
 Every new or updated owner must support the shared installer framework maintained

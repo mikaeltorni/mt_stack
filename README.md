@@ -115,6 +115,32 @@ hub and standalone owners use a generated installer support package maintained
 by the framework repository. The original `installation_scripts` chain
 remains available separately.
 
+### Install a component with prerequisites
+
+Select the dependent component normally. Mt_stack checks the installed base,
+adds only missing prerequisite components, and runs them before the
+dependent. If the base is already installed, the dependent still runs.
+A missing or failed base stops the dependent action. Preview the plan with
+`--dry-run`. `--offline` requires existing checkouts for any owners the
+installer still needs.
+
+```bash
+bash install.sh --select linux_codex_claude_code_tts_announcements --components codex_notify
+bash install.sh --workstation --select linux_workspaces_setup --components workspace_send_mode --dry-run
+```
+
+The Codex hook's installer reuses Codex on PATH or in `~/.local/bin`.
+Otherwise it provisions Codex through Linux CLI Setup before writing the hook.
+To install speech alone, select `engine,speech_runtime`. The TTS hook
+installer also checks the matching CLI for Claude Code, Cline, and Grok.
+The workstation profile prepares tmux for terminal workspace and tracker
+components, and Monitor Window Hotkeys for placement tiling and workspace send
+mode.
+ Linked TUI displays and local usage monitors check their matching
+CLIs. The workstation profile also prepares Kitty for the components that use
+it and tmux for the taskbar debug console.
+
+
 ## Install the workstation profile
 
 Use this profile from an existing Ubuntu GNOME desktop with Git, Python 3
@@ -270,7 +296,7 @@ The hub's complete interface is:
 | `--help`, `-h` | Print usage. |
 | `--list`, `--check` | List registry entries or validate the public Linux registry. |
 | `--default`, `--all` | Install default repositories or every component of every owner. |
-| `--select OWNER,...` | Install the named owners. |
+| `--select OWNER,...` | Install the named owners and required components. |
 | `--components ID,...` | Select exact component IDs for a single selected owner. |
 | `--components OWNER=ID,...` | Repeat this option to give multiple owners different exact selections. |
 | `--list-components OWNER` | Query one owner's component catalog. |
