@@ -90,6 +90,13 @@
     "default_components": []
   },
   {
+    "name": "phrase_automation",
+    "purpose": "Optional hotkey automation and agent-linked notes (requires Agent Command Center)",
+    "category": "linux-development",
+    "default_components": [],
+    "install_requires": ["agent_command_center"]
+  },
+  {
     "name": "linux_installation_scripts_functions",
     "purpose": "Shared installer menus, runtime and module deployment",
     "category": "installer-support",

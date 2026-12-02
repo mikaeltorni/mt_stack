@@ -64,3 +64,49 @@ with tempfile.TemporaryDirectory() as directory:
     assert preview_status.stdout.splitlines() == [f'{owner}\t{name}\tabsent' for name in expected_components], preview_status.stdout
     assert sorted(projects.iterdir()) == [checkout], list(projects.iterdir())
 print('PASS: explicit fresh workstation clone, inherited Git authentication, default branch and offline reuse')
+
+with tempfile.TemporaryDirectory() as directory:
+    sandbox = Path(directory)
+    projects = sandbox / 'workstation'
+    remotes = sandbox / 'remotes'
+    remotes.mkdir()
+    calls = sandbox / 'calls'
+    owners = ('agent_command_center', 'phrase_automation')
+    inputs = ('linux_codex_claude_code_setup', 'linux_window_selection_indicator', 'programming_prompts')
+    for owner in (*owners, *inputs):
+        seed = sandbox / owner
+        subprocess.run(['git', 'init', '-qb', 'owner-default', str(seed)], check=True)
+        (seed / 'install.sh').write_text('''#!/bin/sh
+set -eu
+case "$1" in
+  --default) printf '%s\n' "${PWD##*/}" >> "$HUB_CALLS" ;;
+  *) exit 91 ;;
+esac
+''')
+        if owner == 'programming_prompts':
+            (seed / 'scripts').mkdir()
+            (seed / 'scripts/global_instructions.py').touch()
+        subprocess.run(['git', '-C', str(seed), 'add', '.'], check=True)
+        subprocess.run(['git', '-C', str(seed), '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+                        'commit', '-qm', 'owner fixture'], check=True)
+        subprocess.run(['git', 'clone', '--bare', '-q', str(seed), str(remotes / f'{owner}.git')], check=True)
+
+    config = sandbox / 'gitconfig'
+    subprocess.run(['git', 'config', '--file', str(config), f'url.{remotes.as_uri()}/.insteadOf',
+                    'https://github.com/mikaeltorni/'], check=True)
+    environment = dict(os.environ, GIT_CONFIG_GLOBAL=str(config), HUB_CALLS=str(calls))
+    command = ['bash', str(root / 'install.sh'), '--workstation', '--fetch', '--select']
+    for variable in ('CODEX_CLAUDE_SETUP_DIR', 'WINDOW_SELECTION_INDICATOR_DIR', 'PROGRAMMING_PROMPTS_DIR'):
+        environment.pop(variable, None)
+    for selection, expected in ((owners[0], owners[:1]), (owners[1], owners)):
+        target = projects / selection
+        selected = command + [selection, '--projects-dir', str(target)]
+        preview = subprocess.run(selected + ['--dry-run'], env=environment, capture_output=True, text=True, timeout=10)
+        assert preview.returncode == 0 and not target.exists(), preview.stderr
+        assert 'credential.helper=' not in preview.stdout, preview.stdout
+        installed = subprocess.run(selected, env=environment, capture_output=True, text=True, timeout=10)
+        assert installed.returncode == 0, installed.stderr
+        assert calls.read_text().splitlines() == list(expected), calls.read_text()
+        assert {checkout.name for checkout in target.iterdir()} == set((*expected, *inputs))
+        calls.unlink()
+print('PASS: fresh workstation fetch installs ACC alone or before Phrase Automation')
