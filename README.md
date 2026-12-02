@@ -120,8 +120,8 @@ remains available separately.
 Select the dependent component normally. Mt_stack checks the installed base,
 adds only missing prerequisite components, and runs them before the
 dependent. If the base is already installed, the dependent still runs.
-If the base cannot be installed or verified, the dependent action stops. Preview the plan with
-`--dry-run`. `--offline` requires existing checkouts for any owners the
+If the base cannot be installed or verified, the dependent action stops.
+Use `--dry-run` to preview the hub commands. `--offline` requires existing checkouts for any owners the
 installer still needs.
 
 ```bash
@@ -136,7 +136,8 @@ installer also checks the matching CLI for Claude Code, Cline, and Grok.
 The workstation profile prepares tmux for terminal workspace and tracker
 components, and Monitor Window Hotkeys for placement tiling and workspace send
 mode.
- Linked TUI displays and local usage monitors check their matching
+
+Linked TUI displays and local usage monitors check their matching
 CLIs. The linked profile supplies Kitty for the title integration and tmux
 for the taskbar debug console. It invokes only the required Ubuntu package
 component. The workstation profile also supplies Kitty for terminal settings
