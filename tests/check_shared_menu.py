@@ -177,7 +177,13 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
                     'https://github.com/mikaeltorni/programming_prompts.git'], check=True)
     (prompts / 'scripts').mkdir()
     (prompts / 'scripts/global_instructions.py').touch()
-    env = dict(PATH=os.environ['PATH'], USER=os.environ.get('USER', 'mk'), HOME=str(temporary / 'home'),
+    bin_dir = temporary / 'bin'
+    bin_dir.mkdir()
+    for tool, version in (('node', 'v22.1.0'), ('npm', '10.0.0')):
+        executable = bin_dir / tool
+        executable.write_text(f'#!/bin/sh\nprintf "{version}\\n"\n')
+        executable.chmod(0o755)
+    env = dict(PATH=str(bin_dir) + os.pathsep + os.environ['PATH'], USER=os.environ.get('USER', 'mk'), HOME=str(temporary / 'home'),
                HUB_CALLS=str(calls), TERM='xterm', LANG='C.UTF-8')
     code, output = run_menu(projects, env, [
         (b'Installation Components', b' \x1b[B' * default_count + b'\x1b[B' * 2 + b' \r'),

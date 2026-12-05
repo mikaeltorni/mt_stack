@@ -412,7 +412,7 @@ def operate_repository(name, projects, offline, dry_run, configure, manifest):
     """
     print(f'name={name!r}, manifest={manifest!r}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}, configure={configure!r}', file=sys.stderr)
     row = validate_selection((name,), [row for row in manifest if not row.get('dependency_only')])[0]
-    if configure and (row.get('requires') or row.get('install_requires')):
+    if configure and (row.get('requires') or row.get('setup_requires') or row.get('install_requires')):
         if sys.stdin.isatty() and sys.stdout.isatty():
             actions = choose_repositories([{**row, 'default': True}], projects, offline, dry_run)
             if actions is not None:
@@ -447,7 +447,7 @@ def validate_manifest(manifest, workstation):
         requires = row.get('install_requires', ())
         if any(dependency not in names for dependency in requires):
             raise ValueError(f'{name}: install prerequisites must precede the owner in the profile')
-        for prerequisites in row.get('requires', {}).values():
+        for prerequisites in (row.get('setup_requires', ()), *row.get('requires', {}).values()):
             for owner, component in prerequisites:
                 if owner not in names or not component:
                     raise ValueError(f'{name}: prerequisite {owner}/{component} must name an earlier owner component')
@@ -603,6 +603,25 @@ def selected_components(checkout, action, ids, row):
     return result
 
 
+def has_nodejs_22(paths):
+    """Check whether the active Node.js and npm meet the workstation installer requirement.
+
+    Parameters: paths - executable search path.
+    Returns: whether Node.js 22 and npm are both available.
+    """
+    print(f'paths={paths!r}', file=sys.stderr)
+    node = shutil.which('node', path=paths)
+    result = False
+    if node and shutil.which('npm', path=paths):
+        try:
+            version = subprocess.run([node, '--version'], capture_output=True, text=True, timeout=5)
+            result = version.returncode == 0 and bool(re.fullmatch(r'v22\.\d+\.\d+', version.stdout.strip()))
+        except (OSError, subprocess.SubprocessError, UnicodeError):
+            pass
+    print(result, file=sys.stderr)
+    return result
+
+
 def installed_runtime(row, required):
     """Find prerequisite executables and installed assets without a source checkout.
 
@@ -615,6 +634,8 @@ def installed_runtime(row, required):
               if key in required and shutil.which(command, path=paths)}
     result.update(key for key, files in row.get('runtime_files', {}).items()
                   if key in required and all((Path.home() / file).is_file() for file in files))
+    if row['name'] == 'linux_installations_setup' and 'nodejs' in required and has_nodejs_22(paths):
+        result.add('nodejs')
     print(result, file=sys.stderr)
     return result
 
@@ -623,7 +644,7 @@ def installed_prerequisites(checkout, row, required):
     """Query the base owner's live installation state for required components.
 
     Parameters: checkout - accepted or preview owner path; row - base owner metadata; required - required component IDs.
-    Returns: required IDs currently installed.
+    Returns: required IDs currently installed, with Node.js validated against the active toolchain.
     """
     print(f'checkout={checkout!r} row={row!r} required={required!r}', file=sys.stderr)
     result = installed_runtime(row, required)
@@ -631,7 +652,10 @@ def installed_prerequisites(checkout, row, required):
         records = read_components(checkout, row)
         validate_component_ids(tuple(required), records)
         states = read_owner_states(checkout, row, records)
-        result.update(required & {key for key, installed in states.items() if installed})
+        reported = required & {key for key, installed in states.items() if installed}
+        if row['name'] == 'linux_installations_setup':
+            reported.discard('nodejs')
+        result.update(reported)
     print(result, file=sys.stderr)
     return result
 
@@ -666,7 +690,8 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
         own = by_owner.get(name, [])
         needed = required.get(name, set())
         dependencies = row.get('requires', {})
-        if not needed and not dependencies:
+        setup_dependencies = row.get('setup_requires', ())
+        if not needed and not dependencies and not setup_dependencies:
             continue
         applied = set()
         removed = set()
@@ -675,6 +700,8 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
                 removed.update(ids)
             else:
                 applied.update(selected_components(checkout, action, ids, row))
+                for base, prerequisite in setup_dependencies:
+                    required.setdefault(base, set()).add(prerequisite)
         if needed:
             validate_prerequisite_removal(name, removed, needed)
             if not own:
