@@ -445,3 +445,14 @@ and supports standalone speech installation.
 
 Verified local changes using isolated homes, owner-interface fixtures, a real
 terminal selection, and a fresh TTS checkout with a fixture CLI installer.
+
+### Agent Command Center native verification on 2026-12-05
+
+Ubuntu 24.04.5 with GNOME on X11 started with Node.js 18.19.1. The
+`--workstation --offline --select agent_command_center` run installed Node.js
+22.23.5 and npm 10.9.9 through Linux Installations Setup before Linux CLI Setup
+installed Cline. It finished with the ACC tracker service active, the monitor
+tmux session available, and working version commands for Codex, Claude Code,
+Cline, Grok, opencode, and Vibe. The next preview reused Node.js. The test
+used staged owner checkouts and downloaded the native packages with the
+guest's network connection. The full hub fixture suite also passed.
