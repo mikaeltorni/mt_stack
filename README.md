@@ -245,6 +245,15 @@ the Programming Prompts source and delegates CLI setup and focused-window
 installation to their owners. Both private owners are opt-in through the
 workstation profile.
 
+ACC and the Linux CLI Setup `cline_cli` component require Node.js 22 with npm.
+The workstation profile reuses a matching runtime on your path. If it is
+missing, the stack runs the base installer's `nodejs` component with sudo and
+verifies the runtime before starting the selected owner. If you use `--offline`
+and need Node.js, place a Linux Installations Setup checkout with the `nodejs`
+component under `--projects-dir` before applying the selection. The flag
+controls checkout fetching. The base package installer needs network access
+to download Node.js when it is missing.
+
 ## Related Linux setup projects
 
 The [workstation profile](workstation.json) lists the package, desktop and
