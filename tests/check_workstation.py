@@ -44,6 +44,13 @@ with tempfile.TemporaryDirectory() as directory:
     projects = sandbox / 'projects'
     bin_dir = sandbox / 'bin'
     bin_dir.mkdir()
+    node = bin_dir / 'node'
+    node.write_text('#!/bin/sh\ncat "$HUB_STATE/node-version"\n')
+    node.chmod(0o755)
+    npm = bin_dir / 'npm'
+    npm.write_text('#!/bin/sh\nprintf "10.0.0\\n"\n')
+    npm.chmod(0o755)
+    (sandbox / 'node-version').write_text('v22.1.0\n')
     calls = sandbox / 'calls'
     receipt_paths = sandbox / 'receipt-paths'
     sudo = bin_dir / 'sudo'
@@ -72,6 +79,10 @@ with tempfile.TemporaryDirectory() as directory:
         subprocess.run(['git', 'init', '-q', str(checkout)], check=True)
         subprocess.run(['git', '-C', str(checkout), 'remote', 'add', 'origin', f'https://github.com/mikaeltorni/{owner}.git'], check=True)
         metadata = ''.join(f"{name}\\t{name}\\ton\\n" for name in (*filter(None, components.split(',')), 'optional'))
+        if owner == base:
+            metadata += 'nodejs\\tNode.js 22\\ton\\n'
+        if owner == 'linux_codex_claude_code_setup':
+            metadata += 'cline_cli\\tCline\\ton\\n'
         context_check = (
             '''
 case "$*" in
@@ -109,6 +120,9 @@ for key in tmux terminal monitor_window_hotkeys; do
     *,"$key",*) touch "$HUB_STATE/$key" ;;
   esac
 done
+case ",${2:-}," in
+  *,nodejs,*) if [ "${HUB_KEEP_OLD_NODE:-}" != yes ]; then printf "v22.1.0\n" > "$HUB_STATE/node-version"; fi ;;
+esac
 '''
         (checkout / 'install.sh').write_text(
             '#!/bin/sh\n' + context_check + 'case "$1" in\n'
@@ -246,6 +260,47 @@ done
             f'{owner} no 1 --default' for owner in new_owners
         ]
     assert all(defaults[owner]['enabled'] == 0 for owner in new_owners)
+    for arguments, expected_consumer in (
+        (['--select', 'agent_command_center'], 'agent_command_center no 1 --default'),
+        (['--select', 'agent_command_center', '--components', 'optional'],
+         'agent_command_center no 1 --select optional'),
+        (['--select', 'agent_command_center', '--components', 'agent_command_center='],
+         'agent_command_center no 1 --select '),
+        (['--reconfigure', 'agent_command_center', '--components', 'optional'],
+         'agent_command_center no 1 --reconfigure optional'),
+        (['--select', 'linux_codex_claude_code_setup', '--components', 'cline_cli'],
+         'linux_codex_claude_code_setup no 1 --select cline_cli'),
+    ):
+        (sandbox / 'node-version').write_text('v18.19.1\n')
+        calls.unlink(missing_ok=True)
+        requested = command + ['--workstation', '--offline'] + arguments
+        initial = subprocess.run(requested, env=environment, text=True, capture_output=True, timeout=10)
+        assert initial.returncode == 0, (arguments, initial.stderr)
+        assert calls.read_text().splitlines() == [
+            f'{base} yes 1 --select nodejs', expected_consumer,
+        ], (arguments, calls.read_text())
+        calls.unlink()
+        repeated = subprocess.run(requested, env=environment, text=True, capture_output=True, timeout=10)
+        assert repeated.returncode == 0, (arguments, repeated.stderr)
+        assert calls.read_text().splitlines() == [expected_consumer], (arguments, calls.read_text())
+
+    (sandbox / 'node-version').write_text('v18.19.1\n')
+    calls.unlink()
+    query = subprocess.run(command + ['--workstation', '--list-components', 'agent_command_center'],
+                           env=environment, text=True, capture_output=True, timeout=10)
+    assert query.returncode == 0 and not calls.exists(), query.stderr
+    removed = subprocess.run(command + ['--workstation', '--uninstall', 'agent_command_center',
+                                         '--components', 'optional'],
+                             env=environment, text=True, capture_output=True, timeout=10)
+    assert removed.returncode == 0, removed.stderr
+    assert calls.read_text().splitlines() == ['agent_command_center no 1 --uninstall optional'], calls.read_text()
+    calls.unlink()
+    rejected = subprocess.run(command + ['--workstation', '--select', 'agent_command_center'],
+                              env=dict(environment, HUB_KEEP_OLD_NODE='yes'),
+                              text=True, capture_output=True, timeout=10)
+    assert rejected.returncode == 2 and 'required components still absent: nodejs' in rejected.stderr, rejected.stderr
+    assert calls.read_text().splitlines() == [f'{base} yes 1 --select nodejs'], calls.read_text()
+    (sandbox / 'node-version').write_text('v22.1.0\n')
     fetch_owner = new_owners[0]
     seed = sandbox / 'seed'
     (projects / fetch_owner).rename(seed)

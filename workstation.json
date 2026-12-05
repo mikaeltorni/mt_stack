@@ -104,6 +104,9 @@
     "purpose": "Optional coding-agent CLI setup and Codex build",
     "category": "linux-development",
     "default_components": [],
+    "requires": {
+      "cline_cli": [["linux_installations_setup", "nodejs"]]
+    },
     "runtime_commands": {
       "codex_cli": "codex",
       "claude_code": "claude",
@@ -121,6 +124,7 @@
     "category": "linux-development",
     "default_components": [],
     "installed_file": ".local/bin/worktree_behind.py",
+    "setup_requires": [["linux_installations_setup", "nodejs"]],
     "requires": {
       "agent_tracker": [["linux_installations_setup", "tmux"]]
     }
