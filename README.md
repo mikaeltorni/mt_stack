@@ -78,8 +78,11 @@ owners. `--help` / `-h` lists flags.
 
 ## Linked public projects
 
-The hub selects these separate projects, clones or reuses their checkouts, and
-runs their own installers. Each project remains usable independently of the hub.
+Both installer profiles expose all 24 owners from the legacy setup chain,
+plus Linux Active Monitor Placement. They clone or reuse each selected
+owner's checkout and run its own installer. Use
+`bash install.sh --list` for the full catalog, or see the
+[linked registry](repositories.json) for each source and default branch.
 
 | Repository | Default branch | Role and connection to the stack |
 | --- | --- | --- |
@@ -160,9 +163,8 @@ bash install.sh --workstation --detect
 The hub clones missing owners at their remote default branches and reuses
 existing checkouts with the expected origin. Without `--fetch`, all
 selected owners must already be present. Use `--projects-dir PATH` if they
-are somewhere other than `~/projects`. The optional private Agent Command
-Center and Phrase Automation checkouts require Git read access. Individual
-owners can download packages and assets during installation.
+are somewhere other than `~/projects`. All 25 owners in this profile are
+public. Individual owners can download packages and assets during installation.
 
 Linux CLI Setup looks for Programming Prompts under the selected checkout
 parent. Agent Command Center looks there for the window selection indicator.
@@ -193,7 +195,7 @@ bash install.sh --workstation --select linux_installations_setup,linux_configura
 bash install.sh --workstation --select linux_configuration_setup --components dark_mode
 bash install.sh --workstation --reconfigure linux_configuration_setup --components favorites
 bash install.sh --workstation --reconfigure linux_configuration_setup --components dash_to_panel
-bash install.sh --workstation --fetch --select linux_codex_claude_code_setup,agent_command_center
+bash install.sh --workstation --fetch --select linux_codex_claude_code_setup,linux_agent_command_center
 ```
 
 Install the default workstation profile first for tmux and the focused-window
@@ -219,34 +221,32 @@ all 55 workstation defaults. The live check confirmed all eight default
 launchers and five Cursor extensions. The session also installed all three
 linked defaults. See the [fresh installation audit](MIGRATION.md#fresh-workstation-and-favorites-verification-on-2026-11-27).
 
-### Install Agent Command Center and Phrase Automation
+### Install Agent Command Center and Linux Keyboard Workflows
 
-Both are optional workstation owners. To fetch either private checkout, configure
-GitHub Git authentication for an account with read access.
+Both are public, opt-in owners available in either profile.
 
 ```bash
-bash install.sh --workstation --offline --select agent_command_center --dry-run
-bash install.sh --workstation --offline --select phrase_automation --dry-run
-bash install.sh --workstation --fetch --select phrase_automation
+bash install.sh --select linux_agent_command_center --dry-run
+bash install.sh --list-components linux_keyboard_workflows
+bash install.sh --workstation --fetch --select linux_keyboard_workflows
 ```
 
-Agent Command Center (ACC) runs independently. Selecting Phrase Automation in the
-workstation menu or with `--select` reuses ACC when its shared API is installed.
+Agent Command Center (ACC) runs independently. Selecting Linux Keyboard Workflows
+in the menu or with `--select` reuses ACC when its shared API is installed.
 Otherwise the stack installs ACC first using its defaults. If you select both
-owners explicitly, the stack applies the chosen ACC components before Phrase
-Automation. `--offline` uses existing checkouts. Once the Phrase Automation
-checkout is present, you can select its components in `--workstation --menu`.
+owners explicitly, the stack applies the chosen ACC components before Keyboard
+Workflows. `--offline` uses existing checkouts. The successor retains the
+`pa` command and existing service identifiers.
 
 When ACC is installed through the profile, the stack stages the CLI setup,
 focused-window indicator, and Programming Prompts checkouts under
 `--projects-dir`. You can override those paths with `CODEX_CLAUDE_SETUP_DIR`,
 `WINDOW_SELECTION_INDICATOR_DIR`, and `PROGRAMMING_PROMPTS_DIR`. ACC uses
 the Programming Prompts source and delegates CLI setup and focused-window
-installation to their owners. Both private owners are opt-in through the
-workstation profile.
+installation to their owners.
 
-ACC and the Linux CLI Setup `cline_cli` component require Node.js 22 with npm.
-The workstation profile reuses a matching runtime on your path. If it is
+ACC requires Node.js 22 with npm. Both profiles reuse a matching runtime on
+your path. If it is
 missing, the stack runs the base installer's `nodejs` component with sudo and
 verifies the runtime before starting the selected owner. If you use `--offline`
 and need Node.js, place a Linux Installations Setup checkout with the `nodejs`
@@ -256,10 +256,10 @@ to download Node.js when it is missing.
 
 ## Related Linux setup projects
 
-The [workstation profile](workstation.json) lists the package, desktop and
-development owners used by `--workstation`. The
-[linked registry](repositories.json) covers the smaller set of owners in the
-original profile. Both profiles use external Git checkouts. Migration and
+The [workstation profile](workstation.json) lists the standard desktop
+component selections. The [linked registry](repositories.json) defaults to
+three CLI setup skills. Both profiles expose the same external Git owners
+with different defaults. Migration and
 earlier VM results are recorded in [MIGRATION.md](MIGRATION.md).
 
 The following public projects are available in both profiles. Select them
@@ -269,7 +269,9 @@ standalone `install.sh`.
 | Project | Installs or configures |
 | --- | --- |
 | [Shared Installer Framework](https://github.com/mikaeltorni/linux_installation_scripts_functions) | Shared Bash menu, component runtime and installer helpers |
-| [Claude Code Status Bar](https://github.com/mikaeltorni/claude_code_status_bar) | Terminal status lines for coding-agent CLIs |
+| [Linux Coding Agents Status Bar](https://github.com/mikaeltorni/linux_coding_agents_status_bar) | Terminal status lines for coding-agent CLIs |
+| [Linux Agent Command Center](https://github.com/mikaeltorni/linux_agent_command_center) | Coding-agent sessions, tracker, and launch wrappers |
+| [Linux Keyboard Workflows](https://github.com/mikaeltorni/linux_keyboard_workflows) | Keyboard shortcuts, commands, notes, and worktree review |
 | [Agentic CLI Taskbar Status](https://github.com/mikaeltorni/linux_taskbar_agentic_coding_cli_status_bar) | GNOME panel indicator for coding-agent usage and rate limits |
 | [Kitty Terminal Description](https://github.com/mikaeltorni/linux_kitty_terminal_description) | Kitty tab titles and conventional commit subject generation |
 | [LM Studio Local Agents](https://github.com/mikaeltorni/linux_lmstudio_local_agents) | LM Studio, local model serving and model selection |
@@ -408,14 +410,15 @@ installation unapplied.
 
 ### Does the default workstation profile need a GitHub login?
 
-The default owner repositories and Programming Prompts source are public.
-GitHub authentication is needed if you opt into an owner whose repository is
-private, such as Agent Command Center or Phrase Automation.
+All owner repositories and the Programming Prompts source are public.
+Individual coding providers may still require their own login.
 
 ### Does MT Stack update repositories I already cloned?
 
 MT Stack checks the origin of each existing checkout and uses its current
-files. Update the owner's checkout separately when you want a newer version.
+files. Existing checkouts under the former Agent Command Center and status-bar
+directory names can be reused with their recognized origins. Update an
+owner's checkout separately when you want a newer version.
 
 ### Can I install a single GNOME component?
 

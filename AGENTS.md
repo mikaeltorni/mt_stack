@@ -78,5 +78,5 @@ Existing checkouts are reused without pull, checkout, reset or merge. Public
 owner updates remain local until the user requests publication.
 
 After implementation and documentation changes are complete, maintain SEO
-through the maintainer's separate `seo_optimization` repository. Read its
+through the maintainer's separate `repo_seo_optimization` repository. Read its
 `AGENTS.md`, follow its workflow, and retain SEO evidence there.

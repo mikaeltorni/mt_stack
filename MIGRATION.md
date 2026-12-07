@@ -1,6 +1,24 @@
 # Linked repository migration audit
 
-## Private ACC and Phrase Automation workstation integration
+## Legacy installer cutover on 2026-12-07
+
+The linked registry and workstation profile each list all 24 owners in
+the legacy installer's manifest at `d16a781`, using the current GitHub
+names for Linux Agent Command Center and Linux Coding Agents Status Bar.
+Both profiles also include Linux Active Monitor Placement. The former
+Phrase Automation repository is superseded by Linux Keyboard Workflows.
+The new owner is public, optional in both profiles, and installs after
+Agent Command Center when its shared worktree API is missing.
+
+The hub fixture suite passed for both catalogs, standalone and aggregate
+selection, prerequisite ordering, action parity, rejection, and checkout
+reuse. All 25 public owner default branches cloned without GitHub
+credentials and returned standalone component catalogs. Both profiles
+also passed dry-run plans for their defaults, all owners, Keyboard
+Workflows, and Coding Agents Status Bar with those real checkouts.
+These checks do not install packages or exercise a live GNOME session.
+
+## Earlier private ACC and Phrase Automation workstation integration
 
 The workstation profile supports Agent Command Center (ACC) on its own and
 Phrase Automation with ACC. The public linked registry contains public owners.
