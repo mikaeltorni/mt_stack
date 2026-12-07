@@ -97,7 +97,7 @@ esac
     env = dict(PATH=os.environ['PATH'], USER=os.environ.get('USER','mk'), HOME=str(temporary/'home'), HUB_CALLS=str(calls), HUB_CONFIG_CALLS=str(temporary/'configured'), TERM='xterm', LANG='C.UTF-8')
     # First owner: deselect alpha and select beta. Second owner: select alpha.
     code, output = run_menu(projects, env, [
-        (b'Installation Components', b'\x1b[C'),
+        (b'Installation Components', b'\x1b[B\x1b[C'),
         (b'Alpha component', b' \x1b[B '),
         (b'Beta component', b'\x1b[D'),
         (b'Installation Components', b'\x1b[B \x1b[C'),
@@ -124,7 +124,7 @@ esac
         result = subprocess.run(['bash',str(ROOT/'install.sh'),'--offline','--projects-dir',str(projects),'--select','linux_codex_claude_code_setup,codex',*assignment],env=env,text=True,capture_output=True)
         assert result.returncode == 2 and calls.read_bytes() == before,(assignment,result.stdout,result.stderr)
     code, output = run_menu(projects, env, [
-        (b'Installation Components', b'\x1b[C'),
+        (b'Installation Components', b'\x1b[B\x1b[C'),
         (b'Alpha component', b'\x1b[B\x1b[C'),
         (b'Configured beta', b'\x1b[D'),
         (b'Installation Components', b'q'),
@@ -134,13 +134,13 @@ esac
     assert configured.read_text() == 'linux_codex_claude_code_setup:beta\n'
     configured.unlink()
     code, output = run_menu(projects, env, [
-        (b'Installation Components', b'\x1b[C'),
+        (b'Installation Components', b'\x1b[B\x1b[C'),
         (b'Alpha component', b'\x1b[B\x1b[C'),
         (b'--configure-component', b'\x1b[D'),
         (b'Installation Components', b'q'),
     ], ('--dry-run',))
     assert code == 0 and not configured.exists() and calls.read_bytes() == before, output
-    code, output = run_menu(projects, env, [(b'Installation Components', b' \r')])
+    code, output = run_menu(projects, env, [(b'Installation Components', b'\x1b[B \r')])
     assert code == 0 and calls.read_bytes() == before, output
     code, output = run_menu(projects, env, [(b'Installation Components', b'q')])
     assert code == 0 and calls.read_bytes() == before, output
@@ -156,7 +156,7 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
         components = row['default_components']
         if components:
             default_count += 1
-        elif row['name'] not in ('linux_codex_claude_code_setup', 'agent_command_center', 'phrase_automation'):
+        elif row['name'] not in ('linux_codex_claude_code_setup', 'linux_agent_command_center', 'linux_keyboard_workflows'):
             continue
         name = row['name']
         owner = projects / name
@@ -177,6 +177,7 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
                     'https://github.com/mikaeltorni/programming_prompts.git'], check=True)
     (prompts / 'scripts').mkdir()
     (prompts / 'scripts/global_instructions.py').touch()
+    (prompts / 'install.sh').write_text('#!/bin/sh\ncase "$1" in --list-components) printf "prompts\\tprompts\\ton\\n";; esac\n')
     bin_dir = temporary / 'bin'
     bin_dir.mkdir()
     for tool, version in (('node', 'v22.1.0'), ('npm', '10.0.0')):
@@ -190,10 +191,10 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
     ], ('--workstation',))
     assert code == 0, output
     assert calls.read_text().splitlines() == [
-        'agent_command_center:--default',
-        'phrase_automation:--select optional',
+        'linux_agent_command_center:--default',
+        'linux_keyboard_workflows:--select optional',
     ], calls.read_text()
-print('PASS: shared workstation menu applies the ACC prerequisite before Phrase Automation')
+print('PASS: shared workstation menu applies the ACC prerequisite before Linux Keyboard Workflows')
 
 with tempfile.TemporaryDirectory(prefix='stack prerequisite menu ') as directory:
     sandbox = Path(directory)

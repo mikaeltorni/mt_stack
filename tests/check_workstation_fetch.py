@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory() as directory:
     remotes = sandbox / 'remotes'
     remotes.mkdir()
     calls = sandbox / 'calls'
-    owners = ('agent_command_center', 'phrase_automation')
+    owners = ('linux_agent_command_center', 'linux_keyboard_workflows')
     inputs = ('linux_codex_claude_code_setup', 'linux_window_selection_indicator', 'programming_prompts')
     for owner in (*owners, *inputs):
         seed = sandbox / owner
@@ -117,4 +117,4 @@ esac
         assert calls.read_text().splitlines() == list(expected), calls.read_text()
         assert {checkout.name for checkout in target.iterdir()} == set((*expected, *inputs))
         calls.unlink()
-print('PASS: fresh workstation fetch installs ACC alone or before Phrase Automation')
+print('PASS: fresh workstation fetch installs ACC alone or before Linux Keyboard Workflows')

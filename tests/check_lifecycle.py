@@ -10,6 +10,11 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 rows = [row for row in json.loads((ROOT/'repositories.json').read_text())
         if not row.get('dependency_only')]
+extra_components = {}
+for row in rows:
+    for requirements in (row.get('setup_requires', ()), *row.get('requires', {}).values()):
+        for owner, component in requirements:
+            extra_components.setdefault(owner, set()).add(component)
 with tempfile.TemporaryDirectory(prefix='hub lifecycle ') as directory:
     temporary = Path(directory)
     projects = temporary/'projects'
@@ -32,6 +37,10 @@ done
 exec "${command[@]}"
 ''')
     sudo.chmod(0o755)
+    for name, version in (('node', 'v22.1.0'), ('npm', '10.0.0')):
+        tool = bin_dir/name
+        tool.write_text(f'#!/bin/sh\nprintf "{version}\\n"\n')
+        tool.chmod(0o755)
     home = temporary/'home'
     home.mkdir()
     for row in rows:
@@ -57,12 +66,19 @@ for default_id in ${HUB_PROFILE_IDS:-}; do
     ISC_COMPONENTS+=("$default_id|Skill|off|apply_component||remove_component")
   fi
 done
+for id in $(cat "$SCRIPT_DIR/fixture-components"); do
+  ISC_COMPONENTS+=("$id|Dependency|off|apply_component||remove_component")
+done
 case "${1:-}" in
  --select|--select=*|--uninstall|--uninstall=*|--reconfigure|--reconfigure=*|--default|--all)
   printf '%s:%s\\n' "$ISC_REPO_NAME" "$*" >> "$OWNER_CALLS" ;;
 esac
 component_main "$@"
 ''')
+        (checkout/'fixture-components').write_text(' '.join(sorted(extra_components.get(row['name'], ()))))
+        if row['name'] == 'programming_prompts':
+            (checkout/'scripts').mkdir()
+            (checkout/'scripts/global_instructions.py').touch()
     defaults = ('skill-ssh-vm', 'dispatch-skill-github-seo', 'dispatch-skill-github-portfolio-scan')
     cli_owner = 'linux_codex_claude_code_setup'
     env = dict(PATH=f"{bin_dir}:{os.environ['PATH']}", HOME=str(home), USER=os.environ.get('USER', 'mk'),
@@ -74,7 +90,10 @@ component_main "$@"
     assert result.returncode == 0, (result.stdout, result.stderr)
     assert set(result.stdout.splitlines()) == {
         row['name']+'\t'+component+'\tabsent'
-        for row in rows for component in ('alpha', 'beta', *(defaults if row['name'] == cli_owner else ()))
+        for row in rows for component in (
+            'alpha', 'beta', *extra_components.get(row['name'], ()),
+            *(defaults if row['name'] == cli_owner else ()),
+        )
     }, result.stdout
     assert not calls.exists()
     assert not sudo_calls.exists()
@@ -91,10 +110,12 @@ component_main "$@"
     assert not calls.exists()
     result = subprocess.run([*public, '--all'], env=env, text=True, capture_output=True)
     assert result.returncode == 0, (result.stdout, result.stderr)
-    expected = ''.join(row['name']+':--all\n' for row in rows)
+    all_calls = {row['name']: '--all' for row in rows}
+    all_calls['linux_programming_setup'] = '--select alpha,beta'
+    expected = ''.join(f'{owner}:{command}\n' for owner, command in all_calls.items())
     assert calls.read_text() == expected, calls.read_text()
     for arguments, additions in (
-        (['--all', '--components', 'codex=alpha'], ''.join(row['name'] + (':--select alpha\n' if row['name'] == 'codex' else ':--all\n') for row in rows)),
+        (['--all', '--components', 'codex=alpha'], ''.join(f'{owner}:{command}\n' for owner, command in {**all_calls, 'codex': '--select alpha'}.items())),
         (['--uninstall', 'linux_taskbar_window_count,codex', '--components', 'linux_taskbar_window_count=alpha', '--components', 'codex=beta'], 'codex:--uninstall beta\nlinux_taskbar_window_count:--uninstall alpha\n'),
         (['--reconfigure', 'codex', '--components', 'alpha'], 'codex:--reconfigure alpha\n'),
         (['--reconfigure', 'codex'], 'codex:--reconfigure alpha\n'),

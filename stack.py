@@ -13,6 +13,12 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
+ACC_OWNER = 'linux_agent_command_center'
+KEYBOARD_OWNER = 'linux_keyboard_workflows'
+FORMER_OWNER_NAMES = {
+    ACC_OWNER: 'agent_command_center',
+    'linux_coding_agents_status_bar': 'claude_code_status_bar',
+}
 ACC_INSTALL_CHECKOUTS = {
     'CODEX_CLAUDE_SETUP_DIR': ('linux_codex_claude_code_setup', 'install.sh'),
     'WINDOW_SELECTION_INDICATOR_DIR': ('linux_window_selection_indicator', 'install.sh'),
@@ -155,14 +161,15 @@ def load_manifest(workstation, projects, offline):
             row['environment'] = {
                 'PROGRAMMING_PROMPTS_DIR': os.environ.get('PROGRAMMING_PROMPTS_DIR') or str(projects / 'programming_prompts'),
             }
-        elif row['name'] == 'agent_command_center':
+        elif row['name'] == ACC_OWNER:
             row['environment'] = {
                 variable: os.environ.get(variable) or str(projects / name)
                 for variable, (name, _) in ACC_INSTALL_CHECKOUTS.items()
             }
-        elif row['name'] == 'phrase_automation':
+        elif row['name'] == KEYBOARD_OWNER:
             row['environment'] = {
-                'AGENT_COMMAND_CENTER_DIR': str(projects / 'agent_command_center'),
+                'AGENT_COMMAND_CENTER_DIR': os.environ.get('AGENT_COMMAND_CENTER_DIR')
+                or str(owner_checkout_path(projects, ACC_OWNER)),
             }
         elif row['name'] == TTS_OWNER:
             row['environment'] = {
@@ -207,6 +214,21 @@ def require_external_path(path):
     return path
 
 
+def owner_checkout_path(projects, name):
+    """Choose the canonical checkout path or an existing checkout of a renamed owner.
+
+    Parameters: projects - parent for owner checkouts; name - canonical owner name.
+    Returns: the canonical path or the existing former directory when appropriate.
+    """
+    print(f'projects={projects!r} name={name!r}', file=sys.stderr)
+    result = projects / name
+    former = FORMER_OWNER_NAMES.get(name)
+    if former and not result.exists() and (projects / former).exists():
+        result = projects / former
+    print(result, file=sys.stderr)
+    return result
+
+
 def require_checkout(checkout, row):
     """Require a genuine external checkout of the registered owner.
     Parameters: checkout - resolved checkout path; row - repository record.
@@ -217,7 +239,12 @@ def require_checkout(checkout, row):
     top = subprocess.check_output(['git', '-C', str(checkout), 'rev-parse', '--show-toplevel'], text=True).strip()
     remote = subprocess.check_output(['git', '-C', str(checkout), 'config', '--get', 'remote.origin.url'], text=True).strip()
     expected = row['source']
-    aliases = {expected, expected+'.git', expected.replace('https://github.com/', 'git@github.com:')+'.git'}
+    sources = [expected]
+    former = FORMER_OWNER_NAMES.get(row['name'])
+    if former:
+        sources.append('https://github.com/mikaeltorni/' + former)
+    aliases = {url for source in sources for url in
+               (source, source + '.git', source.replace('https://github.com/', 'git@github.com:') + '.git')}
     if Path(top).resolve() != checkout or remote not in aliases:
         raise ValueError(f"{row['name']}: existing path is not its registered Git checkout")
     if not (checkout / row['installer']).is_file():
@@ -245,7 +272,7 @@ def ensure_checkout(row, projects, offline, dry_run):
     """
     print(f'row={row!r}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}', file=sys.stderr)
     projects = require_external_path(projects)
-    checkout = require_external_path((projects / row['name']).resolve())
+    checkout = require_external_path(owner_checkout_path(projects, row['name']).resolve())
     if checkout.exists():
         require_checkout(checkout, row)
     else:
@@ -477,7 +504,7 @@ def aggregate_checkouts(manifest, projects, offline, dry_run):
     for row in manifest:
         if row.get('dependency_only'):
             continue
-        if row['kind'] == 'local' and not row['default'] and not (projects / row['name']).exists():
+        if row['kind'] == 'local' and not row['default'] and not owner_checkout_path(projects, row['name']).exists():
             if offline or not row['fetch_optional']:
                 continue
         checkout = ensure_checkout(row, projects, offline, dry_run)
@@ -792,7 +819,7 @@ def prepare_acc_install_inputs(plan, projects, offline, dry_run):
     Returns: None after verifying or staging the configured sources for a planned ACC install.
     """
     print(f'plan={plan!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
-    if any(row['name'] == 'agent_command_center' and action in ('install', 'all', 'reconfigure')
+    if any(row['name'] == ACC_OWNER and action in ('install', 'all', 'reconfigure')
            for _, action, _, row in plan):
         prepared = {row['name'] for _, _, _, row in plan}
         for variable, (name, installer) in ACC_INSTALL_CHECKOUTS.items():
