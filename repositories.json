@@ -8,7 +8,6 @@
     "visibility": "public",
     "kind": "linked",
     "default": false,
-    "dependency_only": true,
     "category": "linux-desktop",
     "installer": "install.sh",
     "runtime_commands": {"tmux": "tmux", "terminal": "kitty"}
@@ -97,9 +96,9 @@
     "installer": "install.sh"
   },
   {
-    "name": "claude_code_status_bar",
+    "name": "linux_coding_agents_status_bar",
     "purpose": "Terminal status lines for coding-agent CLIs",
-    "source": "https://github.com/mikaeltorni/claude_code_status_bar",
+    "source": "https://github.com/mikaeltorni/linux_coding_agents_status_bar",
     "github_id": "R_kgDOS26I2A",
     "branch": "master",
     "visibility": "public",
@@ -188,5 +187,220 @@
     "default": false,
     "category": "linux-desktop",
     "installer": "install.sh"
+  }
+,
+  {
+    "name": "programming_prompts",
+    "purpose": "Programming Prompts policies, plugins and skills",
+    "source": "https://github.com/mikaeltorni/programming_prompts",
+    "github_id": "R_kgDOOL21WQ",
+    "branch": "master",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "category": "linux-development",
+    "installer": "install.sh"
+  },
+  {
+    "name": "linux_task_workspaces",
+    "purpose": "Named task workspaces, saved layouts and Rust bootstrap for native tools",
+    "source": "https://github.com/mikaeltorni/linux_task_workspaces",
+    "github_id": "R_kgDOU-z5AQ",
+    "branch": "main",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "category": "linux-desktop",
+    "installer": "install.sh",
+    "requires": {
+      "task_workspaces": [
+        [
+          "linux_installations_setup",
+          "tmux"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "linux_active_monitor_placement",
+    "purpose": "Place new windows on the active monitor",
+    "source": "https://github.com/mikaeltorni/linux_active_monitor_placement",
+    "github_id": "R_kgDOV0UyUg",
+    "branch": "feat/linux_active_monitor_placement_standalone-placement",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "category": "linux-desktop",
+    "installer": "install.sh"
+  },
+  {
+    "name": "linux_monitor_window_hotkeys",
+    "purpose": "Monitor movement, half-tiling and workspace send-mode",
+    "source": "https://github.com/mikaeltorni/linux_monitor_window_hotkeys",
+    "github_id": "R_kgDOTaSqkw",
+    "branch": "feat/super-up-only-tile",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "category": "linux-desktop",
+    "installer": "install.sh",
+    "runtime_files": {
+      "monitor_window_hotkeys": [
+        ".local/share/gnome-shell/extensions/monitor-window-hotkeys@local/metadata.json",
+        ".local/share/gnome-shell/extensions/monitor-window-hotkeys@local/schemas/gschemas.compiled"
+      ]
+    }
+  },
+  {
+    "name": "linux_hotkey_setup",
+    "purpose": "Desktop, workspace and window-placement shortcuts",
+    "source": "https://github.com/mikaeltorni/linux_hotkey_setup",
+    "github_id": "R_kgDOSuZUkQ",
+    "branch": "master",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "category": "linux-desktop",
+    "installer": "install.sh",
+    "requires": {
+      "window_placement_tiling": [
+        [
+          "linux_monitor_window_hotkeys",
+          "monitor_window_hotkeys"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "linux_workspaces_setup",
+    "purpose": "Workspace popup and monitor hotkey integration",
+    "source": "https://github.com/mikaeltorni/linux_workspaces_setup",
+    "github_id": "R_kgDOS9TFRg",
+    "branch": "main",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "category": "linux-desktop",
+    "installer": "install.sh",
+    "requires": {
+      "workspace_send_mode": [
+        [
+          "linux_monitor_window_hotkeys",
+          "monitor_window_hotkeys"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "linux_hotkey_window_tools",
+    "purpose": "Pointer-driven move and resize tools",
+    "source": "https://github.com/mikaeltorni/linux_hotkey_window_tools",
+    "github_id": "R_kgDOS_kBhQ",
+    "branch": "master",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "category": "linux-desktop",
+    "installer": "install.sh",
+    "requires": {
+      "open_kitty_sort_hotkey": [
+        [
+          "linux_installations_setup",
+          "terminal"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "linux_programming_setup",
+    "purpose": "Cursor editor, extensions and programming skills",
+    "source": "https://github.com/mikaeltorni/linux_programming_setup",
+    "github_id": "R_kgDOSv7CLw",
+    "branch": "master",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "category": "linux-development",
+    "installer": "install.sh"
+  },
+  {
+    "name": "linux_configuration_setup",
+    "purpose": "GNOME, Kitty and tmux settings and taskbar favorites",
+    "source": "https://github.com/mikaeltorni/linux_configuration_setup",
+    "github_id": "R_kgDOSwWN8A",
+    "branch": "master",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "category": "linux-desktop",
+    "installer": "install.sh",
+    "requires": {
+      "tmux_defaults": [
+        [
+          "linux_installations_setup",
+          "tmux"
+        ]
+      ],
+      "kitty_defaults": [
+        [
+          "linux_installations_setup",
+          "terminal"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "linux_window_selection_indicator",
+    "purpose": "GNOME outline for the focused window",
+    "source": "https://github.com/mikaeltorni/linux_window_selection_indicator",
+    "github_id": "R_kgDOUks40g",
+    "branch": "master",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "category": "linux-desktop",
+    "installer": "install.sh"
+  },
+  {
+    "name": "linux_agent_command_center",
+    "purpose": "Optional coding-agent monitoring and launch wrappers",
+    "source": "https://github.com/mikaeltorni/linux_agent_command_center",
+    "github_id": "R_kgDOSlSPLA",
+    "branch": "master",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "category": "linux-development",
+    "installer": "install.sh",
+    "installed_file": ".local/bin/worktree_behind.py",
+    "setup_requires": [
+      [
+        "linux_installations_setup",
+        "nodejs"
+      ]
+    ],
+    "requires": {
+      "agent_tracker": [
+        [
+          "linux_installations_setup",
+          "tmux"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "linux_keyboard_workflows",
+    "purpose": "Optional hotkey automation and agent-linked notes (requires Agent Command Center)",
+    "source": "https://github.com/mikaeltorni/linux_keyboard_workflows",
+    "github_id": "R_kgDOWH7msw",
+    "branch": "master",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "category": "linux-development",
+    "installer": "install.sh",
+    "install_requires": [
+      "linux_agent_command_center"
+    ]
   }
 ]

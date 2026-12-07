@@ -8,7 +8,6 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 assert not (root/'repositories').exists(), 'hub must not embed project copies'
 rows = json.loads((root/'repositories.json').read_text())
-assert sum(not row.get('dependency_only') for row in rows) == 12
 assert all(row['visibility']=='public' for row in rows)
 with tempfile.TemporaryDirectory() as directory:
     temporary = Path(directory)
@@ -56,6 +55,22 @@ with tempfile.TemporaryDirectory() as directory:
     subprocess.run(['git','-C',str(projects/'codex'),'remote','set-url','origin','https://github.com/mikaeltorni/notes.git'],check=True)
     result = subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--select','codex'],env=env,text=True,capture_output=True)
     assert result.returncode != 0 and (temporary/'calls').read_bytes()==before, result.stderr
+
+    canonical = projects / 'linux_coding_agents_status_bar'
+    former = projects / 'claude_code_status_bar'
+    canonical.rename(former)
+    subprocess.run(['git', '-C', str(former), 'remote', 'set-url', 'origin',
+                    'https://github.com/mikaeltorni/claude_code_status_bar.git'], check=True)
+    (former / 'install.sh').write_text('#!/bin/sh\nprintf "codex_tui\\tCodex\\ton\\n"\n')
+    command = ['bash', str(root / 'install.sh'), '--offline', '--projects-dir', str(projects),
+               '--list-components', 'linux_coding_agents_status_bar']
+    reused = subprocess.run(command, env=env, text=True, capture_output=True)
+    assert reused.returncode == 0 and reused.stdout.startswith('codex_tui\t'), reused.stderr
+    assert former.is_dir() and not canonical.exists()
+    subprocess.run(['git', '-C', str(former), 'remote', 'set-url', 'origin',
+                    'https://github.com/mikaeltorni/notes.git'], check=True)
+    rejected = subprocess.run(command, env=env, text=True, capture_output=True)
+    assert rejected.returncode == 2, rejected.stderr
 print('PASS: public-only linked checkouts, external install routing, safe dry run, invalid names/paths/origins preserve state')
 
 with tempfile.TemporaryDirectory() as directory:
@@ -64,7 +79,7 @@ with tempfile.TemporaryDirectory() as directory:
     calls = sandbox/'calls'
     base = 'linux_codex_claude_code_setup'
     packages = 'linux_installations_setup'
-    status = 'claude_code_status_bar'
+    status = 'linux_coding_agents_status_bar'
     monitor = 'linux_taskbar_agentic_coding_cli_status_bar'
     titles = 'linux_kitty_terminal_description'
     tts = 'linux_codex_claude_code_tts_announcements'

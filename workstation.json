@@ -119,7 +119,7 @@
     }
   },
   {
-    "name": "agent_command_center",
+    "name": "linux_agent_command_center",
     "purpose": "Optional coding-agent monitoring and launch wrappers",
     "category": "linux-development",
     "default_components": [],
@@ -130,11 +130,11 @@
     }
   },
   {
-    "name": "phrase_automation",
+    "name": "linux_keyboard_workflows",
     "purpose": "Optional hotkey automation and agent-linked notes (requires Agent Command Center)",
     "category": "linux-development",
     "default_components": [],
-    "install_requires": ["agent_command_center"]
+    "install_requires": ["linux_agent_command_center"]
   },
   {
     "name": "linux_installation_scripts_functions",
@@ -143,7 +143,7 @@
     "default_components": []
   },
   {
-    "name": "claude_code_status_bar",
+    "name": "linux_coding_agents_status_bar",
     "purpose": "Terminal status lines for coding-agent CLIs",
     "category": "linux-development",
     "default_components": [],
@@ -197,6 +197,18 @@
     "name": "linux_luks_configuration",
     "purpose": "Opt-in LUKS tools and encrypted-volume provisioning",
     "category": "linux-desktop",
+    "default_components": []
+  },
+  {
+    "name": "programming_prompts",
+    "purpose": "Programming Prompts policies, plugins and skills",
+    "category": "linux-development",
+    "default_components": []
+  },
+  {
+    "name": "codex",
+    "purpose": "Public OpenAI Codex fork source and native CLI build",
+    "category": "linux-development",
     "default_components": []
   }
 ]

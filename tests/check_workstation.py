@@ -12,7 +12,7 @@ base_components = 'git,curl,gpg,jq,tmux,gnome_tooling,build_tools,python_runtime
 desktop_components = 'clock_calendar,dark_mode,favorites,terminal_theme,kitty_defaults,tmux_defaults,dash_to_panel'
 new_owners = (
     'linux_installation_scripts_functions',
-    'claude_code_status_bar',
+    'linux_coding_agents_status_bar',
     'linux_taskbar_agentic_coding_cli_status_bar',
     'linux_kitty_terminal_description',
     'linux_lmstudio_local_agents',
@@ -34,9 +34,11 @@ expected = (
     (desktop, desktop_components),
     ('linux_window_selection_indicator', 'outline'),
     ('linux_codex_claude_code_setup', ''),
-    ('agent_command_center', ''),
-    ('phrase_automation', ''),
+    ('linux_agent_command_center', ''),
+    ('linux_keyboard_workflows', ''),
     *((owner, '') for owner in new_owners),
+    ('programming_prompts', ''),
+    ('codex', ''),
 )
 
 with tempfile.TemporaryDirectory() as directory:
@@ -68,10 +70,10 @@ with tempfile.TemporaryDirectory() as directory:
     assert listed.returncode == 0, listed.stderr
     assert [line.split('\t')[0] for line in listed.stdout.splitlines()] == [owner for owner, _ in expected], listed.stdout
     public = subprocess.run(command + ['--list'], env=environment, text=True, capture_output=True, timeout=10)
-    assert public.returncode == 0 and base not in public.stdout and desktop not in public.stdout, public.stdout
+    assert public.returncode == 0, public.stderr
     public_names = {line.split('\t')[0] for line in public.stdout.splitlines()}
     assert set(new_owners) <= public_names
-    assert 'agent_command_center' not in public_names and 'phrase_automation' not in public_names
+    assert {base, desktop, 'linux_agent_command_center', 'linux_keyboard_workflows'} <= public_names
     missing = subprocess.run(command + ['--workstation', '--default', '--dry-run'], env=environment, text=True, capture_output=True, timeout=10)
     assert missing.returncode == 2 and base in missing.stderr and not projects.exists(), missing.stderr
     for owner, components in expected:
@@ -100,15 +102,15 @@ case "$1" in
     test "$LIS_INSTALL_SH" = "${HUB_FAVORITE_OVERRIDE:-$HUB_PROJECTS/linux_installations_setup/install.sh}" || exit 16 ;;
 esac
 '''
-        if owner == 'agent_command_center':
+        if owner == 'linux_agent_command_center':
             context_check = '''
 case "$*" in
   --default|--detect)
     test "$WINDOW_SELECTION_INDICATOR_DIR" = "${HUB_INDICATOR_OVERRIDE:-$HUB_PROJECTS/linux_window_selection_indicator}" || exit 15 ;;
 esac
 '''
-        if owner == 'phrase_automation':
-            context_check = 'test "$AGENT_COMMAND_CENTER_DIR" = "$HUB_PROJECTS/agent_command_center" || exit 17\n'
+        if owner == 'linux_keyboard_workflows':
+            context_check = 'test "$AGENT_COMMAND_CENTER_DIR" = "$HUB_PROJECTS/linux_agent_command_center" || exit 17\n'
         detection = 'printf "cursor_skills\\tinstalled\\n"' if owner == 'linux_programming_setup' else ':'
         if owner == base:
             detection = 'for key in tmux terminal; do if [ -f "$HUB_STATE/$key" ]; then printf "%s\\tinstalled\\n" "$key"; fi; done'
@@ -132,9 +134,6 @@ esac
             + record_install + ' ;;\nesac\n'
         )
     prompts = projects / 'programming_prompts'
-    subprocess.run(['git', 'init', '-q', str(prompts)], check=True)
-    subprocess.run(['git', '-C', str(prompts), 'remote', 'add', 'origin',
-                    'https://github.com/mikaeltorni/programming_prompts.git'], check=True)
     (prompts / 'scripts').mkdir()
     (prompts / 'scripts/global_instructions.py').touch()
     preview = subprocess.run(command + ['--workstation', '--default', '--dry-run'], env=environment, text=True, capture_output=True, timeout=10)
@@ -146,10 +145,10 @@ esac
     defaults = json.loads(exported.stdout)['repos']
     assert defaults[desktop]['components']['dash_to_panel'] == {'on': 1, 'uninstall': 0}, defaults[desktop]
     assert defaults[desktop]['components']['favorites'] == {'on': 1, 'uninstall': 0}, defaults[desktop]
-    assert defaults['agent_command_center'] == {
+    assert defaults['linux_agent_command_center'] == {
         'enabled': 0, 'components': {'optional': {'on': 1, 'uninstall': 0}},
-    }, defaults['agent_command_center']
-    assert defaults['phrase_automation']['enabled'] == 0, defaults['phrase_automation']
+    }, defaults['linux_agent_command_center']
+    assert defaults['linux_keyboard_workflows']['enabled'] == 0, defaults['linux_keyboard_workflows']
     detected = subprocess.run(command + ['--workstation', '--detect'], env=environment, text=True, capture_output=True, timeout=10)
     assert detected.returncode == 0, detected.stderr
     assert 'linux_programming_setup\tcursor_skills\tinstalled' in detected.stdout, detected.stdout
@@ -182,63 +181,63 @@ esac
     assert configured.returncode == 0 and 'tmux_defaults\t' in configured.stdout, configured.stderr
     override = subprocess.run(command + ['--workstation', '--select', desktop, '--components', 'optional'], env=environment, text=True, capture_output=True, timeout=10)
     assert override.returncode == 0 and calls.read_text().splitlines()[-1] == f'{desktop} no 1 --select optional', override.stderr
-    agents = subprocess.run(command + ['--workstation', '--select', 'agent_command_center,linux_codex_claude_code_setup'], env=environment, text=True, capture_output=True, timeout=10)
+    agents = subprocess.run(command + ['--workstation', '--select', 'linux_agent_command_center,linux_codex_claude_code_setup'], env=environment, text=True, capture_output=True, timeout=10)
     assert agents.returncode == 0, agents.stderr
     assert calls.read_text().splitlines()[-2:] == [
         'linux_codex_claude_code_setup no 1 --default',
-        'agent_command_center no 1 --default',
+        'linux_agent_command_center no 1 --default',
     ], calls.read_text()
     select = command + ['--workstation', '--select']
     calls.unlink()
-    acc_only = subprocess.run(select + ['agent_command_center'], env=environment, text=True, capture_output=True, timeout=10)
+    acc_only = subprocess.run(select + ['linux_agent_command_center'], env=environment, text=True, capture_output=True, timeout=10)
     assert acc_only.returncode == 0, acc_only.stderr
-    assert calls.read_text().splitlines() == ['agent_command_center no 1 --default'], calls.read_text()
+    assert calls.read_text().splitlines() == ['linux_agent_command_center no 1 --default'], calls.read_text()
 
     calls.unlink()
-    phrase = subprocess.run(select + ['phrase_automation', '--components', 'optional'], env=environment, text=True, capture_output=True, timeout=10)
+    phrase = subprocess.run(select + ['linux_keyboard_workflows', '--components', 'optional'], env=environment, text=True, capture_output=True, timeout=10)
     assert phrase.returncode == 0, phrase.stderr
     assert calls.read_text().splitlines() == [
-        'agent_command_center no 1 --default',
-        'phrase_automation no 1 --select optional',
+        'linux_agent_command_center no 1 --default',
+        'linux_keyboard_workflows no 1 --select optional',
     ], calls.read_text()
 
     calls.unlink()
     explicit = subprocess.run(
-        select + ['phrase_automation,agent_command_center', '--components', 'agent_command_center=optional'],
+        select + ['linux_keyboard_workflows,linux_agent_command_center', '--components', 'linux_agent_command_center=optional'],
         env=environment, text=True, capture_output=True, timeout=10,
     )
     assert explicit.returncode == 0, explicit.stderr
     assert calls.read_text().splitlines() == [
-        'agent_command_center no 1 --select optional',
-        'phrase_automation no 1 --default',
+        'linux_agent_command_center no 1 --select optional',
+        'linux_keyboard_workflows no 1 --default',
     ], calls.read_text()
 
     calls.unlink()
-    reject_phrase = subprocess.run(select + ['phrase_automation', '--components', 'unknown'], env=environment,
+    reject_phrase = subprocess.run(select + ['linux_keyboard_workflows', '--components', 'unknown'], env=environment,
                                    text=True, capture_output=True, timeout=10)
     assert reject_phrase.returncode == 2 and not calls.exists(), reject_phrase.stderr
-    failed_acc = subprocess.run(select + ['phrase_automation'], env=dict(environment, HUB_FAIL_OWNER='agent_command_center'),
+    failed_acc = subprocess.run(select + ['linux_keyboard_workflows'], env=dict(environment, HUB_FAIL_OWNER='linux_agent_command_center'),
                                 text=True, capture_output=True, timeout=10)
     assert failed_acc.returncode == 2 and not calls.exists(), failed_acc.stderr
 
     reconfigured = subprocess.run(
-        command + ['--workstation', '--reconfigure', 'phrase_automation', '--components', 'optional'],
+        command + ['--workstation', '--reconfigure', 'linux_keyboard_workflows', '--components', 'optional'],
         env=environment, text=True, capture_output=True, timeout=10,
     )
     assert reconfigured.returncode == 0, reconfigured.stderr
     assert calls.read_text().splitlines() == [
-        'agent_command_center no 1 --default',
-        'phrase_automation no 1 --reconfigure optional',
+        'linux_agent_command_center no 1 --default',
+        'linux_keyboard_workflows no 1 --reconfigure optional',
     ], calls.read_text()
     calls.unlink()
 
     installed_acc = sandbox / 'home/.local/bin/worktree_behind.py'
     installed_acc.parent.mkdir(parents=True)
     installed_acc.touch()
-    reused_acc = subprocess.run(select + ['phrase_automation'], env=environment,
+    reused_acc = subprocess.run(select + ['linux_keyboard_workflows'], env=environment,
                                 text=True, capture_output=True, timeout=10)
     assert reused_acc.returncode == 0, reused_acc.stderr
-    assert calls.read_text().splitlines() == ['phrase_automation no 1 --default'], calls.read_text()
+    assert calls.read_text().splitlines() == ['linux_keyboard_workflows no 1 --default'], calls.read_text()
     installed_acc.unlink()
 
     favorite_override = str(sandbox / 'explicit package checkout' / 'install.sh')
@@ -249,9 +248,9 @@ esac
     custom_indicator = str(sandbox / 'explicit indicator checkout')
     with_override = dict(environment, WINDOW_SELECTION_INDICATOR_DIR=custom_indicator,
                          HUB_INDICATOR_OVERRIDE=custom_indicator)
-    result = subprocess.run(command + ['--workstation', '--select', 'agent_command_center'], env=with_override,
+    result = subprocess.run(command + ['--workstation', '--select', 'linux_agent_command_center'], env=with_override,
                             text=True, capture_output=True, timeout=10)
-    assert result.returncode == 0 and calls.read_text().splitlines()[-1] == 'agent_command_center no 1 --default', result.stderr
+    assert result.returncode == 0 and calls.read_text().splitlines()[-1] == 'linux_agent_command_center no 1 --default', result.stderr
     names = ','.join(new_owners)
     for flags in ([], ['--workstation']):
         selected = subprocess.run(command + flags + ['--select', names, '--offline'], env=environment, text=True, capture_output=True, timeout=10)
@@ -261,13 +260,13 @@ esac
         ]
     assert all(defaults[owner]['enabled'] == 0 for owner in new_owners)
     for arguments, expected_consumer in (
-        (['--select', 'agent_command_center'], 'agent_command_center no 1 --default'),
-        (['--select', 'agent_command_center', '--components', 'optional'],
-         'agent_command_center no 1 --select optional'),
-        (['--select', 'agent_command_center', '--components', 'agent_command_center='],
-         'agent_command_center no 1 --select '),
-        (['--reconfigure', 'agent_command_center', '--components', 'optional'],
-         'agent_command_center no 1 --reconfigure optional'),
+        (['--select', 'linux_agent_command_center'], 'linux_agent_command_center no 1 --default'),
+        (['--select', 'linux_agent_command_center', '--components', 'optional'],
+         'linux_agent_command_center no 1 --select optional'),
+        (['--select', 'linux_agent_command_center', '--components', 'linux_agent_command_center='],
+         'linux_agent_command_center no 1 --select '),
+        (['--reconfigure', 'linux_agent_command_center', '--components', 'optional'],
+         'linux_agent_command_center no 1 --reconfigure optional'),
         (['--select', 'linux_codex_claude_code_setup', '--components', 'cline_cli'],
          'linux_codex_claude_code_setup no 1 --select cline_cli'),
     ):
@@ -286,16 +285,16 @@ esac
 
     (sandbox / 'node-version').write_text('v18.19.1\n')
     calls.unlink()
-    query = subprocess.run(command + ['--workstation', '--list-components', 'agent_command_center'],
+    query = subprocess.run(command + ['--workstation', '--list-components', 'linux_agent_command_center'],
                            env=environment, text=True, capture_output=True, timeout=10)
     assert query.returncode == 0 and not calls.exists(), query.stderr
-    removed = subprocess.run(command + ['--workstation', '--uninstall', 'agent_command_center',
+    removed = subprocess.run(command + ['--workstation', '--uninstall', 'linux_agent_command_center',
                                          '--components', 'optional'],
                              env=environment, text=True, capture_output=True, timeout=10)
     assert removed.returncode == 0, removed.stderr
-    assert calls.read_text().splitlines() == ['agent_command_center no 1 --uninstall optional'], calls.read_text()
+    assert calls.read_text().splitlines() == ['linux_agent_command_center no 1 --uninstall optional'], calls.read_text()
     calls.unlink()
-    rejected = subprocess.run(command + ['--workstation', '--select', 'agent_command_center'],
+    rejected = subprocess.run(command + ['--workstation', '--select', 'linux_agent_command_center'],
                               env=dict(environment, HUB_KEEP_OLD_NODE='yes'),
                               text=True, capture_output=True, timeout=10)
     assert rejected.returncode == 2 and 'required components still absent: nodejs' in rejected.stderr, rejected.stderr
@@ -304,8 +303,6 @@ esac
     fetch_owner = new_owners[0]
     seed = sandbox / 'seed'
     (projects / fetch_owner).rename(seed)
-    for private_owner in ('agent_command_center', 'phrase_automation'):
-        (projects / private_owner).rename(sandbox / private_owner)
     subprocess.run(['git', '-C', str(seed), 'add', 'install.sh'], check=True)
     subprocess.run(['git', '-C', str(seed), '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'optional owner fixture'], check=True)
     remotes = sandbox / 'remotes'
@@ -320,8 +317,8 @@ esac
     assert fetched.returncode == 0, fetched.stderr
     snapshot = json.loads(fetched.stdout)['repos']
     assert snapshot[fetch_owner]['enabled'] == 0, snapshot[fetch_owner]
-    for private_owner in ('agent_command_center', 'phrase_automation'):
-        assert private_owner not in snapshot and not (projects / private_owner).exists()
+    for optional_owner in ('linux_agent_command_center', 'linux_keyboard_workflows'):
+        assert snapshot[optional_owner]['enabled'] == 0
     assert calls.read_bytes() == before
     for owner, component, prerequisite, base_id in (
         (desktop, 'tmux_defaults', base, 'tmux'),
