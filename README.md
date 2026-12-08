@@ -273,6 +273,22 @@ focused-window indicator, and Programming Prompts checkouts under
 the Programming Prompts source and delegates CLI setup and focused-window
 installation to their owners.
 
+### Google Antigravity through ACC
+
+Install the native CLI and ACC tracker from their local owner checkouts.
+
+```bash
+bash install.sh --select linux_codex_claude_code_setup --components antigravity_cli
+bash install.sh --select linux_agent_command_center --components agent_tracker
+acc pp enable --aa --v2 --skill workflow
+aa "Review the current changes"
+```
+
+`ag` is an alias for `aa`. Use `acc pp enable --aa --v2 --skill NAME` to apply
+additional Programming Prompts skills. The native CLI handles first-time
+Google sign-in. ACC reports tracked runs with `acc status` and measures token
+deltas and active intervals from Antigravity's interactive status updates.
+
 ACC requires Node.js 22 with npm. Both profiles reuse a matching runtime on
 your path. If it is
 missing, the stack runs the base installer's `nodejs` component with sudo and
