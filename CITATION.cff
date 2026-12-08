@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use MT Stack, please cite this repository."
+title: MT Stack
+type: software
+authors:
+  - given-names: Mikael
+    family-names: Törni
+repository-code: https://github.com/mikaeltorni/mt_stack
+license: MIT
+abstract: MT Stack is an Ubuntu GNOME workstation installer that lets users select desktop tools and coding-agent setup from separate Git repositories.
+keywords:
+  - Ubuntu
+  - GNOME
+  - workstation setup
+  - desktop configuration
+  - component installer
