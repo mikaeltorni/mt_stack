@@ -78,19 +78,45 @@ owners. `--help` / `-h` lists flags.
 
 ## Linked public projects
 
-Both installer profiles expose all 24 owners from the legacy setup chain,
-plus Linux Active Monitor Placement. They clone or reuse each selected
-owner's checkout and run its own installer. Use
+Both installer profiles expose the same 25 public owners listed below — the
+24 owners from the legacy setup chain plus Linux Active Monitor Placement.
+The hub clones or reuses each selected owner's checkout at the branch pinned
+in the registry and runs that owner's own installer. Use
 `bash install.sh --list` for the full catalog, or see the
-[linked registry](repositories.json) for each source and default branch.
+[linked registry](repositories.json) for each source URL, immutable GitHub
+ID and pinned branch.
 
-| Repository | Default branch | Role and connection to the stack |
+| Repository | Branch | What it does in the stack |
 | --- | --- | --- |
-| [linux_codex_claude_code_setup](https://github.com/mikaeltorni/linux_codex_claude_code_setup) | `main` | Installs coding-agent tools and Programming Prompts skills. The linked profile defaults to three skill components. |
-| [codex](https://github.com/mikaeltorni/codex) | `main` | Provides the terminal coding agent and its Code Mode host. It can discover installed `programming_prompts` skills, and also runs independently of the prompt library and desktop tools. |
-| [linux_automatic_window_tiling](https://github.com/mikaeltorni/linux_automatic_window_tiling) | `master` | Arranges application windows through GNOME shortcuts. It complements the window-count badges and resource monitor without requiring either extension. |
-| [linux_taskbar_window_count](https://github.com/mikaeltorni/linux_taskbar_window_count) | `master` | Shows per-application window counts in the GNOME taskbar, making open windows easier to identify alongside the tiling workflow. It does not call or require the tiling extension. |
-| [linux_taskbar_monitor](https://github.com/mikaeltorni/linux_taskbar_monitor) | `master` | Shows system resource usage in the GNOME panel while coding agents and other applications run. It works independently of Codex, tiling and window-count badges. |
+| [`linux_installations_setup`](https://github.com/mikaeltorni/linux_installations_setup) | `master` | Base Ubuntu packages (tmux, Kitty, Node.js, build tools, GNOME tooling) that other owners' components require. |
+| [`linux_installation_scripts_functions`](https://github.com/mikaeltorni/linux_installation_scripts_functions) | `master` | Shared installer framework: the component menus, runtime and helpers every owner's `install.sh` builds on. |
+| [`linux_automatic_window_tiling`](https://github.com/mikaeltorni/linux_automatic_window_tiling) | `master` | GNOME extension that automatically tiles windows of the same application. |
+| [`linux_taskbar_window_count`](https://github.com/mikaeltorni/linux_taskbar_window_count) | `master` | GNOME extension adding per-application window-count badges to taskbar icons. |
+| [`linux_taskbar_monitor`](https://github.com/mikaeltorni/linux_taskbar_monitor) | `master` | GNOME Resource Monitor with live CPU, memory, disk and GPU metrics in the panel. |
+| [`linux_taskbar_agentic_coding_cli_status_bar`](https://github.com/mikaeltorni/linux_taskbar_agentic_coding_cli_status_bar) | `master` | GNOME panel indicator for coding-agent usage and rate limits, with a tmux debug console. |
+| [`linux_window_selection_indicator`](https://github.com/mikaeltorni/linux_window_selection_indicator) | `master` | GNOME extension drawing a visible outline around the focused window. |
+| [`linux_active_monitor_placement`](https://github.com/mikaeltorni/linux_active_monitor_placement) | `feat/linux_active_monitor_placement_standalone-placement` | Places new windows on the monitor you are currently using. |
+| [`linux_monitor_window_hotkeys`](https://github.com/mikaeltorni/linux_monitor_window_hotkeys) | `feat/super-up-only-tile` | GNOME extension for monitor movement, half-tiling and workspace send-mode hotkeys. |
+| [`linux_hotkey_setup`](https://github.com/mikaeltorni/linux_hotkey_setup) | `master` | Desktop, workspace and window-placement keyboard shortcuts. |
+| [`linux_workspaces_setup`](https://github.com/mikaeltorni/linux_workspaces_setup) | `main` | Workspace popup indicator and monitor hotkey integration. |
+| [`linux_hotkey_window_tools`](https://github.com/mikaeltorni/linux_hotkey_window_tools) | `master` | Pointer-driven window move/resize hotkeys and a Kitty open-and-sort hotkey. |
+| [`linux_task_workspaces`](https://github.com/mikaeltorni/linux_task_workspaces) | `main` | Named task workspaces with saved layouts; bootstraps Rust for the native monitor, hotkey and workspace helpers. |
+| [`linux_configuration_setup`](https://github.com/mikaeltorni/linux_configuration_setup) | `master` | GNOME, Kitty and tmux settings plus taskbar favorites, including Dash-to-Panel. |
+| [`linux_luks_configuration`](https://github.com/mikaeltorni/linux_luks_configuration) | `master` | Opt-in LUKS tools and explicitly selected encrypted-volume provisioning. |
+| [`linux_codex_claude_code_setup`](https://github.com/mikaeltorni/linux_codex_claude_code_setup) | `main` | Installs the coding-agent CLIs (Codex, Claude Code, Cline, Grok, Qwen, OpenRouter, OpenCode, Vibe) and the Programming Prompts skills; the linked profile's default owner. |
+| [`codex`](https://github.com/mikaeltorni/codex) | `main` | Public Codex fork: native CLI and Code Mode host build with fork-specific usage-limit features. |
+| [`programming_prompts`](https://github.com/mikaeltorni/programming_prompts) | `master` | Programming Prompts policies, plugins and skills; the source deployed for coding-agent CLIs and Cursor. |
+| [`linux_programming_setup`](https://github.com/mikaeltorni/linux_programming_setup) | `master` | Cursor editor, extensions and programming skills. |
+| [`linux_coding_agents_status_bar`](https://github.com/mikaeltorni/linux_coding_agents_status_bar) | `master` | Terminal status lines showing coding-agent CLI usage and limits. |
+| [`linux_kitty_terminal_description`](https://github.com/mikaeltorni/linux_kitty_terminal_description) | `master` | Kitty tab/window title summaries and conventional commit-subject generation. |
+| [`linux_lmstudio_local_agents`](https://github.com/mikaeltorni/linux_lmstudio_local_agents) | `master` | LM Studio app, local model serving and model selection. |
+| [`linux_codex_claude_code_tts_announcements`](https://github.com/mikaeltorni/linux_codex_claude_code_tts_announcements) | `master` | Standalone speech engine and spoken notifications for coding-agent events. |
+| [`linux_agent_command_center`](https://github.com/mikaeltorni/linux_agent_command_center) | `master` | Optional coding-agent command center: session tracker, monitoring and launch wrappers. |
+| [`linux_keyboard_workflows`](https://github.com/mikaeltorni/linux_keyboard_workflows) | `master` | Optional hotkey automation and agent-linked notes; installs after Agent Command Center. |
+
+The `Branch` column is the remote branch the hub clones; for most owners it is
+their default branch, while Linux Active Monitor Placement and Monitor Window
+Hotkeys currently pin feature branches.
 
 ### How the projects work together
 
@@ -262,30 +288,10 @@ three CLI setup skills. Both profiles expose the same external Git owners
 with different defaults. Migration and
 earlier VM results are recorded in [MIGRATION.md](MIGRATION.md).
 
-The following public projects are available in both profiles. Select them
-individually in the menu or with `--select`. Each project also has its own
-standalone `install.sh`.
-
-| Project | Installs or configures |
-| --- | --- |
-| [Shared Installer Framework](https://github.com/mikaeltorni/linux_installation_scripts_functions) | Shared Bash menu, component runtime and installer helpers |
-| [Linux Coding Agents Status Bar](https://github.com/mikaeltorni/linux_coding_agents_status_bar) | Terminal status lines for coding-agent CLIs |
-| [Linux Agent Command Center](https://github.com/mikaeltorni/linux_agent_command_center) | Coding-agent sessions, tracker, and launch wrappers |
-| [Linux Keyboard Workflows](https://github.com/mikaeltorni/linux_keyboard_workflows) | Keyboard shortcuts, commands, notes, and worktree review |
-| [Agentic CLI Taskbar Status](https://github.com/mikaeltorni/linux_taskbar_agentic_coding_cli_status_bar) | GNOME panel indicator for coding-agent usage and rate limits |
-| [Kitty Terminal Description](https://github.com/mikaeltorni/linux_kitty_terminal_description) | Kitty tab titles and conventional commit subject generation |
-| [LM Studio Local Agents](https://github.com/mikaeltorni/linux_lmstudio_local_agents) | LM Studio, local model serving and model selection |
-| [TTS Announcements](https://github.com/mikaeltorni/linux_codex_claude_code_tts_announcements) | Standalone speech engine and coding-agent notifications |
-| [LUKS Configuration](https://github.com/mikaeltorni/linux_luks_configuration) | LUKS tools and explicitly selected encrypted-volume provisioning |
-| [`linux_installations_setup`](https://github.com/mikaeltorni/linux_installations_setup) | Ubuntu packages needed by selected components |
-| [`linux_task_workspaces`](https://github.com/mikaeltorni/linux_task_workspaces) | Named task workspaces, saved layouts and Rust bootstrap for native tools |
-| [`linux_active_monitor_placement`](https://github.com/mikaeltorni/linux_active_monitor_placement) | Place new windows on the active monitor |
-| [`linux_monitor_window_hotkeys`](https://github.com/mikaeltorni/linux_monitor_window_hotkeys) | Monitor movement, half-tiling and workspace send-mode |
-| [`linux_hotkey_setup`](https://github.com/mikaeltorni/linux_hotkey_setup) | Desktop, workspace and window-placement shortcuts |
-| [`linux_workspaces_setup`](https://github.com/mikaeltorni/linux_workspaces_setup) | Workspace popup and monitor hotkey integration |
-| [`linux_hotkey_window_tools`](https://github.com/mikaeltorni/linux_hotkey_window_tools) | Pointer-driven move and resize tools |
-| [`linux_configuration_setup`](https://github.com/mikaeltorni/linux_configuration_setup) | GNOME, Kitty and tmux settings and taskbar favorites |
-| [`linux_window_selection_indicator`](https://github.com/mikaeltorni/linux_window_selection_indicator) | GNOME outline for the focused window |
+Every owner in the [table above](#linked-public-projects) is available in
+both profiles and is briefly explained there. Select one individually in the
+menu or with `--select`; each project also has its own standalone
+`install.sh` and README.
 
 For example, list the shared framework's components, then install its menu
 and runtime:
