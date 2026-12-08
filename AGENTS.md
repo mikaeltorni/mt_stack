@@ -72,6 +72,30 @@ Never embed application source, private repository snapshots or submodules in
 this hub. Test a fresh isolated checkout without credentials or a live desktop
 before admitting an owner, and retain the existing setup-chain compatibility tests.
 
+## Coding-agent installer security
+
+Preserve the December 7–8 installer hardening in
+`linux_codex_claude_code_setup` when adding or updating harnesses.
+
+- Pin reviewed vendor versions in the owning installer. The changes pinned
+  uv 0.13.10, Mistral Vibe 3.1.5, Cline 3.0.76, OpenCode 2.4.3,
+  rustup-init 1.29.3, Claude Code 2.1.333, Grok 1.0.104 and the optional
+  npm Codex 0.172.0. Preserve version pinning when refreshing these releases
+  (`1ef4299`, `8880624`, `e003f11`, `2219ead`, `a07d90f`).
+- Download executable assets to disk and verify their pinned SHA-256 before
+  execution or extraction. Claude and Grok installer scripts are verified
+  before Bash runs them. Reject missing or mismatched digests. Preserve the
+  immutable installer-framework revision and manifest verification before
+  sourcing framework downloads (`c0fd648`, `1802bf6`, `92bc4da`).
+- Preserve the repository URL allowlist and recorded commit verification for
+  installer-managed clones. Reuse existing checkouts without an implicit pull.
+  Where the owner supports explicit updates, validate the origin and record
+  the before and after commits (`7f0056d`).
+- Keep registry-driven Claude and Cline updates pinned by default. Allow newer
+  versions only with `AGENT_AUTOUPDATE_ALLOW_NEWER=1` and reject an update age
+  floor below 24 hours. Keep the Codex hook-trust bypass opt-in
+  (`f816363`, `dec0dea`).
+
 The hub default branch is `master`. Linked owners keep their own default branches.
 The hub owns only repository registration, cloning/reuse and installer routing.
 Existing checkouts are reused without pull, checkout, reset or merge. Public
