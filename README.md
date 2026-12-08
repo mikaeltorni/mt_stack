@@ -433,9 +433,14 @@ Individual coding providers may still require their own login.
 ### Does MT Stack update repositories I already cloned?
 
 MT Stack checks the origin of each existing checkout and uses its current
-files. Existing checkouts under the former Agent Command Center and status-bar
-directory names can be reused with their recognized origins. Update an
-owner's checkout separately when you want a newer version.
+files. Update an owner's checkout separately when you want a newer version.
+
+Use the current GitHub repository name for each checkout directory. MT Stack
+can reuse a recognized origin from the former Agent Command Center or
+status-bar directory, but it does not rename the checkout. Before moving a
+checkout, [verify its GitHub identity and local worktrees](https://github.com/mikaeltorni/repo_seo_optimization#verify-a-renamed-checkout).
+The [migration record](MIGRATION.md#canonical-checkout-names-on-2026-12-08)
+lists the current names and distinguishes the two hub repositories.
 
 ### Can I install a single GNOME component?
 
