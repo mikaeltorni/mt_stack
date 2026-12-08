@@ -474,3 +474,21 @@ tmux session available, and working version commands for Codex, Claude Code,
 Cline, Grok, opencode, and Vibe. The next preview reused Node.js. The test
 used staged owner checkouts and downloaded the native packages with the
 guest's network connection. The full hub fixture suite also passed.
+
+## Canonical checkout names on 2026-12-08
+
+The public hub checkout is `mt_stack`. The archived predecessor is a separate
+GitHub repository with its own immutable ID. Keep their histories and local
+directories separate.
+
+| Former directory | Current checkout name |
+| --- | --- |
+| `agent_command_center` | `linux_agent_command_center` |
+| `claude_code_status_bar` | `linux_coding_agents_status_bar` |
+| `seo_optimization` | `repo_seo_optimization` |
+
+The public [Repository SEO Optimization registry](https://github.com/mikaeltorni/repo_seo_optimization)
+records current names and prior aliases by GitHub ID. Earlier entries in this
+migration record describe the repository names and visibility at the time.
+Use the [checkout verification guide](https://github.com/mikaeltorni/repo_seo_optimization#verify-a-renamed-checkout)
+before moving a physical checkout, particularly if it has registered worktrees.
