@@ -84,7 +84,9 @@ The hub clones or reuses each selected owner's checkout at the branch pinned
 in the registry and runs that owner's own installer. Use
 `bash install.sh --list` for the full catalog, or see the
 [linked registry](repositories.json) for each source URL, immutable GitHub
-ID and pinned branch.
+ID and pinned branch. You can also browse the [repositories tagged
+`mt-stack` on GitHub](https://github.com/search?q=user%3Amikaeltorni+topic%3Amt-stack+is%3Apublic+fork%3Atrue&type=repositories).
+The table below includes every component, including any without the topic.
 
 | Repository | Branch | What it does in the stack |
 | --- | --- | --- |
