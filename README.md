@@ -277,6 +277,15 @@ standalone `install.sh`.
 | [LM Studio Local Agents](https://github.com/mikaeltorni/linux_lmstudio_local_agents) | LM Studio, local model serving and model selection |
 | [TTS Announcements](https://github.com/mikaeltorni/linux_codex_claude_code_tts_announcements) | Standalone speech engine and coding-agent notifications |
 | [LUKS Configuration](https://github.com/mikaeltorni/linux_luks_configuration) | LUKS tools and explicitly selected encrypted-volume provisioning |
+| [`linux_installations_setup`](https://github.com/mikaeltorni/linux_installations_setup) | Ubuntu packages needed by selected components |
+| [`linux_task_workspaces`](https://github.com/mikaeltorni/linux_task_workspaces) | Named task workspaces, saved layouts and Rust bootstrap for native tools |
+| [`linux_active_monitor_placement`](https://github.com/mikaeltorni/linux_active_monitor_placement) | Place new windows on the active monitor |
+| [`linux_monitor_window_hotkeys`](https://github.com/mikaeltorni/linux_monitor_window_hotkeys) | Monitor movement, half-tiling and workspace send-mode |
+| [`linux_hotkey_setup`](https://github.com/mikaeltorni/linux_hotkey_setup) | Desktop, workspace and window-placement shortcuts |
+| [`linux_workspaces_setup`](https://github.com/mikaeltorni/linux_workspaces_setup) | Workspace popup and monitor hotkey integration |
+| [`linux_hotkey_window_tools`](https://github.com/mikaeltorni/linux_hotkey_window_tools) | Pointer-driven move and resize tools |
+| [`linux_configuration_setup`](https://github.com/mikaeltorni/linux_configuration_setup) | GNOME, Kitty and tmux settings and taskbar favorites |
+| [`linux_window_selection_indicator`](https://github.com/mikaeltorni/linux_window_selection_indicator) | GNOME outline for the focused window |
 
 For example, list the shared framework's components, then install its menu
 and runtime:
