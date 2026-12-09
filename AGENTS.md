@@ -19,6 +19,8 @@ copied Git refs. See `MIGRATION.md` for the release record.
 
 ## New repository initialization
 
+Initialize new repositories created from Mt_stack with `git init --initial-branch=master`. Set their GitHub default branch to `master` when publishing.
+
 Before implementing a new stack owner, add a root `LICENSE.md` with the full
 MIT text and the appropriate copyright year and holder. Add a root
 `DISCLAIMER.md` matching the hub's disclaimer. Use this hub's legal files as

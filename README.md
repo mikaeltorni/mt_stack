@@ -97,15 +97,15 @@ The table below includes every component, including any without the topic.
 | [`linux_taskbar_monitor`](https://github.com/mikaeltorni/linux_taskbar_monitor) | `master` | GNOME Resource Monitor with live CPU, memory, disk and GPU metrics in the panel. |
 | [`linux_taskbar_agentic_coding_cli_status_bar`](https://github.com/mikaeltorni/linux_taskbar_agentic_coding_cli_status_bar) | `master` | GNOME panel indicator for coding-agent usage and rate limits, with a tmux debug console. |
 | [`linux_window_selection_indicator`](https://github.com/mikaeltorni/linux_window_selection_indicator) | `master` | GNOME extension drawing a visible outline around the focused window. |
-| [`linux_active_monitor_placement`](https://github.com/mikaeltorni/linux_active_monitor_placement) | `feat/linux_active_monitor_placement_standalone-placement` | Places new windows on the monitor you are currently using. |
-| [`linux_monitor_window_hotkeys`](https://github.com/mikaeltorni/linux_monitor_window_hotkeys) | `feat/super-up-only-tile` | GNOME extension for monitor movement, half-tiling and workspace send-mode hotkeys. |
+| [`linux_active_monitor_placement`](https://github.com/mikaeltorni/linux_active_monitor_placement) | `master` | Places new windows on the monitor you are currently using. |
+| [`linux_monitor_window_hotkeys`](https://github.com/mikaeltorni/linux_monitor_window_hotkeys) | `master` | GNOME extension for monitor movement, half-tiling and workspace send-mode hotkeys. |
 | [`linux_hotkey_setup`](https://github.com/mikaeltorni/linux_hotkey_setup) | `master` | Desktop, workspace and window-placement keyboard shortcuts. |
-| [`linux_workspaces_setup`](https://github.com/mikaeltorni/linux_workspaces_setup) | `main` | Workspace popup indicator and monitor hotkey integration. |
+| [`linux_workspaces_setup`](https://github.com/mikaeltorni/linux_workspaces_setup) | `master` | Workspace popup indicator and monitor hotkey integration. |
 | [`linux_hotkey_window_tools`](https://github.com/mikaeltorni/linux_hotkey_window_tools) | `master` | Pointer-driven window move/resize hotkeys and a Kitty open-and-sort hotkey. |
-| [`linux_task_workspaces`](https://github.com/mikaeltorni/linux_task_workspaces) | `main` | Named task workspaces with saved layouts; bootstraps Rust for the native monitor, hotkey and workspace helpers. |
+| [`linux_task_workspaces`](https://github.com/mikaeltorni/linux_task_workspaces) | `master` | Named task workspaces with saved layouts; bootstraps Rust for the native monitor, hotkey and workspace helpers. |
 | [`linux_configuration_setup`](https://github.com/mikaeltorni/linux_configuration_setup) | `master` | GNOME, Kitty and tmux settings plus taskbar favorites, including Dash-to-Panel. |
 | [`linux_luks_configuration`](https://github.com/mikaeltorni/linux_luks_configuration) | `master` | Opt-in LUKS tools and explicitly selected encrypted-volume provisioning. |
-| [`linux_codex_claude_code_setup`](https://github.com/mikaeltorni/linux_codex_claude_code_setup) | `main` | Installs the coding-agent CLIs (Codex, Claude Code, Cline, Grok, Qwen, OpenRouter, OpenCode, Vibe) and the Programming Prompts skills; the linked profile's default owner. |
+| [`linux_codex_claude_code_setup`](https://github.com/mikaeltorni/linux_codex_claude_code_setup) | `master` | Installs the coding-agent CLIs (Codex, Claude Code, Cline, Grok, Qwen, OpenRouter, OpenCode, Vibe) and the Programming Prompts skills; the linked profile's default owner. |
 | [`codex`](https://github.com/mikaeltorni/codex) | `main` | Public Codex fork: native CLI and Code Mode host build with fork-specific usage-limit features. |
 | [`programming_prompts`](https://github.com/mikaeltorni/programming_prompts) | `master` | Programming Prompts policies, plugins and skills; the source deployed for coding-agent CLIs and Cursor. |
 | [`linux_programming_setup`](https://github.com/mikaeltorni/linux_programming_setup) | `master` | Cursor editor, extensions and programming skills. |
