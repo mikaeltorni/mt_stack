@@ -492,3 +492,5 @@ records current names and prior aliases by GitHub ID. Earlier entries in this
 migration record describe the repository names and visibility at the time.
 Use the [checkout verification guide](https://github.com/mikaeltorni/repo_seo_optimization#verify-a-renamed-checkout)
 before moving a physical checkout, particularly if it has registered worktrees.
+
+[Repository SEO Optimization](https://github.com/mikaeltorni/repo_seo_optimization) is a Mt_stack maintenance repository. Its scorecards and publication evidence are in scope for stack review. It has no selectable installer components.
