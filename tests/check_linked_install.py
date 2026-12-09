@@ -204,7 +204,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert preview.returncode == 0 and not projects.exists(), preview.stderr
     lines = preview.stdout.splitlines()
     assert len(lines) == 2, lines
-    assert 'clone --single-branch --branch main -- https://github.com/mikaeltorni/linux_codex_claude_code_setup.git' in lines[0], lines[0]
+    assert 'clone --single-branch --branch master -- https://github.com/mikaeltorni/linux_codex_claude_code_setup.git' in lines[0], lines[0]
     assert lines[1] == f'env PROGRAMMING_PROMPTS_DIR={projects}/programming_prompts bash {projects}/linux_codex_claude_code_setup/install.sh --select {skills}', lines[1]
     env['PROGRAMMING_PROMPTS_DIR'] = str(sandbox / 'explicit prompts checkout')
     override = subprocess.run(command + ['--default', '--dry-run'], env=env, text=True, capture_output=True, timeout=10)
