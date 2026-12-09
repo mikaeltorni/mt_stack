@@ -402,5 +402,18 @@
     "install_requires": [
       "linux_agent_command_center"
     ]
+  },
+  {
+    "name": "repo_seo_optimization",
+    "purpose": "Mt_stack repository scorecards and publication evidence",
+    "source": "https://github.com/mikaeltorni/repo_seo_optimization",
+    "github_id": "R_kgDOUFuCdA",
+    "branch": "main",
+    "visibility": "public",
+    "kind": "linked",
+    "default": false,
+    "category": "installer-support",
+    "installer": "install.sh",
+    "dependency_only": true
   }
 ]
