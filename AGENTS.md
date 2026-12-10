@@ -106,3 +106,24 @@ owner updates remain local until the user requests publication.
 After implementation and documentation changes are complete, maintain SEO
 through the maintainer's separate `repo_seo_optimization` repository. Read its
 `AGENTS.md`, follow its workflow, and retain SEO evidence there.
+
+## GNOME verification on a live Ubuntu VM
+
+A booted Ubuntu live ISO can run the workstation desktop checks without an OS
+installation. Keep the guest on the same boot for repeat installs and attach
+a writable scratch disk for build caches and large downloads. Run the normal
+workstation installer and check detected components separately from desktop
+behavior.
+
+For GNOME 46 on X11, prepare the supported Shell reload extension before the
+test Shell starts so it can discover the extension. Verify its restart D-Bus
+method before using the installed audible reload helper. Confirm the Shell
+bus owner changed and wait for the target extensions to become active. If the
+current Shell cannot see the reload extension, use a nested Xephyr X11 GNOME
+session with isolated D-Bus and configuration on the same live guest. Apply
+the workstation settings there and verify active extensions, panel placement
+and window geometry using a normal GTK window and the actual display size.
+
+Exercise Ctrl+Back with an accessible Back-button mouse in the session that
+runs both the input service and the tiling extension. Record direct window
+action checks separately from the end-to-end gesture result.
