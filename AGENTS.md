@@ -113,7 +113,11 @@ A booted Ubuntu live ISO can run the workstation desktop checks without an OS
 installation. Keep the guest on the same boot for repeat installs and attach
 a writable scratch disk for build caches and large downloads. Run the normal
 workstation installer and check detected components separately from desktop
-behavior.
+behavior. When testing the base-system installer directly, set
+`INSTALLER_NO_REBOOT=1` in the installer process, including when running under
+sudo. For example, use
+`sudo env INSTALLER_NO_REBOOT=1 bash install.sh --select nodejs` from the
+`linux_installations_setup` checkout.
 
 For GNOME 46 on X11, prepare the supported Shell reload extension before the
 test Shell starts so it can discover the extension. Verify its restart D-Bus
