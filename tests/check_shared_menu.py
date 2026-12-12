@@ -230,7 +230,7 @@ with tempfile.TemporaryDirectory(prefix='stack prerequisite menu ') as directory
     assert code == 0, output
     expected = [
         'linux_installations_setup:--select terminal,tmux',
-        'linux_configuration_setup:--select clock_calendar,dark_mode,favorites,terminal_theme,kitty_defaults,tmux_defaults,dash_to_panel',
+        'linux_configuration_setup:--select clock_calendar,hide_notification_banners,dark_mode,favorites,terminal_theme,kitty_defaults,tmux_defaults,dash_to_panel',
     ]
     assert calls.read_text().splitlines() == expected, calls.read_text()
     calls.unlink()
