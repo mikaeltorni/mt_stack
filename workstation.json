@@ -87,7 +87,7 @@
     "name": "linux_configuration_setup",
     "purpose": "GNOME, Kitty and tmux settings and taskbar favorites",
     "category": "linux-desktop",
-    "default_components": ["clock_calendar", "dark_mode", "favorites", "terminal_theme", "kitty_defaults", "tmux_defaults", "dash_to_panel"],
+    "default_components": ["clock_calendar", "hide_notification_banners", "dark_mode", "favorites", "terminal_theme", "kitty_defaults", "tmux_defaults", "dash_to_panel"],
     "requires": {
       "tmux_defaults": [["linux_installations_setup", "tmux"]],
       "kitty_defaults": [["linux_installations_setup", "terminal"]]

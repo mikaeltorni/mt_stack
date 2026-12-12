@@ -9,7 +9,7 @@ root = Path(__file__).resolve().parents[1]
 base = 'linux_installations_setup'
 desktop = 'linux_configuration_setup'
 base_components = 'git,curl,gpg,jq,tmux,gnome_tooling,build_tools,python_runtime,desktop_utils,terminal'
-desktop_components = 'clock_calendar,dark_mode,favorites,terminal_theme,kitty_defaults,tmux_defaults,dash_to_panel'
+desktop_components = 'clock_calendar,hide_notification_banners,dark_mode,favorites,terminal_theme,kitty_defaults,tmux_defaults,dash_to_panel'
 new_owners = (
     'linux_installation_scripts_functions',
     'linux_coding_agents_status_bar',
