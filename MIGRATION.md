@@ -1,5 +1,19 @@
 # Linked repository migration audit
 
+## Codex token counter dependency pending public registration
+
+`linux_codex_token_counter_dep` has a local `master` checkout. It owns the
+Codex rollout parser, the rolling aggregate query, and the `token_counter`
+installer component. Agent Command Center uses the parser in its multi-provider
+aggregator. Discord Rich Presence uses the aggregate query and works with its
+own Codex homes. Readers can use a single home or combine multiple instances.
+
+The collector and both consumer changes have been tested in local checkouts.
+Public registration awaits the dependency's GitHub repository and immutable
+ID. Once verified, register the owner with `dependency_only: true`, map ACC's
+required `token_counter` setup component, and use
+`.local/bin/linux_codex_token_counter.py` to detect the installed prerequisite.
+
 ## Legacy installer cutover on 2026-12-07
 
 The linked registry and workstation profile each list all 24 owners in
