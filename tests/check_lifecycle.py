@@ -175,11 +175,14 @@ case "$1" in
     test "${ISC_RECEIPT_DIR:-}" = "$XDG_STATE_HOME/isc/receipts" || exit 29
     test "$LUKS_TARGET_DEVICE" = /dev/test-fixture
     test "$LUKS_CONFIRM_DEVICE" = /dev/test-fixture
-    test "$LUKS_PASSPHRASE" = fixture-secret-value ;;
+    test "$(cat "$LUKS_PASSPHRASE_FILE")" = fixture-secret-value ;;
 esac
 ''')
+    secret = temporary/'passphrase'
+    secret.touch(mode=0o600)
+    secret.write_text('fixture-secret-value')
     explicit = dict(env, LUKS_TARGET_DEVICE='/dev/test-fixture', LUKS_CONFIRM_DEVICE='/dev/test-fixture',
-                    LUKS_PASSPHRASE='fixture-secret-value')
+                    LUKS_PASSPHRASE_FILE=str(secret))
     before = sudo_calls.read_bytes() if sudo_calls.exists() else b''
     default_volume = subprocess.run([*public, '--select', 'linux_luks_configuration'], env=env, text=True, capture_output=True)
     assert default_volume.returncode == 0, default_volume.stderr
@@ -190,7 +193,9 @@ esac
         assert result.returncode == 0, (action, result.stderr)
         assert 'fixture-secret-value' not in result.stdout + result.stderr
         sudo_command = sudo_calls.read_text().splitlines()[-1]
-        assert '--preserve-env=LUKS_TARGET_DEVICE,' in sudo_command and 'LUKS_PASSPHRASE' in sudo_command, sudo_command
+        assert '--preserve-env=LUKS_TARGET_DEVICE,' in sudo_command, sudo_command
+        preserved = sudo_command.split('--preserve-env=')[1].split()[0].split(',')
+        assert 'LUKS_PASSPHRASE_FILE' in preserved and 'LUKS_PASSPHRASE' not in preserved, preserved
         assert 'fixture-secret-value' not in sudo_command
     detected = subprocess.run([*public, '--detect'], env=explicit, text=True, capture_output=True)
     assert detected.returncode == 0, detected.stderr

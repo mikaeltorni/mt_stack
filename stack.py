@@ -28,7 +28,7 @@ TTS_OWNER = 'linux_codex_claude_code_tts_announcements'
 CLI_SETUP_OWNER = 'linux_codex_claude_code_setup'
 LUKS_OWNER = 'linux_luks_configuration'
 LUKS_ENVIRONMENT = (
-    'LUKS_TARGET_DEVICE', 'LUKS_CONFIRM_DEVICE', 'LUKS_PASSPHRASE',
+    'LUKS_TARGET_DEVICE', 'LUKS_CONFIRM_DEVICE', 'LUKS_PASSPHRASE_FILE',
     'LUKS_ALLOW_FORMAT', 'LUKS_ALLOW_WIPE_SIGNATURES', 'LUKS_MAPPING_NAME',
     'LUKS_MOUNT_POINT',
 )
