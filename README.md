@@ -362,6 +362,11 @@ For LUKS tools alone, select `cryptsetup_tools`. MT Stack uses sudo for selected
 LUKS operations and preserves the owner's device and confirmation settings.
 For `encrypted_volume`, follow the owner's
 [device and confirmation instructions](https://github.com/mikaeltorni/linux_luks_configuration#readme).
+For unattended provisioning, set `LUKS_PASSPHRASE_FILE` to a disposable
+mode-0600 file containing the passphrase. The hub forwards the file path
+through sudo. The owner destroys the file after use, so keep the original
+secret separately and provide a fresh copy for each run. Unmount and close
+the test volume before repeating provisioning.
 Set `LUKS_TARGET_DEVICE` when detecting the encrypted-volume component.
 
 ## Select components centrally or use an owner directly
@@ -578,7 +583,11 @@ MT_STACK_VM_TEST=1 MT_STACK_PROJECTS_DIR="$HOME/projects" bash tests/check_vm_st
 
 `discovery` runs hub tests, real owner menus, component discovery/export and
 invalid-selection checks. `install-desktop` and `install-codex` install twice;
-`install-all` runs the complete selection once. `installed` checks default
+`install-all` runs coding-agent setup, Codex, tiling, window counts and
+Resource Monitor once. For the entire workstation,
+preview `bash install.sh --workstation --offline --all --dry-run` with all
+registered checkouts present, then remove `--dry-run` to install. This
+includes the opt-in encrypted volume described above. `installed` checks default
 component detection, exact skills, executable receipts, active extensions,
 Code Mode IPC and fresh-login PATH. `workstation-panel` checks Dash-to-Panel,
 Ubuntu Dock, the login reapply service, the window-count extension, Resource
