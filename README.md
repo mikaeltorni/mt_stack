@@ -120,6 +120,43 @@ The `Branch` column is the remote branch the hub clones; for most owners it is
 their default branch, while Linux Active Monitor Placement and Monitor Window
 Hotkeys currently pin feature branches.
 
+### Documentation map
+
+Every owner's `README.md` now carries a full user guide: quick start, the
+installer component menu, configuration reference (gsettings keys, environment
+variables, config files), the command-line reference, verification steps, and
+an FAQ/troubleshooting section. Start from each repository's README and use
+these sections:
+
+| Repository | Where to read about installing | Where to read about configuring and using |
+| --- | --- | --- |
+| [`linux_installations_setup`](https://github.com/mikaeltorni/linux_installations_setup) | Quick start; Component selection | Package contents per component; Detect, reconfigure, and uninstall |
+| [`linux_installation_scripts_functions`](https://github.com/mikaeltorni/linux_installation_scripts_functions) | Bash installer component framework quickstart | How a repository uses it; Installing this repository as modules |
+| [`linux_automatic_window_tiling`](https://github.com/mikaeltorni/linux_automatic_window_tiling) | Install the GNOME Shell Window Tiling Extension | Configure: Runtime settings reference, Environment variables |
+| [`linux_taskbar_window_count`](https://github.com/mikaeltorni/linux_taskbar_window_count) | Install the window-count extension | Customize badges at runtime; Environment variables; Rust helper command |
+| [`linux_taskbar_monitor`](https://github.com/mikaeltorni/linux_taskbar_monitor) | Installation; Development workflow | `rm-monitor` subcommands; Configuration (env vars) |
+| [`linux_window_selection_indicator`](https://github.com/mikaeltorni/linux_window_selection_indicator) | Install | Live pointer controls; Settings reference; Verification |
+| [`linux_active_monitor_placement`](https://github.com/mikaeltorni/linux_active_monitor_placement) | Quick start; Install | Verify; FAQ |
+| [`linux_monitor_window_hotkeys`](https://github.com/mikaeltorni/linux_monitor_window_hotkeys) | Install; Options | Full shortcut reference; Settings; D-Bus interface; Environment variables |
+| [`linux_hotkey_setup`](https://github.com/mikaeltorni/linux_hotkey_setup) | Installation | Configuration: Default hotkey map, Full gsettings reference |
+| [`linux_workspaces_setup`](https://github.com/mikaeltorni/linux_workspaces_setup) | Quick start | Default hotkeys; Configure extension workspace mappings; Helper commands |
+| [`linux_hotkey_window_tools`](https://github.com/mikaeltorni/linux_hotkey_window_tools) | Installation; Selecting components | Configuration: `hwt-tools` CLI reference, hotkey choices |
+| [`linux_task_workspaces`](https://github.com/mikaeltorni/linux_task_workspaces) | Quick start | `tws` command reference; Keyboard shortcuts and gsettings; Environment variables |
+| [`linux_configuration_setup`](https://github.com/mikaeltorni/linux_configuration_setup) | Installation | GSettings keys written; Environment variables; System files and user units |
+| [`linux_luks_configuration`](https://github.com/mikaeltorni/linux_luks_configuration) | Safety model | Using the encrypted volume; Disposable-VM usage; FAQ |
+| [`linux_codex_claude_code_setup`](https://github.com/mikaeltorni/linux_codex_claude_code_setup) | Quick start for Codex and Claude Code | Configuration; CLI usage and examples; Choosing a Codex installation source |
+| [`codex`](https://github.com/mikaeltorni/codex) | Upstream Codex CLI quickstart | Goal shortcuts; Fork usage-limit recovery; Fork configuration reference |
+| [`programming_prompts`](https://github.com/mikaeltorni/programming_prompts) | Installation and usage | Plugins; Direct Skills; Standalone skill installation |
+| [`linux_programming_setup`](https://github.com/mikaeltorni/linux_programming_setup) | Installation | Configuration variables; Installed helper commands; Managing extensions |
+| [`linux_coding_agents_status_bar`](https://github.com/mikaeltorni/linux_coding_agents_status_bar) | Installation | `status-bar-tools` command reference; per-agent segment docs |
+| [`linux_taskbar_agentic_coding_cli_status_bar`](https://github.com/mikaeltorni/linux_taskbar_agentic_coding_cli_status_bar) | Installation | `agentic-cli-status` command reference; Configuration reference (config.json, env) |
+| [`linux_kitty_terminal_description`](https://github.com/mikaeltorni/linux_kitty_terminal_description) | Install | `kitty-terminal-description` subcommand reference; Environment variables |
+| [`linux_lmstudio_local_agents`](https://github.com/mikaeltorni/linux_lmstudio_local_agents) | Install | Components; Environment variables; Configuration files and services |
+| [`linux_codex_claude_code_tts_announcements`](https://github.com/mikaeltorni/linux_codex_claude_code_tts_announcements) | Quick start; Installing Linux TTS hooks | Configuration (voices, playback, env vars); `agent-tts` CLI |
+| [`linux_agent_command_center`](https://github.com/mikaeltorni/linux_agent_command_center) | Installation (standalone or via Mt_stack) | Usage; `acc` subcommand reference |
+| [`linux_keyboard_workflows`](https://github.com/mikaeltorni/linux_keyboard_workflows) | Install | Run; Architecture; Hotkeys; env reference and default bindings |
+| [`repo_seo_optimization`](https://github.com/mikaeltorni/repo_seo_optimization) | Quickstart | Operating model; `check_scorecards.py` flag reference; scorecard format |
+
 ### How the projects work together
 
 [Programming Prompts](https://github.com/mikaeltorni/programming_prompts) supplies
