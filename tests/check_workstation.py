@@ -34,6 +34,7 @@ expected = (
     (desktop, desktop_components),
     ('linux_window_selection_indicator', 'outline'),
     ('linux_codex_claude_code_setup', ''),
+    ('linux_codex_token_counter_dep', ''),
     ('linux_agent_command_center', ''),
     ('linux_keyboard_workflows', ''),
     *((owner, '') for owner in new_owners),
@@ -106,6 +107,7 @@ esac
             context_check = '''
 case "$*" in
   --default|--detect)
+    test "$CODEX_TOKEN_COUNTER_DIR" = "$HUB_PROJECTS/linux_codex_token_counter_dep" || exit 16
     test "$WINDOW_SELECTION_INDICATOR_DIR" = "${HUB_INDICATOR_OVERRIDE:-$HUB_PROJECTS/linux_window_selection_indicator}" || exit 15 ;;
 esac
 '''

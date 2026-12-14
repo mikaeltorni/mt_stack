@@ -156,7 +156,7 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
         components = row['default_components']
         if components:
             default_count += 1
-        elif row['name'] not in ('linux_codex_claude_code_setup', 'linux_agent_command_center', 'linux_keyboard_workflows'):
+        elif row['name'] not in ('linux_codex_claude_code_setup', 'linux_codex_token_counter_dep', 'linux_agent_command_center', 'linux_keyboard_workflows'):
             continue
         name = row['name']
         owner = projects / name
@@ -187,7 +187,7 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
     env = dict(PATH=str(bin_dir) + os.pathsep + os.environ['PATH'], USER=os.environ.get('USER', 'mk'), HOME=str(temporary / 'home'),
                HUB_CALLS=str(calls), TERM='xterm', LANG='C.UTF-8')
     code, output = run_menu(projects, env, [
-        (b'Installation Components', b' \x1b[B' * default_count + b'\x1b[B' * 2 + b' \r'),
+        (b'Installation Components', b' \x1b[B' * default_count + b'\x1b[B' * 3 + b' \r'),
     ], ('--workstation',))
     assert code == 0, output
     assert calls.read_text().splitlines() == [

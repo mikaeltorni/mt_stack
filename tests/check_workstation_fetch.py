@@ -72,7 +72,7 @@ with tempfile.TemporaryDirectory() as directory:
     remotes.mkdir()
     calls = sandbox / 'calls'
     owners = ('linux_agent_command_center', 'linux_keyboard_workflows')
-    inputs = ('linux_codex_claude_code_setup', 'linux_window_selection_indicator', 'programming_prompts')
+    inputs = ('linux_codex_claude_code_setup', 'linux_window_selection_indicator', 'linux_codex_token_counter_dep', 'programming_prompts')
     for owner in (*owners, *inputs):
         seed = sandbox / owner
         subprocess.run(['git', 'init', '-qb', 'owner-default', str(seed)], check=True)
@@ -104,7 +104,7 @@ esac
     environment = dict(os.environ, GIT_CONFIG_GLOBAL=str(config), HUB_CALLS=str(calls),
                        HOME=str(sandbox / 'home'), PATH=str(bin_dir) + os.pathsep + os.environ['PATH'])
     command = ['bash', str(root / 'install.sh'), '--workstation', '--fetch', '--select']
-    for variable in ('CODEX_CLAUDE_SETUP_DIR', 'WINDOW_SELECTION_INDICATOR_DIR', 'PROGRAMMING_PROMPTS_DIR'):
+    for variable in ('CODEX_CLAUDE_SETUP_DIR', 'WINDOW_SELECTION_INDICATOR_DIR', 'CODEX_TOKEN_COUNTER_DIR', 'PROGRAMMING_PROMPTS_DIR'):
         environment.pop(variable, None)
     for selection, expected in ((owners[0], owners[:1]), (owners[1], owners)):
         target = projects / selection

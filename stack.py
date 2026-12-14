@@ -20,6 +20,7 @@ FORMER_OWNER_NAMES = {
     'linux_coding_agents_status_bar': 'claude_code_status_bar',
 }
 ACC_INSTALL_CHECKOUTS = {
+    'CODEX_TOKEN_COUNTER_DIR': ('linux_codex_token_counter_dep', 'install.sh'),
     'CODEX_CLAUDE_SETUP_DIR': ('linux_codex_claude_code_setup', 'install.sh'),
     'WINDOW_SELECTION_INDICATOR_DIR': ('linux_window_selection_indicator', 'install.sh'),
     'PROGRAMMING_PROMPTS_DIR': ('programming_prompts', 'scripts/global_instructions.py'),
