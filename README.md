@@ -80,6 +80,7 @@ owners. `--help` / `-h` lists flags.
 
 Both installer profiles expose the same 25 public owners listed below — the
 24 owners from the legacy setup chain plus Linux Active Monitor Placement.
+The registry also includes the [Codex token counter](https://github.com/mikaeltorni/linux_codex_token_counter_dep) as an automatic prerequisite outside the menu.
 The hub clones or reuses each selected owner's checkout at the branch pinned
 in the registry and runs that owner's own installer. Use
 `bash install.sh --list` for the full catalog, or see the
@@ -303,12 +304,16 @@ owners explicitly, the stack applies the chosen ACC components before Keyboard
 Workflows. `--offline` uses existing checkouts. The successor retains the
 `pa` command and existing service identifiers.
 
-When ACC is installed through the profile, the stack stages the CLI setup,
-focused-window indicator, and Programming Prompts checkouts under
-`--projects-dir`. You can override those paths with `CODEX_CLAUDE_SETUP_DIR`,
-`WINDOW_SELECTION_INDICATOR_DIR`, and `PROGRAMMING_PROMPTS_DIR`. ACC uses
-the Programming Prompts source and delegates CLI setup and focused-window
-installation to their owners.
+Both profiles check for `~/.local/bin/linux_codex_token_counter.py` before
+installing ACC. On a clean system the hub fetches the counter when fetching
+is enabled, runs only `--select token_counter` and verifies installation
+before starting ACC. Offline installation needs the sibling checkout if
+the counter is missing. ACC checks both the rollout and Git activity APIs.
+
+The hub passes the counter, CLI setup, focused-window indicator and
+Programming Prompts paths under `--projects-dir` to ACC. Its installer
+accepts `CODEX_TOKEN_COUNTER_DIR`, `CODEX_CLAUDE_SETUP_DIR`,
+`WINDOW_SELECTION_INDICATOR_DIR` and `PROGRAMMING_PROMPTS_DIR`.
 
 ### Google Antigravity through ACC
 

@@ -1,18 +1,13 @@
 # Linked repository migration audit
 
-## Codex token counter dependency pending public registration
+## Public Codex token counter
 
-`linux_codex_token_counter_dep` has a local `master` checkout. It owns the
-Codex rollout parser, the rolling aggregate query, and the `token_counter`
-installer component. Agent Command Center uses the parser in its multi-provider
-aggregator. Discord Rich Presence uses the aggregate query and works with its
-own Codex homes. Readers can use a single home or combine multiple instances.
-
-The collector and both consumer changes have been tested in local checkouts.
-Public registration awaits the dependency's GitHub repository and immutable
-ID. Once verified, register the owner with `dependency_only: true`, map ACC's
-required `token_counter` setup component, and use
-`.local/bin/linux_codex_token_counter.py` to detect the installed prerequisite.
+[linux_codex_token_counter_dep](https://github.com/mikaeltorni/linux_codex_token_counter_dep)
+is public on `master` at `5837d19` with GitHub ID `R_kgDOWToPfg`. The local
+hub registers it as a dependency in both profiles. ACC requires the
+`token_counter` component for Codex rollouts and project commit counts.
+The VM fetched the public checkout and detected the installed executable.
+The hub integration remains local until published.
 
 ## Legacy installer cutover on 2026-12-07
 
