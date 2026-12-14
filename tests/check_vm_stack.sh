@@ -12,9 +12,21 @@ export XAUTHORITY="${XAUTHORITY:-/run/user/$(id -u)/gdm/Xauthority}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
-# Keep repeated native verification on the same bounded build profile.
-export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
-export CARGO_PROFILE_RELEASE_DEBUG="${CARGO_PROFILE_RELEASE_DEBUG:-0}"
+# Bound the whole installer tree, including nested Cargo calls from other owners.
+high=6G
+swap=1G
+if [[ ${1:-} == install-workstation ]]; then
+  # Live USB package writes share this scope's memory budget with rustc.
+  high=7680M
+  swap=2G
+fi
+# Close the lock in children so background services cannot keep it indefinitely.
+install=(flock -n -o "$XDG_RUNTIME_DIR/mt-stack-build.lock"
+  systemd-run --user --scope --quiet -p "MemoryHigh=$high" -p MemoryMax=8G -p "MemorySwapMax=$swap"
+  env CARGO_BUILD_JOBS=1 CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=off
+  CARGO_PROFILE_RELEASE_OPT_LEVEL=1 CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+  INSTALLER_NO_REBOOT=1 ISC_NO_REBOOT=1
+  bash "$ROOT/install.sh" --projects-dir "$PROJECTS" --offline)
 owners=(linux_codex_claude_code_setup codex linux_automatic_window_tiling linux_taskbar_window_count linux_taskbar_monitor)
 case ${1:-discovery} in
   discovery)
@@ -33,16 +45,19 @@ case ${1:-discovery} in
   install-desktop)
     for attempt in 1 2; do
       printf 'Real desktop and skills install: attempt %s\n' "$attempt"
-      bash "$ROOT/install.sh" --projects-dir "$PROJECTS" --offline --select linux_codex_claude_code_setup,linux_automatic_window_tiling,linux_taskbar_window_count,linux_taskbar_monitor
+      "${install[@]}" --select linux_codex_claude_code_setup,linux_automatic_window_tiling,linux_taskbar_window_count,linux_taskbar_monitor
     done
     ;;
+  install-workstation)
+    "${install[@]}" --workstation --all
+    ;;
   install-all)
-    bash "$ROOT/install.sh" --projects-dir "$PROJECTS" --offline --select linux_codex_claude_code_setup,codex,linux_automatic_window_tiling,linux_taskbar_window_count,linux_taskbar_monitor
+    "${install[@]}" --select linux_codex_claude_code_setup,codex,linux_automatic_window_tiling,linux_taskbar_window_count,linux_taskbar_monitor
     ;;
   install-codex)
     for attempt in 1 2; do
       printf 'Real Codex source build and install: attempt %s\n' "$attempt"
-      bash "$ROOT/install.sh" --projects-dir "$PROJECTS" --offline --select codex
+      "${install[@]}" --select codex
     done
     ;;
   installed)
@@ -205,7 +220,7 @@ print('PASS: every workspace reserves space only at the bottom of the display')
 PY
     ;;
   *)
-    printf 'Usage: MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh [discovery|install-desktop|install-codex|install-all|installed|workstation-panel|workstation-installed]\n' >&2
+    printf 'Usage: MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh [discovery|install-desktop|install-codex|install-all|install-workstation|installed|workstation-panel|workstation-installed]\n' >&2
     exit 2
     ;;
 esac
