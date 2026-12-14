@@ -574,11 +574,17 @@ Use these saved runners **inside a disposable Ubuntu GNOME VM**, after installin
 the owners' documented prerequisites and checking out the prepared owner commits:
 
 ```bash
+bash tests/check_vm_limits.sh
 MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh discovery
 MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-desktop
 MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-codex
 MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-all
 MT_STACK_VM_TEST=1 python3 tests/check_vm_menu_apply.py
+# Code Mode needs python3-venv and the checked-out Codex protocol schema.
+python3 -m venv "$HOME/mt-stack-checks"
+source "$HOME/mt-stack-checks/bin/activate"
+python3 -m pip install grpcio-tools==1.86.1
+MT_STACK_VM_TEST=1 python3 tests/check_vm_code_mode.py
 MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh installed
 MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh workstation-panel
 MT_STACK_VM_TEST=1 MT_STACK_PROJECTS_DIR="$HOME/projects" bash tests/check_vm_stack.sh workstation-installed
@@ -589,7 +595,9 @@ invalid-selection checks. `install-desktop` and `install-codex` install twice;
 `install-all` runs coding-agent setup, Codex, tiling, window counts and
 Resource Monitor once. For the entire workstation,
 preview `bash install.sh --workstation --offline --all --dry-run` with all
-registered checkouts present, then remove `--dry-run` to install. This
+registered checkouts present, then use
+`MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-workstation` once
+the disposable targets and required inputs are ready. This
 includes the opt-in encrypted volume described above. `installed` checks default
 component detection, exact skills, executable receipts, active extensions,
 Code Mode IPC and fresh-login PATH. `workstation-panel` checks Dash-to-Panel,
@@ -600,11 +608,20 @@ the complete profile state check, active desktop extensions and services,
 live favorites and the installed Cursor extension list. Run it after the
 default installation and X11 Shell activation. Use a Back-button mouse or
 virtual equivalent for the pointer tiler, and set `MT_STACK_PROJECTS_DIR`
-to the parent containing the exact installed owner checkouts. The runners
-default native compilation to two jobs with release debug information
-disabled. Keep those settings consistent
-across repeated builds. Allow substantial build storage (the test used a separate
-40 GB disk). The runners do not activate newly installed extension code: follow
+to the parent containing the exact installed owner checkouts.
+
+The VM install phases require flock, a systemd user session and cgroup v2
+memory controls. They reject concurrent runner installs for the same user,
+disable installer reboots and use one Cargo job with release debug info and LTO
+off, optimization level 1 and 16 codegen units. Each scope has an 8 GiB hard
+memory limit. The full workstation uses a 7.5 GiB soft limit and up to 2 GiB
+of swap to accommodate live USB package writes. Other install phases use a
+6 GiB soft limit and up to 1 GiB of swap. These limits apply only through
+the VM runner. Provide swap and writable build storage separately (tested with
+16 GiB RAM, 3 GiB swap and a 48 GiB scratch disk). `check_vm_limits.sh`
+verifies the actual limits and locking using a temporary installer fixture.
+
+The runners do not activate newly installed extension code: follow
 the desktop activation procedure before `installed`.
 
 This is evidence for the tested Ubuntu/X11 environment, not all GNOME versions,
