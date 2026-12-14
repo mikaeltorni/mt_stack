@@ -362,6 +362,18 @@
     "installer": "install.sh"
   },
   {
+    "name": "linux_codex_token_counter_dep",
+    "purpose": "Shared local Codex usage and Git commit counter",
+    "category": "linux-development",
+    "source": "https://github.com/mikaeltorni/linux_codex_token_counter_dep",
+    "github_id": "R_kgDOWToPfg",
+    "branch": "master",
+    "visibility": "public",
+    "kind": "linked",
+    "installer": "install.sh",
+    "default": false
+  },
+  {
     "name": "linux_agent_command_center",
     "purpose": "Optional coding-agent monitoring and launch wrappers",
     "source": "https://github.com/mikaeltorni/linux_agent_command_center",

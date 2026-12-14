@@ -119,6 +119,12 @@
     }
   },
   {
+    "name": "linux_codex_token_counter_dep",
+    "purpose": "Shared local Codex usage and Git commit counter",
+    "category": "linux-development",
+    "default_components": []
+  },
+  {
     "name": "linux_agent_command_center",
     "purpose": "Optional coding-agent monitoring and launch wrappers",
     "category": "linux-development",

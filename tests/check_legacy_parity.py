@@ -13,7 +13,7 @@ legacy = {
     'linux_coding_agents_status_bar', 'linux_taskbar_agentic_coding_cli_status_bar',
     'programming_prompts', 'codex', 'linux_codex_claude_code_setup',
     'linux_kitty_terminal_description', 'linux_codex_claude_code_tts_announcements',
-    'linux_window_selection_indicator', 'linux_luks_configuration',
+    'linux_window_selection_indicator', 'linux_codex_token_counter_dep', 'linux_luks_configuration',
     'linux_agent_command_center', 'linux_taskbar_monitor', 'linux_keyboard_workflows',
 }
 retired = {'agent_command_center', 'claude_code_status_bar', 'phrase_automation'}
