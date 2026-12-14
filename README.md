@@ -440,6 +440,9 @@ Programming Prompts content for coding-agent CLIs.
 
 ## Requirements and behavior
 
+**Tested on:** Ubuntu 24.04.5 LTS (x86_64) with GNOME Shell 46 on X11 — the default
+workstation profile was installed twice on that VM.
+
 The hub needs Git, Bash and Python 3.11 or newer. Public cloning needs network
 access; it does not require private GitHub credentials. Owners declare their own
 requirements. GNOME projects target Ubuntu 24.04 / GNOME 46. Building Codex needs
