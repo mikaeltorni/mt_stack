@@ -1,69 +1,62 @@
-"""Verify the installed native Code Mode host executes JavaScript through its public IPC."""
-import json
+"""Verify the installed Code Mode host over its gRPC stdio transport."""
 import os
 from pathlib import Path
-import select
-import struct
+import shutil
+import socket
 import subprocess
+import sys
 import tempfile
-import time
 
 assert os.environ.get('MT_STACK_VM_TEST') == '1', 'Run only inside the disposable test VM'
-messages = [
-    ({'type': 'connection/hello', 'supportedVersions': [1],
-      'requiredCapabilities': [], 'optionalCapabilities': []}, 'connection/ready'),
-    ({'type': 'operation/request', 'id': 1,
-      'request': {'method': 'session/open', 'sessionId': 'mt-stack-check'}}, 'session/ready'),
-    ({'type': 'operation/request', 'id': 2,
-      'request': {'method': 'session/execute', 'sessionId': 'mt-stack-check',
-                  'request': {'tool_call_id': 'vm-arithmetic', 'enabled_tools': [],
-                              'source': 'text(6 * 7)', 'yield_time_ms': 10000,
-                              'max_output_tokens': 100}}}, 'execute/initialResponse'),
-    ({'type': 'operation/request', 'id': 3,
-      'request': {'method': 'session/shutdown', 'sessionId': 'mt-stack-check'}}, 'session/closed'),
-]
-with tempfile.TemporaryFile() as errors:
-    process = subprocess.Popen([str(Path.home()/'.local/bin/codex-code-mode-host'), '--listen', 'stdio'],
-                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors)
-    try:
-        for message, expected in messages:
-            payload = json.dumps(message).encode()
-            process.stdin.write(struct.pack('<I', len(payload))+payload)
-            process.stdin.flush()
-            deadline = time.monotonic()+30
-            while True:
-                chunks = []
-                for length in (4, None):
-                    count = length if length is not None else struct.unpack('<I', chunks[0])[0]
-                    assert count <= 1024*1024, count
-                    data = b''
-                    while len(data) < count:
-                        remaining = deadline-time.monotonic()
-                        assert remaining > 0 and select.select([process.stdout], [], [], remaining)[0], ('host timeout', message)
-                        part = os.read(process.stdout.fileno(), count-len(data))
-                        assert part, ('host exited', message)
-                        data += part
-                    chunks.append(data)
-                reply = json.loads(chunks[1])
-                print(reply)
-                assert reply.get('result', {}).get('status') != 'error', reply
-                assert reply['type'] != 'connection/rejected', reply
-                value = reply.get('result', {}).get('value', {})
-                if expected in (reply['type'], value.get('type')):
-                    break
-            if expected == 'connection/ready':
-                assert reply['selectedVersion'] == 1, reply
-            elif expected == 'execute/initialResponse':
-                result = value['Result']
-                assert result['error_text'] is None, result
-                assert result['content_items'] == [{'type': 'input_text', 'text': '42'}], result
-        process.stdin.close()
-        process.wait(timeout=10)
-        assert process.returncode == 0, process.returncode
-    finally:
-        if process.poll() is None:
-            process.terminate()
-            process.wait(timeout=10)
-        errors.seek(0)
-        print(errors.read().decode(errors='replace'))
-print('PASS: installed Code Mode host negotiates, opens, evaluates 6*7=42 and closes a session')
+import grpc
+from grpc_tools import protoc
+
+projects = Path(os.environ.get('MT_STACK_PROJECTS_DIR', Path.home() / 'projects'))
+schema = projects / 'codex/codex-rs/code-mode-protocol/src/grpc/codex.code_mode.v1.proto'
+host = Path.home() / '.local/bin/codex-code-mode-host'
+with tempfile.TemporaryDirectory() as directory:
+    # Generate a client for the exact fork under test, outside the checkout.
+    proto = Path(directory) / 'code_mode.proto'
+    shutil.copyfile(schema, proto)
+    assert protoc.main(['protoc', '-I' + directory, '--python_out=' + directory,
+                        '--grpc_python_out=' + directory, str(proto)]) == 0
+    sys.path.insert(0, directory)
+    import code_mode_pb2 as api
+    from code_mode_pb2_grpc import CodeModeHostStub
+
+    # Give the stdio process the connected end of a private local socket.
+    address = directory + '/host.sock'
+    with socket.socket(socket.AF_UNIX) as listener:
+        listener.bind(address)
+        listener.listen(1)
+        listener.settimeout(10)
+        with grpc.insecure_channel('unix:' + address, options=[('grpc.default_authority', 'localhost')]) as channel:
+            ready = grpc.channel_ready_future(channel)
+            connection, _ = listener.accept()
+            with connection:
+                process = subprocess.Popen([host, '--listen', 'stdio'], stdin=connection,
+                                           stdout=connection)
+            try:
+                ready.result(timeout=10)
+                client = CodeModeHostStub(channel)
+                lease = client.OpenSession(api.OpenSessionRequest(), timeout=30)
+                session = next(lease).opened.session_id
+                assert session
+                request = api.ExecuteRequest(session_id=session, execution_id='vm-exec',
+                                             tool_call_id='vm-arithmetic', source='text(6 * 7)',
+                                             yield_time_ms=10000, max_output_tokens=100)
+                started, ended = client.Execute(request, timeout=20)
+                assert started.started.execution_id == request.execution_id, started
+                outcome = ended.outcome
+                assert outcome.cell_id == started.started.cell_id, outcome
+                assert outcome.HasField('completed') and not outcome.completed.HasField('error_text'), outcome
+                assert [item.text.text for item in outcome.content_items] == ['42'], outcome
+                client.CloseSession(api.CloseSessionRequest(session_id=session), timeout=5)
+                lease.cancel()
+                channel.close()
+                assert process.wait(timeout=10) == 0
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+                    process.wait(timeout=10)
+print('PASS: installed Code Mode host opens, evaluates 6*7=42 and closes a session')
