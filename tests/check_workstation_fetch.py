@@ -84,6 +84,20 @@ case "$1" in
   *) exit 91 ;;
 esac
 ''')
+        if owner == 'linux_codex_token_counter_dep':
+            (seed / 'install.sh').write_text(r"""#!/bin/sh
+set -eu
+case "$1" in
+  --list-components) printf 'token_counter\tCounter\ton\n' ;;
+  --detect) : ;;
+  --select)
+    test "$2" = token_counter
+    echo counter >> "$HUB_CALLS"
+    mkdir -p "$HOME/.local/bin"
+    touch "$HOME/.local/bin/linux_codex_token_counter.py" ;;
+  *) exit 91 ;;
+esac
+""")
         if owner == 'programming_prompts':
             (seed / 'scripts').mkdir()
             (seed / 'scripts/global_instructions.py').touch()
@@ -107,6 +121,8 @@ esac
     for variable in ('CODEX_CLAUDE_SETUP_DIR', 'WINDOW_SELECTION_INDICATOR_DIR', 'CODEX_TOKEN_COUNTER_DIR', 'PROGRAMMING_PROMPTS_DIR'):
         environment.pop(variable, None)
     for selection, expected in ((owners[0], owners[:1]), (owners[1], owners)):
+        counter = sandbox / 'home/.local/bin/linux_codex_token_counter.py'
+        counter.unlink(missing_ok=True)
         target = projects / selection
         selected = command + [selection, '--projects-dir', str(target)]
         preview = subprocess.run(selected + ['--dry-run'], env=environment, capture_output=True, text=True, timeout=10)
@@ -114,7 +130,13 @@ esac
         assert 'credential.helper=' not in preview.stdout, preview.stdout
         installed = subprocess.run(selected, env=environment, capture_output=True, text=True, timeout=10)
         assert installed.returncode == 0, installed.stderr
-        assert calls.read_text().splitlines() == list(expected), calls.read_text()
+        assert calls.read_text().splitlines() == ['counter', *expected], calls.read_text()
         assert {checkout.name for checkout in target.iterdir()} == set((*expected, *inputs))
+        calls.unlink()
+        (target / 'linux_codex_token_counter_dep').rename(sandbox / (selection + '-saved'))
+        repeated = subprocess.run([*command[:3], '--offline', *selected[4:]], env=environment,
+                                  capture_output=True, text=True, timeout=10)
+        assert repeated.returncode == 0, repeated.stderr
+        assert calls.read_text().splitlines() == list(expected), calls.read_text()
         calls.unlink()
 print('PASS: fresh workstation fetch installs ACC alone or before Linux Keyboard Workflows')
