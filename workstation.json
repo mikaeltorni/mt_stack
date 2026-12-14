@@ -120,6 +120,8 @@
   },
   {
     "name": "linux_codex_token_counter_dep",
+    "dependency_only": true,
+    "runtime_files": {"token_counter": [".local/bin/linux_codex_token_counter.py"]},
     "purpose": "Shared local Codex usage and Git commit counter",
     "category": "linux-development",
     "default_components": []
@@ -130,7 +132,7 @@
     "category": "linux-development",
     "default_components": [],
     "installed_file": ".local/bin/worktree_behind.py",
-    "setup_requires": [["linux_installations_setup", "nodejs"]],
+    "setup_requires": [["linux_installations_setup", "nodejs"], ["linux_codex_token_counter_dep", "token_counter"]],
     "requires": {
       "agent_tracker": [["linux_installations_setup", "tmux"]]
     }

@@ -20,7 +20,6 @@ FORMER_OWNER_NAMES = {
     'linux_coding_agents_status_bar': 'claude_code_status_bar',
 }
 ACC_INSTALL_CHECKOUTS = {
-    'CODEX_TOKEN_COUNTER_DIR': ('linux_codex_token_counter_dep', 'install.sh'),
     'CODEX_CLAUDE_SETUP_DIR': ('linux_codex_claude_code_setup', 'install.sh'),
     'WINDOW_SELECTION_INDICATOR_DIR': ('linux_window_selection_indicator', 'install.sh'),
     'PROGRAMMING_PROMPTS_DIR': ('programming_prompts', 'scripts/global_instructions.py'),
@@ -152,7 +151,7 @@ def load_manifest(workstation, projects, offline):
             row['environment'] = {
                 'PROJECTS_DIR': str(projects),
                 'PROGRAMMING_PROMPTS_DIR': str(projects / 'programming_prompts'),
-                'CURSOR_SKILLS_REPOS': ' '.join(owner['name'] for owner in result),
+                'CURSOR_SKILLS_REPOS': ' '.join(owner['name'] for owner in result if not owner.get('dependency_only')),
             }
         elif workstation and row['name'] == 'linux_configuration_setup':
             row['environment'] = {
@@ -167,6 +166,7 @@ def load_manifest(workstation, projects, offline):
                 variable: os.environ.get(variable) or str(projects / name)
                 for variable, (name, _) in ACC_INSTALL_CHECKOUTS.items()
             }
+            row['environment']['CODEX_TOKEN_COUNTER_DIR'] = os.environ.get('CODEX_TOKEN_COUNTER_DIR') or str(projects / 'linux_codex_token_counter_dep')
         elif row['name'] == KEYBOARD_OWNER:
             row['environment'] = {
                 'AGENT_COMMAND_CENTER_DIR': os.environ.get('AGENT_COMMAND_CENTER_DIR')

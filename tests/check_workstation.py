@@ -34,7 +34,6 @@ expected = (
     (desktop, desktop_components),
     ('linux_window_selection_indicator', 'outline'),
     ('linux_codex_claude_code_setup', ''),
-    ('linux_codex_token_counter_dep', ''),
     ('linux_agent_command_center', ''),
     ('linux_keyboard_workflows', ''),
     *((owner, '') for owner in new_owners),
@@ -77,6 +76,9 @@ with tempfile.TemporaryDirectory() as directory:
     assert {base, desktop, 'linux_agent_command_center', 'linux_keyboard_workflows'} <= public_names
     missing = subprocess.run(command + ['--workstation', '--default', '--dry-run'], env=environment, text=True, capture_output=True, timeout=10)
     assert missing.returncode == 2 and base in missing.stderr and not projects.exists(), missing.stderr
+    counter = sandbox/'home'/'.local/bin/linux_codex_token_counter.py'
+    counter.parent.mkdir(parents=True, exist_ok=True)
+    counter.touch()
     for owner, components in expected:
         checkout = projects / owner
         subprocess.run(['git', 'init', '-q', str(checkout)], check=True)
@@ -234,7 +236,7 @@ esac
     calls.unlink()
 
     installed_acc = sandbox / 'home/.local/bin/worktree_behind.py'
-    installed_acc.parent.mkdir(parents=True)
+    installed_acc.parent.mkdir(parents=True, exist_ok=True)
     installed_acc.touch()
     reused_acc = subprocess.run(select + ['linux_keyboard_workflows'], env=environment,
                                 text=True, capture_output=True, timeout=10)

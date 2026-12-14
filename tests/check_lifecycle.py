@@ -43,6 +43,9 @@ exec "${command[@]}"
         tool.chmod(0o755)
     home = temporary/'home'
     home.mkdir()
+    counter = home/'.local/bin/linux_codex_token_counter.py'
+    counter.parent.mkdir(parents=True, exist_ok=True)
+    counter.touch()
     for row in rows:
         checkout = projects/row['name']
         subprocess.run(['git', 'init', '-q', str(checkout)], check=True)
