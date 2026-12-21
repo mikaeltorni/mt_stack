@@ -8,6 +8,30 @@ MT Stack is an Ubuntu GNOME workstation installer that lets users select desktop
 
 [Workstation profile](#install-the-workstation-profile) · [Linked projects](#linked-public-projects) · [FAQ](#mt-stack-faq) · [Verification](#verification-and-maintenance) · [MIT license](LICENSE.md)
 
+## How MT Stack works
+
+MT Stack is a small hub, not a monolithic installer. Each piece of the
+workstation (base packages, coding-agent CLIs, GNOME extensions, taskbar
+tools and so on) lives in its own public Git repository with its own
+`install.sh`, license and tests. The hub only knows where those projects are:
+`repositories.json` registers each owner's source URL, default branch and
+default components, and `workstation.json` describes the full Ubuntu GNOME
+desktop profile.
+
+When you run `bash install.sh`, the hub finds or clones each selected project
+as a separate checkout next to this one, then hands the work to that
+project's own installer using a shared command set (`--list-components`,
+`--select`, `--default`, `--detect`, `--uninstall` and friends). Existing
+checkouts are reused as-is: the hub never pulls, resets or merges them, so
+local changes stay yours. Cross-project prerequisites are detected first and
+installed through the project that owns them only when they are missing.
+
+Because every owner works on its own, you can either drive everything from
+the hub's interactive menu or skip the hub entirely and run a single
+project's `install.sh` directly; both paths use the same component IDs and
+behave the same way. Start with `--dry-run` to see exactly which commands
+would run before anything is installed.
+
 ## Ubuntu GNOME workstation quickstart
 
 Clone MT Stack and preview the default workstation installation:
