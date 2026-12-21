@@ -272,6 +272,12 @@ installs a bottom Dash-to-Panel taskbar and disables Ubuntu Dock. The
 skills use the workstation registry and the public `programming_prompts`
 source.
 
+The workstation profile also selects `new_window_focus`. It sets GNOME’s
+`focus-new-windows` preference to `strict` so you can keep typing in the
+current app when a new window opens, including an agent terminal. You can
+still switch windows with Alt+Tab or a click. To apply only this setting,
+use the `new_window_focus` command below.
+
 Run the hub as the desktop user. It calls sudo for base packages, the Cursor
 system package, and selected LUKS operations. Cursor extensions and skills
 are configured under the desktop user's account. The hub suppresses owner
@@ -283,6 +289,7 @@ bash install.sh --workstation --menu
 bash install.sh --workstation --list-components linux_configuration_setup
 bash install.sh --workstation --select linux_installations_setup,linux_configuration_setup --dry-run
 bash install.sh --workstation --select linux_configuration_setup --components dark_mode
+bash install.sh --workstation --select linux_configuration_setup --components new_window_focus
 bash install.sh --workstation --reconfigure linux_configuration_setup --components favorites
 bash install.sh --workstation --reconfigure linux_configuration_setup --components dash_to_panel
 bash install.sh --workstation --fetch --select linux_codex_claude_code_setup,linux_agent_command_center
