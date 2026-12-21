@@ -17,6 +17,16 @@ The public hub starts from a reviewed source snapshot. Keep the separate
 legacy private history out of this repository, including through merges or
 copied Git refs. See `MIGRATION.md` for the release record.
 
+## Parallel work across linked repositories
+
+When a task spans several linked repositories at once (for example auditing or
+renaming environment variables in every owner), use subagents to achieve it
+faster: delegate one subagent per repository (or per small repo group), each
+working in its own task worktree under `.worktrees/`, and merge the results
+back through the normal hub routing. Keep one repository per subagent so
+contexts stay small, and keep the hub itself limited to registration and
+routing.
+
 ## New repository initialization
 
 Initialize new repositories created from Mt_stack with `git init --initial-branch=master`. Set their GitHub default branch to `master` when publishing.
