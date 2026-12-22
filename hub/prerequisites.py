@@ -8,7 +8,7 @@ from pathlib import Path
 
 from hub.checkouts import ensure_checkout
 from hub.owners import read_components, read_owner_states, validate_component_ids
-from hub.profile import ACC_INSTALL_CHECKOUTS, ACC_OWNER
+from hub.profile import ACC_INSTALL_CHECKOUTS, ACC_OWNER, owner_source
 
 
 def validate_action(action, ids):
@@ -237,6 +237,6 @@ def prepare_acc_install_inputs(plan, projects, offline, dry_run):
             if name in prepared or os.environ.get(variable):
                 continue
             dependency = {'name': name, 'installer': installer, 'kind': 'local',
-                          'source': 'https://github.com/mikaeltorni/' + name}
+                          'source': owner_source(name)}
             ensure_checkout(dependency, projects, offline, dry_run)
     print(None, file=sys.stderr)

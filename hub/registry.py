@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from hub.checkouts import owner_checkout_path
-from hub.profile import ACC_INSTALL_CHECKOUTS, ACC_OWNER, ROOT
+from hub.profile import ACC_INSTALL_CHECKOUTS, ACC_OWNER, ROOT, owner_source
 
 KEYBOARD_OWNER = 'linux_keyboard_workflows'
 TTS_OWNER = 'linux_codex_claude_code_tts_announcements'
@@ -24,7 +24,7 @@ def load_manifest(workstation, projects, offline):
         validate_manifest(linked, False)
         public_owners = {row['name'] for row in linked}
         for row in result:
-            row['source'] = 'https://github.com/mikaeltorni/' + row['name']
+            row['source'] = owner_source(row['name'])
             row['installer'] = 'install.sh'
             row['kind'] = 'local'
             row['default'] = bool(row['default_components'])
@@ -109,7 +109,7 @@ def validate_manifest(manifest, workstation):
             raise ValueError(f'{name}: only Linux setup-related projects belong here')
         if not workstation and (row.get('visibility') != 'public' or row.get('kind') != 'linked'):
             raise ValueError(f'{name}: private repository dependencies are not allowed')
-        if row.get('source') != 'https://github.com/mikaeltorni/'+name:
+        if row.get('source') != owner_source(name):
             raise ValueError(f'{name}: source must be its canonical public repository URL')
         if row.get('installer') != 'install.sh' or (not workstation and (not row.get('branch') or not row.get('github_id'))):
             raise ValueError(f'{name}: missing owner installer or GitHub identity')

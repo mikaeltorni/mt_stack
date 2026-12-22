@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from hub.profile import ACC_OWNER, ROOT
+from hub.profile import ACC_OWNER, ROOT, owner_source
 
 FORMER_OWNER_NAMES = {
     ACC_OWNER: 'agent_command_center',
@@ -56,7 +56,7 @@ def require_checkout(checkout, row):
     sources = [expected]
     former = FORMER_OWNER_NAMES.get(row['name'])
     if former:
-        sources.append('https://github.com/mikaeltorni/' + former)
+        sources.append(owner_source(former))
     aliases = {url for source in sources for url in
                (source, source + '.git', source.replace('https://github.com/', 'git@github.com:') + '.git')}
     if Path(top).resolve() != checkout or remote not in aliases:
