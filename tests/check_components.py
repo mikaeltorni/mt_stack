@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from owner_fixtures import init_owner
+
 root=Path(__file__).resolve().parents[1]
 rows=json.loads((root/'repositories.json').read_text())
 with tempfile.TemporaryDirectory() as directory:
@@ -13,8 +15,7 @@ with tempfile.TemporaryDirectory() as directory:
     projects.mkdir()
     for row in rows:
         checkout=projects/row['name']
-        subprocess.run(['git','init','-q',str(checkout)],check=True)
-        subprocess.run(['git','-C',str(checkout),'remote','add','origin',row['source']+'.git'],check=True)
+        init_owner(checkout, row['source'])
         (checkout/'install.sh').write_text('#!/bin/sh\ncase "$1" in --list-components) printf "skills\\tNative skills\\ton\\n";; *) printf "%s\\n" "$*" >> "$HUB_CALLS";; esac\n')
     env=dict(os.environ,HUB_CALLS=str(temp/'calls'))
     result=subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--list-components','linux_taskbar_window_count'],env=env,text=True,capture_output=True)

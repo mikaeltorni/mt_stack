@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from owner_fixtures import init_owner
+
 root = Path(__file__).resolve().parents[1]
 base = 'linux_installations_setup'
 desktop = 'linux_configuration_setup'
@@ -81,8 +83,7 @@ with tempfile.TemporaryDirectory() as directory:
     counter.touch()
     for owner, components in expected:
         checkout = projects / owner
-        subprocess.run(['git', 'init', '-q', str(checkout)], check=True)
-        subprocess.run(['git', '-C', str(checkout), 'remote', 'add', 'origin', f'https://github.com/mikaeltorni/{owner}.git'], check=True)
+        init_owner(checkout, f'https://github.com/mikaeltorni/{owner}')
         metadata = ''.join(f"{name}\\t{name}\\ton\\n" for name in (*filter(None, components.split(',')), 'optional'))
         if owner == base:
             metadata += 'nodejs\\tNode.js 22\\ton\\n'

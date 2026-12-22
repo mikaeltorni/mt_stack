@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from owner_fixtures import init_owner
+
 root = Path(__file__).resolve().parents[1]
 assert not (root/'repositories').exists(), 'hub must not embed project copies'
 rows = json.loads((root/'repositories.json').read_text())
@@ -16,8 +18,7 @@ with tempfile.TemporaryDirectory() as directory:
     for row in rows:
         checkout = projects/row['name']
         checkout.mkdir()
-        subprocess.run(['git','init','-q',str(checkout)],check=True)
-        subprocess.run(['git','-C',str(checkout),'remote','add','origin',row['source']+'.git'],check=True)
+        init_owner(checkout, row['source'])
         (checkout/'install.sh').write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$HUB_CALLS"\n')
     env = dict(os.environ, HUB_CALLS=str(temporary/'calls'))
     result = subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--select','linux_taskbar_window_count'],env=env,text=True,capture_output=True)
@@ -104,9 +105,7 @@ with tempfile.TemporaryDirectory() as directory:
     }
     for owner, components in catalogs.items():
         checkout = projects/owner
-        subprocess.run(['git', 'init', '-q', str(checkout)], check=True)
-        subprocess.run(['git', '-C', str(checkout), 'remote', 'add', 'origin',
-                        f'https://github.com/mikaeltorni/{owner}.git'], check=True)
+        init_owner(checkout, f'https://github.com/mikaeltorni/{owner}')
         records = ''.join(f'{key}\\t{key}\\ton\\n' for key in components)
         (checkout/'install.sh').write_text(
             '#!/bin/sh\nset -eu\ncase "$1" in\n'
