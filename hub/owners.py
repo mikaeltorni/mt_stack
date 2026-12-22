@@ -1,0 +1,225 @@
+"""Speak the installer protocol of one external owner."""
+import os
+import subprocess
+import sys
+
+from hub.arguments import parse_identifier
+from hub.profile import LUKS_OWNER
+from hub.registry import validate_selection
+
+LUKS_ENVIRONMENT = (
+    'LUKS_TARGET_DEVICE', 'LUKS_CONFIRM_DEVICE', 'LUKS_PASSPHRASE_FILE',
+    'LUKS_ALLOW_FORMAT', 'LUKS_ALLOW_WIPE_SIGNATURES', 'LUKS_MAPPING_NAME',
+    'LUKS_MOUNT_POINT',
+)
+
+
+def parse_component_output(output):
+    """Parse the tab-separated owner component protocol once.
+
+    Parameters: output - raw component discovery stdout.
+    Returns: named records with original fields, a converted default boolean and prerequisite IDs.
+    """
+    print(f'output={output!r}', file=sys.stderr)
+    result = []
+    for line in output.splitlines():
+        fields = line.split('\t')
+        if len(fields) < 3 or fields[2] not in ('on', 'off'):
+            raise ValueError('owner returned malformed component metadata')
+        identifier = parse_identifier(fields[0])
+        result.append({'name': identifier, 'fields': fields, 'default': fields[2] == 'on', 'requires': tuple(fields[4].replace(',', ' ').split()) if len(fields) > 4 else ()})
+    print(result, file=sys.stderr)
+    return result
+
+
+def read_components(checkout, row):
+    """Query component definitions from the accepted external owner.
+    Parameters: checkout - validated checkout path; row - accepted owner metadata.
+    Returns: parsed named component records.
+    """
+    print(f'checkout={checkout!r}, row={row!r}', file=sys.stderr)
+    output = query_owner(checkout, row, '--list-components')
+    result = parse_component_output(output)
+    validate_component_records(result)
+    if row.get('default_components'):
+        validate_component_ids(row['default_components'], result)
+        for record in result:
+            record['default'] = record['name'] in row['default_components']
+    print(result, file=sys.stderr)
+    return result
+
+
+def run_owner_installer(command, checkout):
+    """Run an owner action with child reboot requests suppressed.
+
+    Parameters: command - prepared owner installer arguments; checkout - owner directory.
+    Returns: None after the owner succeeds.
+    """
+    print(f'command={command!r} checkout={checkout!r}', file=sys.stderr)
+    environment = dict(os.environ, INSTALLER_NO_REBOOT='1', ISC_NO_REBOOT='1')
+    subprocess.run(command, cwd=checkout, check=True, env=environment)
+    print(None, file=sys.stderr)
+
+
+def owner_command(checkout, row, arguments, elevated=False):
+    """Build an owner command with elevation when the operation needs root.
+
+    Parameters: checkout - verified external checkout; row - selected owner with its environment; arguments - owner installer operands; elevated - whether this operation needs sudo.
+    Returns: installer argv with reboot suppression, system receipts and explicit LUKS environment names for sudo actions.
+    """
+    print(f'checkout={checkout!r} row={row!r} arguments={arguments!r} elevated={elevated!r}', file=sys.stderr)
+    command = ['bash', str(checkout / 'install.sh'), *arguments]
+    if row['name'] == 'linux_installations_setup' or elevated:
+        sudo_command = ['sudo']
+        if row['name'] == LUKS_OWNER:
+            sudo_command.append('--preserve-env=' + ','.join(LUKS_ENVIRONMENT))
+        command = [*sudo_command, '--', 'env', 'INSTALLER_NO_REBOOT=1', 'ISC_NO_REBOOT=1',
+                   'ISC_RECEIPT_DIR=/var/lib/mt-stack/receipts', *command]
+    elif row.get('environment'):
+        command = ['env', *(f'{name}={value}' for name, value in row['environment'].items()), *command]
+    print(command, file=sys.stderr)
+    return command
+
+
+def owner_action_commands(checkout, action, ids, row):
+    """Build lifecycle commands with elevation for selected system components.
+
+    Parameters: checkout - verified external owner checkout; action - accepted lifecycle action; ids - selected component tuple or None; row - owner metadata.
+    Returns: ordered argv lists for the selected owner.
+    """
+    print(f'checkout={checkout!r} action={action!r} ids={ids!r} row={row!r}', file=sys.stderr)
+    luks_action = row['name'] == LUKS_OWNER and (action == 'all' or bool(ids))
+    if ids is None:
+        commands = [owner_command(checkout, row, ['--all' if action == 'all' else '--default'], elevated=luks_action)]
+    else:
+        flag = {'install': '--select', 'reconfigure': '--reconfigure', 'uninstall': '--uninstall'}[action]
+        if row['name'] == 'linux_programming_setup' and 'cursor' in ids:
+            package = owner_command(checkout, row, [flag, 'cursor'], elevated=True)
+            remaining = tuple(component for component in ids if component != 'cursor')
+            commands = [owner_command(checkout, row, [flag, ','.join(remaining)])] if remaining else []
+            if action == 'uninstall':
+                commands.append(package)
+            else:
+                commands.insert(0, package)
+        else:
+            commands = [owner_command(checkout, row, [flag, ','.join(ids)], elevated=luks_action)]
+    print(commands, file=sys.stderr)
+    return commands
+
+
+def validate_component_ids(ids, records):
+    """Accept a known component set, including an explicit core-only selection.
+
+    Parameters: ids - converted component names; records - parsed owner metadata.
+    Returns: the accepted IDs unchanged.
+    """
+    print(f'ids={ids!r} records={records!r}', file=sys.stderr)
+    if ids:
+        validate_selection(ids, records, component_ids=True)
+    print(ids, file=sys.stderr)
+    return ids
+
+
+def parse_owner_states(output):
+    """Convert owner installation-state rows once.
+
+    Parameters: output - raw two-column installed/absent or legacy 1/0 protocol.
+    Returns: a mapping of component IDs to installed booleans.
+    """
+    print(f'output={output!r}', file=sys.stderr)
+    result = {}
+    for line in output.splitlines():
+        fields = line.split('\t')
+        if len(fields) != 2 or fields[1] not in ('installed', 'absent', '1', '0'):
+            raise ValueError('owner returned malformed detection metadata')
+        result[fields[0]] = fields[1] in ('installed', '1')
+    print(result, file=sys.stderr)
+    return result
+
+
+def read_owner_states(checkout, row, records):
+    """Read and validate installation state against the owner's known component set.
+
+    Parameters: checkout - accepted owner checkout; row - registry metadata; records - converted component records.
+    Returns: a mapping of known component IDs to installed booleans.
+    """
+    print(f'checkout={checkout!r} row={row!r} records={records!r}', file=sys.stderr)
+    result = parse_owner_states(query_owner(checkout, row, '--detect'))
+    validate_component_ids(tuple(result), records)
+    print(result, file=sys.stderr)
+    return result
+
+
+def validate_query_result(result, optional):
+    """Require successful metadata reads, allowing unsupported optional queries.
+
+    Parameters: result - completed owner query; optional - permit unavailable optional metadata.
+    Returns: raw stdout on success or empty text for an unsupported optional query.
+    """
+    print(f'result={result!r} optional={optional!r}', file=sys.stderr)
+    if result.returncode and not optional:
+        raise ValueError('owner metadata query failed: ' + result.stderr.strip())
+    value = result.stdout if result.returncode == 0 else ''
+    print(value, file=sys.stderr)
+    return value
+
+
+def query_owner(checkout, row, flag, optional=False):
+    """Read one owner protocol without sourcing its implementation.
+
+    Parameters: checkout - accepted external owner; row - registry metadata; flag - metadata query; optional - accept unsupported optional metadata.
+    Returns: the validated raw owner reply, using read-only sudo detection when an explicit LUKS target is supplied.
+    """
+    print(f'checkout={checkout!r} row={row!r} flag={flag!r} optional={optional!r}', file=sys.stderr)
+    environment = dict(os.environ, **row.get('environment', {}))
+    luks_detection = row['name'] == LUKS_OWNER and flag == '--detect' and bool(environment.get('LUKS_TARGET_DEVICE'))
+    command = (owner_command(checkout, row, [flag], elevated=True) if luks_detection
+               else ['bash', str(checkout/row['installer']), flag])
+    reply = subprocess.run(command, cwd=checkout,
+                           text=True, capture_output=True, env=environment)
+    result = validate_query_result(reply, optional)
+    print(result, file=sys.stderr)
+    return result
+
+
+def parse_configurable_output(output):
+    """Convert configurable component identifiers from an owner query.
+
+    Parameters: output - newline-separated owner IDs.
+    Returns: a tuple of unchanged identifiers.
+    """
+    print(f'output={output!r}', file=sys.stderr)
+    result = tuple(output.splitlines())
+    print(result, file=sys.stderr)
+    return result
+
+
+def read_owner_snapshot(checkout, row):
+    """Read component choices, installed state and optional configuration routing.
+
+    Parameters: checkout - accepted external owner; row - registry metadata.
+    Returns: parsed component dictionaries suitable for the shared menu.
+    """
+    print(f'checkout={checkout!r} row={row!r}', file=sys.stderr)
+    records = read_components(checkout, row)
+    states = read_owner_states(checkout, row, records)
+    configure = parse_configurable_output(query_owner(checkout, row, '--list-configurable-components', True))
+    validate_component_ids(configure, records)
+    for record in records:
+        record['installed'] = states.get(record['name'], False)
+        record['configure'] = record['name'] in configure
+    print(records, file=sys.stderr)
+    return records
+
+
+def validate_component_records(records):
+    """Require unique component IDs and owner-local prerequisite references.
+
+    Parameters: records - converted component metadata.
+    Returns: None when identifiers and all prerequisites are consistent.
+    """
+    print(f'records={records!r}', file=sys.stderr)
+    validate_component_ids(tuple(row['name'] for row in records), records)
+    for row in records:
+        validate_component_ids(row['requires'], records)
+    print(None, file=sys.stderr)
