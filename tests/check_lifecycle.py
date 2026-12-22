@@ -7,6 +7,8 @@ import shlex
 import subprocess
 import tempfile
 
+from owner_fixtures import init_owner
+
 ROOT = Path(__file__).resolve().parents[1]
 rows = [row for row in json.loads((ROOT/'repositories.json').read_text())
         if not row.get('dependency_only')]
@@ -48,8 +50,7 @@ exec "${command[@]}"
     counter.touch()
     for row in rows:
         checkout = projects/row['name']
-        subprocess.run(['git', 'init', '-q', str(checkout)], check=True)
-        subprocess.run(['git', '-C', str(checkout), 'remote', 'add', 'origin', row['source']+'.git'], check=True)
+        init_owner(checkout, row['source'])
         shutil.copytree(ROOT/'.installer-support', checkout/'.installer-support', ignore=shutil.ignore_patterns('__pycache__', '.log'))
         (checkout/'install.sh').write_text('''#!/bin/bash
 set -euo pipefail

@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 import time
 
+from owner_fixtures import init_owner
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -71,8 +73,7 @@ with tempfile.TemporaryDirectory(prefix='stack menu ') as directory:
     manifest = json.loads((ROOT/'repositories.json').read_text())
     for row in manifest:
         owner = projects / row['name']
-        subprocess.run(['git', 'init', '-q', str(owner)], check=True)
-        subprocess.run(['git', '-C', str(owner), 'remote', 'add', 'origin', row['source']+'.git'], check=True)
+        init_owner(owner, row['source'])
         (owner/'install.sh').write_text('''#!/bin/bash
 set -eu
 owner=$(basename "$PWD")
@@ -160,9 +161,7 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
             continue
         name = row['name']
         owner = projects / name
-        subprocess.run(['git', 'init', '-q', str(owner)], check=True)
-        subprocess.run(['git', '-C', str(owner), 'remote', 'add', 'origin',
-                        f'https://github.com/mikaeltorni/{name}.git'], check=True)
+        init_owner(owner, f'https://github.com/mikaeltorni/{name}')
         metadata = ''.join(f'{component}\t{component}\ton\n' for component in (components or ['optional']))
         (owner / 'install.sh').write_text(
             '#!/bin/sh\ncase "$1" in\n'
@@ -172,9 +171,7 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
             'esac\n'
         )
     prompts = projects / 'programming_prompts'
-    subprocess.run(['git', 'init', '-q', str(prompts)], check=True)
-    subprocess.run(['git', '-C', str(prompts), 'remote', 'add', 'origin',
-                    'https://github.com/mikaeltorni/programming_prompts.git'], check=True)
+    init_owner(prompts, 'https://github.com/mikaeltorni/programming_prompts')
     (prompts / 'scripts').mkdir()
     (prompts / 'scripts/global_instructions.py').touch()
     (prompts / 'install.sh').write_text('#!/bin/sh\ncase "$1" in --list-components) printf "prompts\\tprompts\\ton\\n";; esac\n')
@@ -213,9 +210,7 @@ with tempfile.TemporaryDirectory(prefix='stack prerequisite menu ') as directory
                 if row['default_components']]
     for row in defaults:
         owner = projects/row['name']
-        subprocess.run(['git', 'init', '-q', str(owner)], check=True)
-        subprocess.run(['git', '-C', str(owner), 'remote', 'add', 'origin',
-                        f'https://github.com/mikaeltorni/{owner.name}.git'], check=True)
+        init_owner(owner, f'https://github.com/mikaeltorni/{owner.name}')
         records = ''.join(f'{key}\\t{key}\\ton\\n' for key in row['default_components'])
         (owner/'install.sh').write_text(
             '#!/bin/sh\ncase "$1" in\n'
