@@ -1,0 +1,176 @@
+# MT Stack Command Reference
+
+Every `install.sh` option, how checkouts and prerequisites are handled, and what the exit codes mean.
+
+[Back to the MT Stack README](../README.md)
+
+## Menu and checkouts
+
+```bash
+cd ~/projects/mt_stack
+bash install.sh
+```
+
+Use arrows to move and Space to enable repositories; Right opens their
+component selection, including nested configuration and installed-component
+removal. Enter applies the selection and `q`/Escape cancels. Without a
+terminal, no arguments install the selected profile's default components.
+Use the workstation profile for the full Ubuntu desktop setup. The linked
+profile defaults to the SSH VM, GitHub SEO, and GitHub Portfolio Scan skills.
+Linux CLI Setup installs those skills from the public Programming Prompts source.
+
+```bash
+bash install.sh --list
+bash install.sh --check
+bash install.sh --menu --dry-run
+bash install.sh --select linux_taskbar_window_count,linux_taskbar_monitor --dry-run
+bash install.sh --workstation --fetch --default --dry-run
+```
+
+Missing selected repositories are cloned from their public GitHub URLs into
+`~/projects/<name>`, alongside the hub. Existing checkouts are verified and reused
+without pulling, switching branches, resetting or merging. Installation then runs
+that external repository's own `install.sh`.
+
+```bash
+bash install.sh --projects-dir /another/projects --select linux_taskbar_window_count
+bash install.sh --offline --select linux_taskbar_window_count
+```
+
+`--projects-dir PATH` chooses an external checkout parent; the
+`MT_STACK_PROJECTS_DIR` environment variable supplies its default. Checkouts inside
+the hub, including symlinks resolving inside it, are rejected. `--offline`
+requires existing checkouts. `--dry-run` previews clone and installation actions.
+The hub can still query component catalogs and installed state from existing
+owners. `--help` / `-h` lists flags.
+
+## Select components centrally or use an owner directly
+
+```bash
+bash install.sh --offline --workstation --list-components linux_window_selection_indicator
+bash install.sh --offline --workstation --select linux_window_selection_indicator --components outline --dry-run
+bash install.sh --offline --configure linux_taskbar_monitor
+```
+
+The hub's complete interface is:
+
+| Form | Behavior |
+| --- | --- |
+| `bash install.sh`, `--menu` | Shared repository/component selection; no arguments use defaults without a terminal. |
+| `--help`, `-h` | Print usage. |
+| `--list`, `--check` | List registry entries or validate the public Linux registry. |
+| `--default`, `--all` | Install default repositories or every component of every owner. |
+| `--select OWNER,...` | Install the named owners and required components. |
+| `--components ID,...` | Select exact component IDs for a single selected owner. |
+| `--components OWNER=ID,...` | Repeat this option to give multiple owners different exact selections. |
+| `--list-components OWNER` | Query one owner's component catalog. |
+| `--configure OWNER` | Open the owner's menu. Owners with declared cross-repository requirements use the hub's dependency-aware menu. |
+| `--detect` | Print `OWNER<TAB>ID<TAB>installed` or `absent`. |
+| `--export-selection` | Export registry defaults in the shared master JSON schema; does not apply them. |
+| `--reconfigure OWNER,...` | Reapply specified components, or each owner's currently installed components. |
+| `--uninstall OWNER,...` | Remove specified components, or each owner's currently installed components. |
+
+MT Stack sets `INSTALLER_NO_REBOOT=1` and `ISC_NO_REBOOT=1` when it runs an
+owner action or opens an owner menu. This follows the original setup chain's
+child installer convention.
+
+```bash
+bash install.sh --offline --select linux_taskbar_window_count,linux_taskbar_monitor \
+  --components linux_taskbar_window_count=workspace_scope \
+  --components linux_taskbar_monitor=rm_refresh_interval --dry-run
+bash install.sh --offline --workstation --reconfigure linux_window_selection_indicator --components outline --dry-run
+bash install.sh --offline --workstation --uninstall linux_window_selection_indicator --components outline --dry-run
+bash install.sh --offline --detect
+bash install.sh --offline --export-selection
+```
+
+Use `--list-components OWNER` for each owner's current IDs. All actions
+support `--projects-dir PATH`, `--offline` and `--dry-run`. Dry-run prints
+commands; existing owners may be queried to validate their component IDs and
+installed state. A dry-run `--detect` or `--export-selection` reports the
+existing owners on stdout and sends missing checkout clone previews to stderr.
+An explicit `--components OWNER=` preserves an empty selection, including
+owner-defined core-only installation. Empty uninstall is a no-op. With no
+installed components, maintenance performs no action. The hub rejects malformed,
+duplicate, and unknown IDs before running any planned action. An unknown
+component ID points to `--list-components OWNER`.
+
+Some published owner checkouts mark their bundled
+`.installer-support/safe_system_action.sh` executable during catalog queries.
+This can show up as a mode change in `git status`, including after a dry run.
+
+The shared menu and CLI call the same owner actions with the same component
+IDs. Nested configuration remains in each owner. Some actions cannot be reversed:
+when an owner only clears a receipt, uninstall does not remove its packages or
+undo its settings. Check that owner's README for exact removal ownership.
+
+
+Each linked project remains independently usable, with no hub checkout required:
+
+```bash
+bash ~/projects/linux_codex_claude_code_setup/install.sh --list-components
+bash ~/projects/codex/install.sh --select codex_cli
+bash ~/projects/linux_automatic_window_tiling/install.sh
+```
+
+Read each owner's README and `bash install.sh --help` for its full interface.
+The Codex fork's `codex_cli` component builds Codex and
+`codex-code-mode-host` directly. Linux CLI Setup manages installs of the public
+Programming Prompts content for coding-agent CLIs.
+
+## Install a component with prerequisites
+
+Select the dependent component normally. Mt_stack checks the installed base,
+adds only missing prerequisite components, and runs them before the
+dependent. If the base is already installed, the dependent still runs.
+If the base cannot be installed or verified, the dependent action stops.
+Use `--dry-run` to preview the hub commands. `--offline` requires existing checkouts for any owners the
+installer still needs.
+
+```bash
+bash install.sh --select linux_codex_claude_code_tts_announcements --components codex_notify
+bash install.sh --workstation --select linux_workspaces_setup --components workspace_send_mode --dry-run
+```
+
+The Codex hook's installer reuses Codex on PATH or in `~/.local/bin`.
+Otherwise it provisions Codex through Linux CLI Setup before writing the hook.
+To install speech alone, select `engine,speech_runtime`. The TTS hook
+installer also checks the matching CLI for Claude Code, Cline, and Grok.
+The workstation profile prepares tmux for terminal workspace and tracker
+components, and Monitor Window Hotkeys for placement tiling and workspace send
+mode.
+
+Linked TUI displays and local usage monitors check their matching
+CLIs. The linked profile supplies Kitty for the title integration and tmux
+for the taskbar debug console. It invokes only the required Ubuntu package
+component. The workstation profile also supplies Kitty for terminal settings
+and the open-and-sort hotkey.
+
+## Requirements and behavior
+
+**Tested on:** Ubuntu 24.04.5 LTS (x86_64) with GNOME Shell 46 on X11 — the default
+workstation profile was installed twice on that VM.
+
+The hub needs Git, Bash and Python 3.11 or newer. Public cloning needs network
+access; it does not require private GitHub credentials. Owners declare their own
+requirements. GNOME projects target Ubuntu 24.04 / GNOME 46. Building Codex needs
+Rust/Cargo, a C compiler, CMake and pkg-config, plus public build-artifact downloads.
+A complete native build can take substantial time and disk space.
+
+Run without sudo for user-mode setup. The hub forwards sudo runs to `SUDO_USER`
+before cloning or installing. Owner installers report system prerequisites and
+keep user files in the target home. Desktop activation follows the selected Linux
+configuration policy; VM verification installed the native fork and activated the extensions in the
+VM; the host desktop and agent runtimes were not redeployed.
+
+`--list`, `--check`, `--menu`, `--default`, `--select`, `--list-components`, and
+`--configure` are mutually exclusive modes. `--components` belongs with an
+installation selection of exactly one owner; combining it with `--list`,
+`--check`, `--list-components` or `--configure` is rejected before any owner runs.
+All installation selections are validated before any owner installs. A child failure stops the run; earlier
+successful owners are retained. Success and cancellation return 0; invalid
+selections, checkout failures and child errors return 2.
+
+`--check` checks the local registry and hub architecture. It does not query live
+GitHub visibility or prove that unpublished owner commits are available remotely.
+The registry's public status must be reverified when adding or updating links.
