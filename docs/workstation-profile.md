@@ -1,0 +1,151 @@
+# MT Stack Workstation Profile Reference
+
+What the Ubuntu GNOME workstation profile installs, how to change single components, and how the optional coding-agent projects fit in.
+
+[Back to the MT Stack README](../README.md)
+
+## Workstation profile details
+
+Use this profile from an existing Ubuntu GNOME desktop with Git, Python 3
+and sudo access. The default profile uses 13 public owner repositories and
+the public Programming Prompts source.
+
+```bash
+bash install.sh --workstation --list
+bash install.sh --workstation --fetch --default --dry-run
+bash install.sh --workstation --fetch --default
+bash install.sh --workstation --detect
+```
+
+The hub clones missing owners at their remote default branches and reuses
+existing checkouts with the expected origin. Without `--fetch`, all
+selected owners must already be present. Use `--projects-dir PATH` if they
+are somewhere other than `~/projects`. All 25 owners in this profile are
+public. Individual owners can download packages and assets during installation.
+
+Linux CLI Setup looks for Programming Prompts under the selected checkout
+parent. Agent Command Center looks there for the window selection indicator.
+Linux Configuration Setup reads favorite metadata from the Linux Installations
+Setup checkout under that parent. Use `PROGRAMMING_PROMPTS_DIR`,
+`WINDOW_SELECTION_INDICATOR_DIR`, or `LIS_INSTALL_SH` to override those paths.
+
+`--default` installs base Ubuntu packages first. Task Workspaces provisions
+Rust before the native monitor, hotkey and workspace helpers. The hub
+installs Cursor before GNOME configuration so the `favorites` component can
+pin its launcher. That component also pins installed default apps such as
+Kitty and Files and preserves unrelated pins. The `dash_to_panel` component
+installs a bottom Dash-to-Panel taskbar and disables Ubuntu Dock. The
+[workstation profile](../workstation.json) lists the exact components. Cursor
+skills use the workstation registry and the public `programming_prompts`
+source.
+
+The workstation profile also selects `new_window_focus`. It sets GNOME’s
+`focus-new-windows` preference to `strict` so you can keep typing in the
+current app when a new window opens, including an agent terminal. You can
+still switch windows with Alt+Tab or a click. To apply only this setting,
+use the `new_window_focus` command below.
+
+Run the hub as the desktop user. It calls sudo for base packages, the Cursor
+system package, and selected LUKS operations. Cursor extensions and skills
+are configured under the desktop user's account. The hub suppresses owner
+reboot requests. Use an X11 session for X11-specific shortcuts and follow the
+owners' activation guidance for new GNOME extensions.
+
+```bash
+bash install.sh --workstation --menu
+bash install.sh --workstation --list-components linux_configuration_setup
+bash install.sh --workstation --select linux_installations_setup,linux_configuration_setup --dry-run
+bash install.sh --workstation --select linux_configuration_setup --components dark_mode
+bash install.sh --workstation --select linux_configuration_setup --components new_window_focus
+bash install.sh --workstation --reconfigure linux_configuration_setup --components favorites
+bash install.sh --workstation --reconfigure linux_configuration_setup --components dash_to_panel
+bash install.sh --workstation --fetch --select linux_codex_claude_code_setup,linux_agent_command_center
+```
+
+Install the default workstation profile first for tmux and the focused-window
+outline. A directly selected optional owner runs its defaults unless you
+specify `--components`. The `--configure`, `--export-selection`,
+`--reconfigure`, and `--uninstall` commands use the selected profile.
+`--all` explicitly selects every owner and its components. Use `--dry-run` to
+preview the selection.
+
+The default profile was installed and run again on Ubuntu 24.04.5 with GNOME
+46 on X11. The VM detected 52 of 53 default components, with the pointer Back
+button tiler skipped because the virtual mouse lacks that button. All nine
+stack-managed extensions were active after the X11 Shell reload. The two
+optional agent owners were verified for command routing.
+
+A later X11 verification recorded 54 of 54 defaults with the bottom taskbar
+selected, including the pointer Back-button tiler with a virtual Back button.
+The panel displayed live Resource Monitor metrics and the Terminal window
+count. See the [migration audit](../MIGRATION.md#bottom-taskbar-verification-on-2026-11-26).
+
+With favorites added, a fresh Ubuntu 24.04.5 GNOME 46 X11 session installed
+all 55 workstation defaults. The live check confirmed all eight default
+launchers and five Cursor extensions. The session also installed all three
+linked defaults. See the [fresh installation audit](../MIGRATION.md#fresh-workstation-and-favorites-verification-on-2026-11-27).
+
+## Install Agent Command Center and Linux Keyboard Workflows
+
+Both are public, opt-in owners available in either profile.
+
+```bash
+bash install.sh --select linux_agent_command_center --dry-run
+bash install.sh --list-components linux_keyboard_workflows
+bash install.sh --workstation --fetch --select linux_keyboard_workflows
+```
+
+Agent Command Center (ACC) runs independently. Selecting Linux Keyboard Workflows
+in the menu or with `--select` reuses ACC when its shared API is installed.
+Otherwise the stack installs ACC first using its defaults. If you select both
+owners explicitly, the stack applies the chosen ACC components before Keyboard
+Workflows. `--offline` uses existing checkouts. The successor retains the
+`pa` command and existing service identifiers.
+
+Both profiles check for `~/.local/bin/linux_codex_token_counter.py` before
+installing ACC. On a clean system the hub fetches the counter when fetching
+is enabled, runs only `--select token_counter` and verifies installation
+before starting ACC. Offline installation needs the sibling checkout if
+the counter is missing. ACC checks both the rollout and Git activity APIs.
+
+The hub passes the counter, CLI setup, focused-window indicator and
+Programming Prompts paths under `--projects-dir` to ACC. Its installer
+accepts `CODEX_TOKEN_COUNTER_DIR`, `CODEX_CLAUDE_SETUP_DIR`,
+`WINDOW_SELECTION_INDICATOR_DIR` and `PROGRAMMING_PROMPTS_DIR`.
+
+## Google Antigravity through ACC
+
+Install the native CLI and ACC tracker from their local owner checkouts.
+
+```bash
+bash install.sh --select linux_codex_claude_code_setup --components antigravity_cli
+bash install.sh --select linux_agent_command_center --components agent_tracker
+acc pp enable --aa --v2 --skill workflow
+aa "Review the current changes"
+```
+
+`ag` is an alias for `aa`. Use `acc pp enable --aa --v2 --skill NAME` to apply
+additional Programming Prompts skills. The native CLI handles first-time
+Google sign-in. ACC reports tracked runs with `acc status` and measures token
+deltas and active intervals from Antigravity's interactive status updates.
+
+ACC requires Node.js 22 with npm. Both profiles reuse a matching runtime on
+your path. If it is
+missing, the stack runs the base installer's `nodejs` component with sudo and
+verifies the runtime before starting the selected owner. If you use `--offline`
+and need Node.js, place a Linux Installations Setup checkout with the `nodejs`
+component under `--projects-dir` before applying the selection. The flag
+controls checkout fetching. The base package installer needs network access
+to download Node.js when it is missing.
+
+## LUKS encrypted volumes
+
+For LUKS tools alone, select `cryptsetup_tools`. MT Stack uses sudo for selected
+LUKS operations. For `encrypted_volume`, read the owner's
+[device and confirmation instructions](https://github.com/mikaeltorni/linux_luks_configuration#readme)
+first: provisioning can erase the target device.
+
+For unattended provisioning, run the `linux_luks_configuration` installer directly.
+Its settings use the `LKS_` prefix (for example `LKS_TARGET_DEVICE` and
+`LKS_PASSPHRASE_FILE`), while the hub currently forwards only the older `LUKS_`
+names, so values set for a hub run do not reach the owner.

@@ -1,0 +1,133 @@
+# MT Stack Verification and Maintenance
+
+Test commands, disposable-VM checks and recorded results for maintainers.
+
+[Back to the MT Stack README](../README.md)
+
+## Verification and maintenance
+
+The latest Ubuntu 24.04.5 GNOME 46 X11 run used `ssh -T` for remote commands.
+The [Ubuntu rerun record](../MIGRATION.md#no-tty-ubuntu-rerun-on-2026-11-26)
+lists the workstation, optional owner, and live desktop checks.
+
+```bash
+bash tests/run_tests.sh
+```
+
+The hub suite uses real Git fixture clones and external checkouts to verify
+clone/reuse, offline rejection, path/origin checks, dry runs, terminal menus,
+component routing, rejection preserving state, and the `master` branch contract.
+All five real local owners were also queried through the hub in offline mode.
+On 2026-10-23, all five owners were installed together on an Ubuntu 24.04.5
+live VM with GNOME 46 on X11, using exact locally committed external checkouts.
+Every owner passed repeated installation and invalid-component rejection. All
+five menus opened and cancelled through the hub; each non-Codex menu also
+applied a real selected component.
+
+Both skill harnesses received 11 source-identical native skills. The desktop
+extensions were active: both tiling shortcuts placed and cycled three real
+windows, badges showed correct workspace counts, and Resource Monitor displayed
+live metrics and its process popup. Owner checks passed 101 tiling Python tests,
+195 badge installer assertions plus Node/Rust tests, and the monitor's full
+`scripts/check.sh` suite including 44 Python tests.
+
+Codex and its Code Mode companion were built from source on the VM (first
+release build: 34 minutes), installed repeatedly, and checked in a sanitized
+fresh login shell and the already-open desktop terminal. `codex --version`
+reported `0.162.1`; the native Code Mode IPC opened a session, evaluated
+`6 * 7` to `42`, and closed successfully. The Reserve-switch opt-out was also
+verified through `codex features list`. Authenticated model requests and actual
+usage-limit/reset events were not exercised.
+
+Use these saved runners **inside a disposable Ubuntu GNOME VM**, after installing
+the owners' documented prerequisites and checking out the prepared owner commits:
+
+```bash
+bash tests/check_vm_limits.sh
+MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh discovery
+MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-desktop
+MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-codex
+MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-all
+MT_STACK_VM_TEST=1 python3 tests/check_vm_menu_apply.py
+# Code Mode needs python3-venv and the checked-out Codex protocol schema.
+python3 -m venv "$HOME/mt-stack-checks"
+source "$HOME/mt-stack-checks/bin/activate"
+python3 -m pip install grpcio-tools==1.86.1
+MT_STACK_VM_TEST=1 python3 tests/check_vm_code_mode.py
+MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh installed
+MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh workstation-panel
+MT_STACK_VM_TEST=1 MT_STACK_PROJECTS_DIR="$HOME/projects" bash tests/check_vm_stack.sh workstation-installed
+```
+
+`discovery` runs hub tests, real owner menus, component discovery/export and
+invalid-selection checks. `install-desktop` and `install-codex` install twice;
+`install-all` runs coding-agent setup, Codex, tiling, window counts and
+Resource Monitor once. For the entire workstation,
+preview `bash install.sh --workstation --offline --all --dry-run` with all
+registered checkouts present, then use
+`MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-workstation` once
+the disposable targets and required inputs are ready. This
+includes the opt-in [encrypted volume](workstation-profile.md#luks-encrypted-volumes). `installed` checks default
+component detection, exact skills, executable receipts, active extensions,
+Code Mode IPC and fresh-login PATH. `workstation-panel` checks Dash-to-Panel,
+Ubuntu Dock, the login reapply service, the window-count extension, Resource
+Monitor, and the bottom-only work area on every workspace. Run it from a
+single-display X11 VM with `xdotool` and `xprop`. `workstation-installed` adds
+the complete profile state check, active desktop extensions and services,
+live favorites and the installed Cursor extension list. Run it after the
+default installation and X11 Shell activation. Use a Back-button mouse or
+virtual equivalent for the pointer tiler, and set `MT_STACK_PROJECTS_DIR`
+to the parent containing the exact installed owner checkouts.
+
+The VM install phases require flock, a systemd user session and cgroup v2
+memory controls. They reject concurrent runner installs for the same user,
+disable installer reboots and use one Cargo job with release debug info and LTO
+off, optimization level 1 and 16 codegen units. Each scope has an 8 GiB hard
+memory limit. The full workstation uses a 7.5 GiB soft limit and up to 2 GiB
+of swap to accommodate live USB package writes. Other install phases use a
+6 GiB soft limit and up to 1 GiB of swap. These limits apply only through
+the VM runner. Provide swap and writable build storage separately (tested with
+16 GiB RAM, 3 GiB swap and a 48 GiB scratch disk). `check_vm_limits.sh`
+verifies the actual limits and locking using a temporary installer fixture.
+
+The runners do not activate newly installed extension code: follow
+the desktop activation procedure before `installed`.
+
+This is evidence for the tested Ubuntu/X11 environment, not all GNOME versions,
+Wayland, hardware configurations or authenticated agent workflows. Owner fixes
+remain local until explicitly published.
+
+## Final local audit
+
+The VM used above no longer exists. The final follow-up reran the local hub and
+all five owners' relevant installer checks without contacting it. The fresh
+checks passed, including 102 tiling Python tests, 35 badge Node tests and 195
+badge installer assertions, and the monitor's 166 Rust and 44 Python tests.
+Codex's installer checks use a mocked build; its full native build and GUI checks
+remain historical VM results.
+
+The audit fixed ignored hub component options, tiling test fixtures traversing
+broken editor-skill symlinks, and monitor malformed trailing arguments reaching
+downloads before rejection. The hub regression runs in `bash tests/run_tests.sh`;
+the monitor regression is `python3 tests/check_argument_arity.py` in that owner's
+checkout. These final changes were verified locally, without a fresh VM run.
+
+Follow [AGENTS.md](../AGENTS.md) when adding an owner. The [migration audit](../MIGRATION.md)
+records historical test revisions and the external checkout contract.
+
+## Maintained installer support
+
+Owners include a generated MIT library package with provenance and per-file
+hashes, or a compatible native adapter. A clean owner checkout does not need a
+private framework clone, a private sibling or a populated cache to expose its
+menu and component CLI. Explicit development overrides remain supported.
+Project-specific model, compiler, provider and desktop dependencies still apply.
+
+The hub owns registration, external checkout discovery/clone/reuse and routing.
+The original `installation_scripts` orchestrator remains a separate supported
+consumer. The hub suite covers terminal selection, query and lifecycle routing,
+and rejection without changing installed state. See the
+[VM verification record](../MIGRATION.md#ubuntu-vm-verification-on-2026-11-26)
+for the tested workstation, skill, and encrypted-volume paths.
+
+[Repository SEO Optimization](https://github.com/mikaeltorni/repo_seo_optimization) is a Mt_stack maintenance repository. Its scorecards and publication evidence are in scope for stack review. It has no selectable installer components.
