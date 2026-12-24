@@ -97,6 +97,35 @@ installation or removal. Some system changes cannot be undone automatically; che
 project's README before uninstalling. See the
 [command reference](docs/command-reference.md) for every option.
 
+## Update MT Stack and its projects
+
+MT Stack never pulls the projects for you. Update the hub and each project folder, then install again:
+
+```bash
+cd ~/projects/mt_stack
+git pull --ff-only
+git -C ~/projects/linux_taskbar_monitor pull --ff-only
+bash install.sh --reconfigure linux_taskbar_monitor
+```
+
+Repeat the last two commands for each project you use. `--reconfigure` applies the parts that are already installed. For a project from the desktop profile, add `--workstation`. If `git pull` reports local changes, save or commit them first.
+
+Updated GNOME extensions may need a new login before the new version loads.
+
+## Remove projects
+
+Preview the removal, then run it without `--dry-run`:
+
+```bash
+bash install.sh --detect
+bash install.sh --uninstall linux_taskbar_monitor --dry-run
+bash install.sh --uninstall linux_taskbar_monitor
+```
+
+Name several projects with commas, and add `--workstation` for projects from the desktop profile. Add `--components ID` to remove only one part of a project.
+
+To remove the whole stack, uninstall each project shown as installed. Leave `linux_installations_setup` until last, because other projects use its packages. Some parts, such as packages and downloaded files, stay behind; each project's README says which. Then delete the project folders in `~/projects` and the `mt_stack` folder. Check them for your own changes first, because deleting a folder cannot be undone.
+
 ## Environment variables
 
 You do not need to set any of these for a normal installation. The path variables are
@@ -114,7 +143,17 @@ for checkouts kept somewhere other than the default projects folder.
 | `TTS_CLI_SETUP_OFFLINE` | `0` | Set to `1` to stop the speech installer fetching Linux CLI Setup. `--offline` sets it for you. |
 | `LIS_INSTALL_SH` | `linux_installations_setup/install.sh` in the projects folder | Base installer that supplies taskbar favorites in the workstation profile. |
 
-Settings for an individual tool are documented in that tool's own README.
+These apply to every project installer that MT Stack starts. Installers that run with `sudo` may not receive them.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `ISC_LOG_LEVEL` | `debug` | Least important messages to log: `verbose`, `debug`, `info`, `warn` or `error` |
+| `ISC_LOG_DIR` | `.log` in each project folder | One folder for all installer logs |
+| `INSTALLER_UPDATE_REPOS` | `0` | `1` lets a project installer run `git pull` in other projects it uses |
+
+For example, `ISC_LOG_LEVEL=info bash install.sh --select linux_taskbar_monitor`. MT Stack always turns off automatic reboots in the installers it starts.
+
+Each tool has its own settings too. The [project settings list](docs/project-settings.md) links to every one.
 
 ## Linked public projects
 
