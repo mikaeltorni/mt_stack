@@ -25,8 +25,12 @@ again.
 
 - Take the repository list from `repositories.json` when the request covers the
   whole stack.
-- Start one subagent per repository, at most four at a time. Each works in its own
-  worktree under that repository's `.worktrees/` store and commits there.
+- Start one subagent for every repository in the request, all at once, with no limit
+  on their number. Each works in its own worktree under that repository's
+  `.worktrees/` store and commits there.
+- Skip a repository only for a stated reason, and report it.
+- To protect the machine, limit build jobs and check free disk space. Do not reduce
+  the number of subagents.
 - If repositories depend on each other's change, finish and deliver the shared part
   first, then run the rest in parallel.
 - The parent reviews each branch, merges it into that repository's live branch and
