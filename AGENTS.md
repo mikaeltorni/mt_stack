@@ -19,13 +19,19 @@ copied Git refs. See `MIGRATION.md` for the release record.
 
 ## Parallel work across linked repositories
 
-When a task spans several linked repositories at once (for example auditing or
-renaming environment variables in every owner), use subagents to achieve it
-faster: delegate one subagent per repository (or per small repo group), each
-working in its own task worktree under `.worktrees/`, and merge the results
-back through the normal hub routing. Keep one repository per subagent so
-contexts stay small, and keep the hub itself limited to registration and
-routing.
+When the user asks to edit several linked repositories, or all repositories in the
+stack, use subagents to finish faster. This is a standing request, so do not ask
+again.
+
+- Take the repository list from `repositories.json` when the request covers the
+  whole stack.
+- Start one subagent per repository, at most four at a time. Each works in its own
+  worktree under that repository's `.worktrees/` store and commits there.
+- If repositories depend on each other's change, finish and deliver the shared part
+  first, then run the rest in parallel.
+- The parent reviews each branch, merges it into that repository's live branch and
+  runs any installer or reload once per repository.
+- Keep the hub itself limited to registration and routing.
 
 ## New repository initialization
 
