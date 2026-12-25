@@ -147,5 +147,4 @@ first: provisioning can erase the target device.
 
 For unattended provisioning, run the `linux_luks_configuration` installer directly.
 Its settings use the `LKS_` prefix (for example `LKS_TARGET_DEVICE` and
-`LKS_PASSPHRASE_FILE`), while the hub currently forwards only the older `LUKS_`
-names, so values set for a hub run do not reach the owner.
+`LKS_PASSPHRASE_FILE`), and the hub forwards these to the owner through `sudo`.
