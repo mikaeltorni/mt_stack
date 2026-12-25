@@ -171,22 +171,22 @@ set -eu
 case "$1" in
   --list-components) printf 'cryptsetup_tools\\tTools\\toff\\nencrypted_volume\\tVolume\\toff\\n' ;;
   --detect)
-    if [[ -n "${LUKS_TARGET_DEVICE:-}" && "${ISC_RECEIPT_DIR:-}" == "$XDG_STATE_HOME/isc/receipts" ]]; then
+    if [[ -n "${LKS_TARGET_DEVICE:-}" && "${ISC_RECEIPT_DIR:-}" == "$XDG_STATE_HOME/isc/receipts" ]]; then
       printf 'encrypted_volume\\tinstalled\\n'
     fi ;;
   --default) test -z "${ISC_RECEIPT_DIR:-}" ;;
   --select|--reconfigure|--uninstall)
     test "${ISC_RECEIPT_DIR:-}" = "$XDG_STATE_HOME/isc/receipts" || exit 29
-    test "$LUKS_TARGET_DEVICE" = /dev/test-fixture
-    test "$LUKS_CONFIRM_DEVICE" = /dev/test-fixture
-    test "$(cat "$LUKS_PASSPHRASE_FILE")" = fixture-secret-value ;;
+    test "$LKS_TARGET_DEVICE" = /dev/test-fixture
+    test "$LKS_CONFIRM_DEVICE" = /dev/test-fixture
+    test "$(cat "$LKS_PASSPHRASE_FILE")" = fixture-secret-value ;;
 esac
 ''')
     secret = temporary/'passphrase'
     secret.touch(mode=0o600)
     secret.write_text('fixture-secret-value')
-    explicit = dict(env, LUKS_TARGET_DEVICE='/dev/test-fixture', LUKS_CONFIRM_DEVICE='/dev/test-fixture',
-                    LUKS_PASSPHRASE_FILE=str(secret))
+    explicit = dict(env, LKS_TARGET_DEVICE='/dev/test-fixture', LKS_CONFIRM_DEVICE='/dev/test-fixture',
+                    LKS_PASSPHRASE_FILE=str(secret))
     before = sudo_calls.read_bytes() if sudo_calls.exists() else b''
     default_volume = subprocess.run([*public, '--select', 'linux_luks_configuration'], env=env, text=True, capture_output=True)
     assert default_volume.returncode == 0, default_volume.stderr
@@ -197,9 +197,9 @@ esac
         assert result.returncode == 0, (action, result.stderr)
         assert 'fixture-secret-value' not in result.stdout + result.stderr
         sudo_command = sudo_calls.read_text().splitlines()[-1]
-        assert '--preserve-env=LUKS_TARGET_DEVICE,' in sudo_command, sudo_command
+        assert '--preserve-env=LKS_TARGET_DEVICE,' in sudo_command, sudo_command
         preserved = sudo_command.split('--preserve-env=')[1].split()[0].split(',')
-        assert 'LUKS_PASSPHRASE_FILE' in preserved and 'LUKS_PASSPHRASE' not in preserved, preserved
+        assert 'LKS_PASSPHRASE_FILE' in preserved and 'LKS_PASSPHRASE' not in preserved, preserved
         assert 'fixture-secret-value' not in sudo_command
     detected = subprocess.run([*public, '--detect'], env=explicit, text=True, capture_output=True)
     assert detected.returncode == 0, detected.stderr

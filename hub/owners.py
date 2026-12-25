@@ -8,9 +8,9 @@ from hub.profile import LUKS_OWNER
 from hub.registry import validate_selection
 
 LUKS_ENVIRONMENT = (
-    'LUKS_TARGET_DEVICE', 'LUKS_CONFIRM_DEVICE', 'LUKS_PASSPHRASE_FILE',
-    'LUKS_ALLOW_FORMAT', 'LUKS_ALLOW_WIPE_SIGNATURES', 'LUKS_MAPPING_NAME',
-    'LUKS_MOUNT_POINT',
+    'LKS_TARGET_DEVICE', 'LKS_CONFIRM_DEVICE', 'LKS_PASSPHRASE_FILE',
+    'LKS_ALLOW_FORMAT', 'LKS_ALLOW_WIPE_SIGNATURES', 'LKS_MAPPING_NAME',
+    'LKS_MOUNT_POINT',
 )
 
 
@@ -172,7 +172,7 @@ def query_owner(checkout, row, flag, optional=False):
     """
     print(f'checkout={checkout!r} row={row!r} flag={flag!r} optional={optional!r}', file=sys.stderr)
     environment = dict(os.environ, **row.get('environment', {}))
-    luks_detection = row['name'] == LUKS_OWNER and flag == '--detect' and bool(environment.get('LUKS_TARGET_DEVICE'))
+    luks_detection = row['name'] == LUKS_OWNER and flag == '--detect' and bool(environment.get('LKS_TARGET_DEVICE'))
     command = (owner_command(checkout, row, [flag], elevated=True) if luks_detection
                else ['bash', str(checkout/row['installer']), flag])
     reply = subprocess.run(command, cwd=checkout,
