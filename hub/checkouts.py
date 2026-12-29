@@ -1,4 +1,5 @@
 """Locate, verify and clone the external owner checkouts."""
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
 import shlex
 import subprocess
@@ -10,10 +11,31 @@ from pathlib import Path
 
 from hub.profile import ACC_OWNER, ROOT, owner_source
 
+MAX_CHECKOUT_READERS = 4
+GIT_READ_TIMEOUT = 30
+
 FORMER_OWNER_NAMES = {
     ACC_OWNER: 'agent_command_center',
     'linux_coding_agents_status_bar': 'claude_code_status_bar',
 }
+
+
+def read_git(path, *arguments):
+    """Bound each local Git query and report a timeout against its checkout.
+    Parameters: path - checkout directory; arguments - Git query and options.
+    Returns: stripped Git output, potentially including a private remote URL.
+    """
+    if diagnostics.verbose:
+        print(f'path={path!r} arguments={arguments!r}', file=sys.stderr)
+    try:
+        result = subprocess.check_output(
+            ['git', '-C', str(path), *arguments], text=True, timeout=GIT_READ_TIMEOUT,
+        ).strip()
+    except subprocess.TimeoutExpired as error:
+        raise ValueError(f'{path}: Git query timed out after {GIT_READ_TIMEOUT} seconds') from error
+    if diagnostics.verbose:
+        print('<redacted remote>' if arguments[0] == 'config' else result, file=sys.stderr)
+    return result
 
 
 def require_external_path(path):
@@ -23,7 +45,7 @@ def require_external_path(path):
     """
     if diagnostics.verbose:
         print(f'path={path!r}', file=sys.stderr)
-    common = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', '--git-common-dir'], text=True).strip()
+    common = read_git(ROOT, 'rev-parse', '--git-common-dir')
     live = (ROOT / common).resolve().parent
     if any(path == hub or hub in path.parents for hub in (ROOT, live)):
         raise ValueError('linked repositories must be outside mt_stack')
@@ -57,8 +79,8 @@ def require_checkout(checkout, row):
     if diagnostics.verbose:
         print(f'checkout={checkout!r}, row={row!r}', file=sys.stderr)
     require_external_path(checkout)
-    top = subprocess.check_output(['git', '-C', str(checkout), 'rev-parse', '--show-toplevel'], text=True).strip()
-    remote = subprocess.check_output(['git', '-C', str(checkout), 'config', '--get', 'remote.origin.url'], text=True).strip()
+    top = read_git(checkout, 'rev-parse', '--show-toplevel')
+    remote = read_git(checkout, 'config', '--get', 'remote.origin.url')
     expected = row['source']
     sources = [expected]
     former = FORMER_OWNER_NAMES.get(row['name'])
@@ -73,6 +95,35 @@ def require_checkout(checkout, row):
     if diagnostics.verbose:
         print(checkout, file=sys.stderr)
     return checkout
+
+
+def validate_existing_checkouts(existing):
+    """Check independent existing owners in parallel without starting any clones.
+    Parameters: existing - registry rows paired with resolved existing paths.
+    Returns: None after all existing owners pass validation.
+    """
+    if diagnostics.verbose:
+        print(f'existing={existing!r}', file=sys.stderr)
+    errors = {}
+    if existing:
+        pool = ThreadPoolExecutor(max_workers=min(MAX_CHECKOUT_READERS, len(existing)))
+        try:
+            jobs = {pool.submit(require_checkout, path, row): row['name'] for row, path in existing}
+            for job in as_completed(jobs):
+                name = jobs[job]
+                try:
+                    job.result()
+                except Exception as error:
+                    errors[name] = str(error)
+                if diagnostics.verbose:
+                    print(f'{name} checkout: {errors.get(name, "complete")}', file=sys.stderr)
+        finally:
+            pool.shutdown(cancel_futures=True)
+    if errors:
+        raise ValueError('\n'.join(f'{row["name"]}: {errors[row["name"]]}'
+                                   for row, _ in existing if row['name'] in errors))
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
 
 
 def validate_missing_checkout(checkout, offline):
