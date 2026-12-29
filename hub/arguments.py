@@ -51,6 +51,24 @@ def parse_repository_ids(text):
     return result
 
 
+class UniqueMode(argparse.Action):
+    """Accept a mode only once, including when its value uses the equals form."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        """Store the first mode occurrence and reject repeats.
+        Parameters: self - registered action, parser - CLI parser, namespace - parsed options,
+            values - converted operands, option_string - matched flag.
+        Returns: None.
+        """
+        if diagnostics.verbose:
+            print(f'self={self!r} parser={parser!r} namespace=<options> values={values!r} option_string={option_string!r}', file=sys.stderr)
+        if getattr(namespace, self.dest) is not None:
+            parser.error(f'{option_string} may only be specified once')
+        setattr(namespace, self.dest, True if self.nargs == 0 else values)
+        if diagnostics.verbose:
+            print(None, file=sys.stderr)
+
+
 def parse_arguments(arguments):
     """Convert installer syntax once.
     Parameters: arguments - raw command line argument strings.
@@ -58,20 +76,20 @@ def parse_arguments(arguments):
     """
     if diagnostics.verbose:
         print(f'arguments={arguments!r}', file=sys.stderr)
-    parser = argparse.ArgumentParser(description='Select and install separate public Linux setup repositories.')
+    parser = argparse.ArgumentParser(allow_abbrev=False, description='Select and install separate public Linux setup repositories.')
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--list-components', type=parse_identifier, metavar='REPOSITORY', help='list components from one linked owner')
-    mode.add_argument('--configure', type=parse_identifier, metavar='REPOSITORY', help='open one owner selection menu')
-    mode.add_argument('--check', action='store_true', help='validate Linux scope and portable installer contracts')
-    mode.add_argument('--menu', action='store_true', help='choose repositories and components interactively')
-    mode.add_argument('--list', action='store_true', help='list repository names and purposes')
-    mode.add_argument('--select', type=parse_repository_ids, help='install these comma-separated repositories and required components')
-    mode.add_argument('--default', action='store_true', help='install the default selection')
-    mode.add_argument('--all', action='store_true', help='install every component of every linked owner')
-    mode.add_argument('--uninstall', type=parse_repository_ids, metavar='REPOSITORIES', help='remove selected owner components')
-    mode.add_argument('--reconfigure', type=parse_repository_ids, metavar='REPOSITORIES', help='reapply selected or installed owner components')
-    mode.add_argument('--detect', action='store_true', help='show owner, component and installed/absent state')
-    mode.add_argument('--export-selection', action='store_true', help='export registry defaults in the shared master configuration format')
+    mode.add_argument('--list-components', action=UniqueMode, type=parse_identifier, metavar='REPOSITORY', help='list components from one linked owner')
+    mode.add_argument('--configure', action=UniqueMode, type=parse_identifier, metavar='REPOSITORY', help='open one owner selection menu')
+    mode.add_argument('--check', action=UniqueMode, nargs=0, help='validate Linux scope and portable installer contracts')
+    mode.add_argument('--menu', action=UniqueMode, nargs=0, help='choose repositories and components interactively')
+    mode.add_argument('--list', action=UniqueMode, nargs=0, help='list repository names and purposes')
+    mode.add_argument('--select', action=UniqueMode, type=parse_repository_ids, help='install these comma-separated repositories and required components')
+    mode.add_argument('--default', action=UniqueMode, nargs=0, help='install the default selection')
+    mode.add_argument('--all', action=UniqueMode, nargs=0, help='install every component of every linked owner')
+    mode.add_argument('--uninstall', action=UniqueMode, type=parse_repository_ids, metavar='REPOSITORIES', help='remove selected owner components')
+    mode.add_argument('--reconfigure', action=UniqueMode, type=parse_repository_ids, metavar='REPOSITORIES', help='reapply selected or installed owner components')
+    mode.add_argument('--detect', action=UniqueMode, nargs=0, help='show owner, component and installed/absent state')
+    mode.add_argument('--export-selection', action=UniqueMode, nargs=0, help='export registry defaults in the shared master configuration format')
     parser.add_argument('--components', action='append', type=parse_component_assignment, help='IDs for one owner, or repeated OWNER=IDs for multiple owners')
     parser.add_argument('--projects-dir', type=lambda text: Path(text).expanduser().resolve(), default=Path(os.environ.get('MT_STACK_PROJECTS_DIR', str(Path.home()/'projects'))).expanduser().resolve(), help='external directory holding sibling checkouts')
     parser.add_argument('--offline', action='store_true', help='require existing checkouts; never clone')

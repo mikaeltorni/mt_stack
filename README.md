@@ -104,6 +104,9 @@ instead of opening the menu.
 
 ## Common commands
 
+Spell out each option and choose at most one action. To select several projects,
+use one `--select OWNER1,OWNER2` and repeat `--components OWNER=IDs` for each owner.
+
 | Command | What it does |
 | --- | --- |
 | `bash install.sh --list` | List the available projects |
