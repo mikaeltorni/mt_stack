@@ -15,7 +15,7 @@ export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 # Bound the whole installer tree, including nested Cargo calls from other owners.
 high=6G
 swap=1G
-if [[ ${1:-} == install-workstation ]]; then
+if [[ ${1:-} == install-workstation-all ]]; then
   # Live USB package writes share this scope's memory budget with rustc.
   high=7680M
   swap=2G
@@ -49,6 +49,9 @@ case ${1:-discovery} in
     done
     ;;
   install-workstation)
+    "${install[@]}" --workstation
+    ;;
+  install-workstation-all)
     "${install[@]}" --workstation --all
     ;;
   install-all)
@@ -220,7 +223,7 @@ print('PASS: every workspace reserves space only at the bottom of the display')
 PY
     ;;
   *)
-    printf 'Usage: MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh [discovery|install-desktop|install-codex|install-all|install-workstation|installed|workstation-panel|workstation-installed]\n' >&2
+    printf 'Usage: MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh [discovery|install-desktop|install-codex|install-all|install-workstation|install-workstation-all|installed|workstation-panel|workstation-installed]\n' >&2
     exit 2
     ;;
 esac

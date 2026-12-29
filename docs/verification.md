@@ -83,7 +83,11 @@ Resource Monitor once. For the entire workstation,
 preview `bash install.sh --workstation --offline --all --dry-run` with all
 registered checkouts present, then use
 `MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-workstation` once
-the disposable targets and required inputs are ready. This
+the disposable targets and required inputs are ready to install the profile's
+default selections. Use
+`MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-workstation-all`
+only when explicitly installing every component in every workstation owner.
+This
 includes the opt-in [encrypted volume](workstation-profile.md#luks-encrypted-volumes). `installed` checks default
 component detection, exact skills, executable receipts, active extensions,
 Code Mode IPC and fresh-login PATH. `workstation-panel` checks Dash-to-Panel,
