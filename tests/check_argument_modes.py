@@ -91,16 +91,17 @@ with tempfile.TemporaryDirectory() as directory:
     git.chmod(0o755)
     environment = {'PATH': f'{tools}:{__import__("os").environ["PATH"]}', 'HOME': directory}
     command = ['bash', str(root/'install.sh'), '--projects-dir', str(projects), '--workstation', '--fetch']
-    refused = subprocess.run(command+['--configure', 'linux_keyboard_workflows'], env=environment,
-                             text=True, capture_output=True, timeout=10)
-    assert refused.returncode == 2, (refused.returncode, refused.stdout, refused.stderr)
-    assert 'requires a terminal' in refused.stderr and '--dry-run' in refused.stderr, refused.stderr
-    assert not git_calls.exists(), git_calls.read_text() if git_calls.exists() else ''
-    preview = subprocess.run(command+['--dry-run', '--configure', 'linux_keyboard_workflows'], env=environment,
-                             text=True, capture_output=True, timeout=10)
-    assert preview.returncode == 0 and 'git clone' in preview.stdout, (preview.stdout, preview.stderr)
-    assert not git_calls.exists(), git_calls.read_text() if git_calls.exists() else ''
-print('PASS: nonterminal dependency-aware configure refuses install and keeps dry-run preview')
+    for owner in ('linux_keyboard_workflows', 'linux_taskbar_window_count'):
+        refused = subprocess.run(command+['--configure', owner], env=environment,
+                                 text=True, capture_output=True, timeout=10)
+        assert refused.returncode == 2, (owner, refused.returncode, refused.stdout, refused.stderr)
+        assert 'requires a terminal' in refused.stderr and '--dry-run' in refused.stderr, (owner, refused.stderr)
+        assert not git_calls.exists(), git_calls.read_text() if git_calls.exists() else ''
+        preview = subprocess.run(command+['--dry-run', '--configure', owner], env=environment,
+                                 text=True, capture_output=True, timeout=10)
+        assert preview.returncode == 0 and 'git clone' in preview.stdout, (owner, preview.stdout, preview.stderr)
+        assert not git_calls.exists(), git_calls.read_text() if git_calls.exists() else ''
+print('PASS: nonterminal configure refuses dependency and simple owner installs, preserving dry-run previews')
 
 with tempfile.TemporaryDirectory() as directory:
     projects = Path(directory)/'projects'

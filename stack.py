@@ -87,10 +87,10 @@ def operate_repository(name, projects, offline, dry_run, configure, manifest):
     if diagnostics.verbose:
         print(f'name={name!r}, manifest={manifest!r}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}, configure={configure!r}', file=sys.stderr)
     row = validate_selection((name,), [row for row in manifest if not row.get('dependency_only')])[0]
+    terminal = sys.stdin.isatty() and sys.stdout.isatty()
+    if configure and not terminal and not dry_run:
+        raise ValueError('--configure requires a terminal; use --dry-run to preview or --select for scripted installation')
     if configure and (row.get('requires') or row.get('setup_requires') or row.get('install_requires')):
-        terminal = sys.stdin.isatty() and sys.stdout.isatty()
-        if not terminal and not dry_run:
-            raise ValueError('--configure for an owner with prerequisites requires a terminal; use --dry-run to preview or --select for scripted installation')
         if terminal:
             actions = choose_repositories([{**row, 'default': True}], projects, offline, dry_run)
             if actions is not None:
