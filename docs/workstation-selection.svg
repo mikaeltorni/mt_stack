@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" role="img" aria-labelledby="title description">
   <title id="title">MT Stack workstation selection</title>
-  <desc id="description">MT Stack previews the selected outline component and routes installation to a separate Linux Window Selection Indicator checkout.</desc>
+  <desc id="description">MT Stack shows the default installer command for the separate Linux Window Selection Indicator checkout without running it.</desc>
   <rect width="960" height="300" rx="22" fill="#211b28"/>
   <rect x="40" y="44" width="460" height="212" rx="14" fill="#342b3c" stroke="#55455d"/>
   <rect x="581" y="44" width="339" height="212" rx="14" fill="#342b3c" stroke="#55455d"/>
@@ -8,7 +8,7 @@
     <text x="64" y="91" font-size="28" font-weight="700" fill="#fff7ef">MT Stack</text>
     <text x="64" y="124" font-size="18" fill="#e2cfe7">Select the focused-window outline</text>
     <text x="606" y="91" font-size="22" font-weight="700" fill="#fff7ef">Separate Git checkout</text>
-    <text x="606" y="217" font-size="17" fill="#e2cfe7">Runs the owner's installer</text>
+    <text x="606" y="217" font-size="17" fill="#e2cfe7">Preview only, no install</text>
   </g>
   <rect x="64" y="154" width="412" height="72" rx="8" fill="#211b28"/>
   <g font-family="monospace">
