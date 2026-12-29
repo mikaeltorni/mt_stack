@@ -69,7 +69,7 @@ The hub's complete interface is:
 | `--components ID,...` | Select exact component IDs for a single selected owner. |
 | `--components OWNER=ID,...` | Repeat this option to give multiple owners different exact selections. |
 | `--list-components OWNER` | Query one owner's component catalog. |
-| `--configure OWNER` | Open the owner's menu. Owners with declared cross-repository requirements use the hub's dependency-aware menu, which requires a terminal. In nonterminal runs, use `--dry-run --configure OWNER` to preview or `--select OWNER,...` to install. |
+| `--configure OWNER` | Open the owner's menu; requires a terminal. In nonterminal runs, use `--dry-run --configure OWNER` to preview or `--select OWNER,...` to install. Owners with declared cross-repository requirements use the hub's dependency-aware menu. |
 | `--detect` | Print `OWNER<TAB>ID<TAB>installed` or `absent`. |
 | `--export-selection` | Export registry defaults in the shared master JSON schema; does not apply them. |
 | `--reconfigure OWNER,...` | Reapply specified components, or each owner's currently installed components. |
