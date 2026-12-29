@@ -270,6 +270,10 @@ MT Stack can check four owners at once and waits up to 30 seconds for each metad
 MT Stack checks the origin of each existing checkout and uses its current
 files. Update an owner's checkout separately when you want a newer version.
 
+The menu and aggregate queries validate up to four existing checkouts at once.
+Each local Git check has a 30-second timeout. Missing repositories are cloned
+one at a time in profile order when fetching is enabled.
+
 Use the current GitHub repository name for each checkout directory. MT Stack
 can reuse a recognized origin from the former Agent Command Center or
 status-bar directory, but it does not rename the checkout. Before moving a

@@ -12,7 +12,7 @@ from itertools import groupby
 from pathlib import Path
 
 from hub.arguments import parse_arguments
-from hub.checkouts import ensure_checkout, owner_checkout_path, require_external_path
+from hub.checkouts import ensure_checkout, owner_checkout_path, require_external_path, validate_existing_checkouts
 from hub.discovery import discover_owners
 from hub.owners import (
     owner_action_commands, owner_command, owner_environment, read_components,
@@ -122,15 +122,22 @@ def aggregate_checkouts(manifest, projects, offline, dry_run, compact=False):
     if diagnostics.verbose:
         print(f'manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r} compact={compact!r}', file=sys.stderr)
     require_external_path(projects)
-    result = []
+    candidates = []
+    existing = []
     for row in manifest:
         if row.get('dependency_only'):
             continue
-        if row['kind'] == 'local' and not row['default'] and not owner_checkout_path(projects, row['name']).exists():
-            if offline or not row['fetch_optional']:
-                continue
-        checkout = ensure_checkout(row, projects, offline, dry_run, compact)
-        result.append((row, checkout))
+        path = owner_checkout_path(projects, row['name']).resolve()
+        if path.exists():
+            existing.append((row, path))
+        elif row['kind'] == 'local' and not row['default'] and (offline or not row['fetch_optional']):
+            continue
+        else:
+            path = None
+        candidates.append((row, path))
+    validate_existing_checkouts(existing)
+    result = [(row, path if path is not None else ensure_checkout(row, projects, offline, dry_run, compact))
+              for row, path in candidates]
     if diagnostics.verbose:
         print(result, file=sys.stderr)
     return result
