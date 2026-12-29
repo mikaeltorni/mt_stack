@@ -77,3 +77,27 @@ with tempfile.TemporaryDirectory() as directory:
         assert result.returncode == code and notice in result.stderr, (args,result.stderr)
         assert 'PosixPath' not in result.stderr and not projects.exists()
 print('PASS: incomplete previews and bulk provisioning are clearly identified')
+
+with tempfile.TemporaryDirectory() as directory:
+    temp = Path(directory)
+    projects = temp/'projects'
+    tools = temp/'tools'
+    tools.mkdir()
+    git_calls = temp/'git-calls'
+    git = tools/'git'
+    import shutil
+    real_git = shutil.which('git')
+    git.write_text(f'#!/bin/sh\nif [ "${{1:-}}" = clone ]; then printf "%s\\n" "$*" >> "{git_calls}"; exit 91; fi\nexec {real_git!r} "$@"\n')
+    git.chmod(0o755)
+    environment = {'PATH': f'{tools}:{__import__("os").environ["PATH"]}', 'HOME': directory}
+    command = ['bash', str(root/'install.sh'), '--projects-dir', str(projects), '--workstation', '--fetch']
+    refused = subprocess.run(command+['--configure', 'linux_keyboard_workflows'], env=environment,
+                             text=True, capture_output=True, timeout=10)
+    assert refused.returncode == 2, (refused.returncode, refused.stdout, refused.stderr)
+    assert 'requires a terminal' in refused.stderr and '--dry-run' in refused.stderr, refused.stderr
+    assert not git_calls.exists(), git_calls.read_text() if git_calls.exists() else ''
+    preview = subprocess.run(command+['--dry-run', '--configure', 'linux_keyboard_workflows'], env=environment,
+                             text=True, capture_output=True, timeout=10)
+    assert preview.returncode == 0 and 'git clone' in preview.stdout, (preview.stdout, preview.stderr)
+    assert not git_calls.exists(), git_calls.read_text() if git_calls.exists() else ''
+print('PASS: nonterminal dependency-aware configure refuses install and keeps dry-run preview')
