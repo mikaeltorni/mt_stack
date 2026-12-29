@@ -89,13 +89,13 @@ def validate_missing_checkout(checkout, offline):
         print(None, file=sys.stderr)
 
 
-def ensure_checkout(row, projects, offline, dry_run):
+def ensure_checkout(row, projects, offline, dry_run, compact=False):
     """Clone an eligible missing owner or reuse a validated checkout unchanged.
-    Parameters: row - owner metadata; projects - external parent; offline - reject missing owners; dry_run - preview without writes.
+    Parameters: row - owner metadata; projects - external parent; offline - reject missing owners; dry_run - preview without writes; compact - omit routine aggregate query clone messages.
     Returns: the accepted or previewed checkout path.
     """
     if diagnostics.verbose:
-        print(f'row={row!r}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}', file=sys.stderr)
+        print(f'row={row!r}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}, compact={compact!r}', file=sys.stderr)
     projects = require_external_path(projects)
     checkout = require_external_path(owner_checkout_path(projects, row['name']).resolve())
     if checkout.exists():
@@ -106,7 +106,10 @@ def ensure_checkout(row, projects, offline, dry_run):
             command = ['git', 'clone', '--single-branch', '--', row['source'] + '.git']
         else:
             command = ['git', '-c', 'credential.helper=', 'clone', '--single-branch', '--branch', row['branch'], '--', row['source'] + '.git']
-        print(shlex.join([*command, str(checkout)]), file=sys.stdout if dry_run else sys.stderr)
+        if compact:
+            command.insert(command.index('clone') + 1, '--quiet')
+        else:
+            print(shlex.join([*command, str(checkout)]), file=sys.stdout if dry_run else sys.stderr)
         if not dry_run:
             projects.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(prefix='.mt-stack-clone-', dir=projects) as temporary:

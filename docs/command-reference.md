@@ -93,7 +93,7 @@ Use `--list-components OWNER` for each owner's current IDs. All actions
 support `--projects-dir PATH`, `--offline` and `--dry-run`. Dry-run prints
 commands; existing owners may be queried to validate their component IDs and
 installed state. A dry-run `--detect` or `--export-selection` reports the
-existing owners on stdout and sends missing checkout clone previews to stderr.
+existing owners on stdout. Add `--verbose` to see individual clone commands on stderr.
 An explicit `--components OWNER=` preserves an empty selection, including
 owner-defined core-only installation. Empty uninstall is a no-op. With no
 installed components, maintenance performs no action. When an owner catalog is available, the hub rejects malformed,
