@@ -7,8 +7,10 @@ Test commands, disposable-VM checks and recorded results for maintainers.
 ## Verification and maintenance
 
 The current workstation profile selects **57 defaults across 13 owners**.
-The suite checks this count, both profiles’ prerequisite maps, the dependency
-diagrams and the pinned installer support files. It uses isolated fixtures.
+The suite checks the provider of each prerequisite, both profiles’ dependency
+maps, the diagrams and the pinned installer support files. It compares today’s
+owner and component pairs with the [November defaults](../tests/workstation-defaults-f5a6758.json)
+from hub revision `f5a6758`. This fixture also works in a shallow checkout.
 It cannot establish that extensions are active on a running desktop.
 
 ### Check local owner interfaces
