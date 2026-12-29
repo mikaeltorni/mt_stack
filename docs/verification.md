@@ -6,7 +6,21 @@ Test commands, disposable-VM checks and recorded results for maintainers.
 
 ## Verification and maintenance
 
-The latest Ubuntu 24.04.5 GNOME 46 X11 run used `ssh -T` for remote commands.
+The current workstation profile selects **57 defaults across 13 owners**.
+The suite checks this count, both profiles’ prerequisite maps, the dependency
+diagrams and the pinned installer support files. It uses isolated fixtures.
+It cannot establish that extensions are active on a running desktop.
+
+## Historical Ubuntu checks
+
+The November run covered 55 defaults. Compared with `f5a6758`, the current
+profile adds `hide_notification_banners` and `new_window_focus`. To verify
+the new profile, repeat the install on a disposable guest and run
+`MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh workstation-installed` after each pass.
+Record the hub and owner revisions, then test notification and focus behavior
+separately from detection.
+
+The recorded Ubuntu 24.04.5 GNOME 46 X11 run used `ssh -T` for remote commands.
 The [Ubuntu rerun record](../MIGRATION.md#no-tty-ubuntu-rerun-on-2026-11-26)
 lists the workstation, optional owner, and live desktop checks.
 
@@ -17,7 +31,10 @@ bash tests/run_tests.sh
 The hub suite uses real Git fixture clones and external checkouts to verify
 clone/reuse, offline rejection, path/origin checks, dry runs, terminal menus,
 component routing, rejection preserving state, and the `master` branch contract.
-All five real local owners were also queried through the hub in offline mode.
+
+### October 2026 subset
+
+The five local owners in that run were also queried through the hub in offline mode.
 On 2026-10-23, all five owners were installed together on an Ubuntu 24.04.5
 live VM with GNOME 46 on X11, using exact locally committed external checkouts.
 Every owner passed repeated installation and invalid-component rejection. All
