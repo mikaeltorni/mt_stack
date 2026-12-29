@@ -27,6 +27,10 @@ bash install.sh --select linux_taskbar_window_count,linux_taskbar_monitor --dry-
 bash install.sh --workstation --fetch --default --dry-run
 ```
 
+For a limited download, select a project explicitly. With fetching enabled,
+the menu may clone projects before selection to discover their components.
+Cancelling the menu keeps those checkouts. A dry run skips cloning.
+
 Missing selected repositories are cloned from their public GitHub URLs into
 `~/projects/<name>`, alongside the hub. Existing checkouts are verified and reused
 without pulling, switching branches, resetting or merging. Installation then runs

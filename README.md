@@ -8,9 +8,43 @@ MT Stack is an Ubuntu GNOME workstation installer that lets users select desktop
 
 Use it to set up a full Ubuntu desktop in one go, or to add a single tool such as
 window tiling, a system monitor or Claude Code. Every tool lives in its own public
-repository, and MT Stack downloads and runs only the ones you pick.
+repository, and MT Stack runs the selected installers and their prerequisites.
 
 [Quickstart](#ubuntu-gnome-workstation-quickstart) · [Requirements](#requirements) · [Projects](#linked-public-projects) · [Environment variables](#environment-variables) · [FAQ](#mt-stack-faq) · [MIT license](LICENSE.md)
+
+## Ubuntu GNOME workstation quickstart
+
+With Git and Python 3.11 or newer, preview a GNOME extension that outlines the focused window. Only the first command downloads anything.
+
+```bash
+git clone https://github.com/mikaeltorni/mt_stack.git ~/projects/mt_stack
+cd ~/projects/mt_stack
+bash install.sh --list
+bash install.sh --select linux_window_selection_indicator --dry-run
+```
+
+Look for the indicator installer followed by `--default`. The preview leaves
+your desktop unchanged. To install it, repeat the last command without
+`--dry-run`. After login, switch between windows and check that the outline
+follows focus.
+
+### Browse the workstation menu
+
+The menu can download all available projects, including the large Codex
+checkout, to read their component lists before you choose. Cancelling leaves
+those folders in place. Use `--select` to limit downloads.
+
+```bash
+bash install.sh --workstation --fetch --menu
+```
+
+Move with the arrow keys, press Space to select a project, Right to choose its
+components, and Enter to install. Press `q` or Escape to cancel.
+
+`--workstation` selects the full desktop profile, and `--fetch` lets it download
+projects you do not have yet. They are cloned next to MT Stack, in `~/projects`.
+
+![MT Stack previews the installer command for the focused-window outline in its separate owner checkout](docs/workstation-selection.svg)
 
 ## What you get
 
@@ -30,27 +64,12 @@ repository, and MT Stack downloads and runs only the ones you pick.
 Some projects need more, such as Node.js or Rust. Each project's README lists its own
 requirements. Building the Codex fork takes substantial time and disk space.
 
-## Ubuntu GNOME workstation quickstart
-
-Clone MT Stack and open the menu:
-
-```bash
-git clone https://github.com/mikaeltorni/mt_stack.git ~/projects/mt_stack
-cd ~/projects/mt_stack
-bash install.sh --workstation --fetch --menu
-```
-
-Move with the arrow keys, press Space to select a project, Right to choose its
-components, and Enter to install. Press `q` or Escape to cancel.
-
-`--workstation` selects the full desktop profile, and `--fetch` lets it download
-projects you do not have yet. They are cloned next to MT Stack, in `~/projects`.
-
-![MT Stack previews the installer command for the focused-window outline in its separate owner checkout](docs/workstation-selection.svg)
-
 ## Install the workstation profile
 
-Preview the default desktop setup, install it, then check the result:
+The workstation defaults select components from 13 projects plus any missing
+prerequisites. Review the preview before running the second command.
+Avoid `--all` for routine setup. It includes optional tools such as LUKS
+encrypted storage management.
 
 ```bash
 bash install.sh --workstation --fetch --default --dry-run
@@ -162,7 +181,7 @@ Each tool has its own settings too. The [project settings list](docs/project-set
 
 ## Linked public projects
 
-You can install every project below through MT Stack or from its own repository.
+Choose projects by name. The token counter is a dependency of Agent Command Center and is hidden from normal selection.
 You can also browse the [repositories tagged `mt-stack` on GitHub](https://github.com/search?q=user%3Amikaeltorni+topic%3Amt-stack+is%3Apublic+fork%3Atrue&type=repositories).
 
 ### Desktop, windows and hotkeys

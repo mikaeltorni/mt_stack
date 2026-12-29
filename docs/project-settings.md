@@ -10,7 +10,7 @@ Variables shared by the whole stack are in the [README](../README.md#environment
 | --- | --- | --- |
 | `linux_installations_setup` | [README](https://github.com/mikaeltorni/linux_installations_setup#environment-variables) | [full reference](https://github.com/mikaeltorni/linux_installations_setup/blob/master/docs/configuration.md) |
 | `linux_codex_claude_code_setup` | [README](https://github.com/mikaeltorni/linux_codex_claude_code_setup#environment-variables) | - |
-| `codex` | [README](https://github.com/mikaeltorni/codex#codex-cli-fork-configuration) | - |
+| `codex` | [README](https://github.com/mikaeltorni/codex#readme) | - |
 | `linux_automatic_window_tiling` | [README](https://github.com/mikaeltorni/linux_automatic_window_tiling#configure-gnome-shell-window-tiling) | [full reference](https://github.com/mikaeltorni/linux_automatic_window_tiling/blob/master/docs/configuration.md) |
 | `linux_taskbar_window_count` | [README](https://github.com/mikaeltorni/linux_taskbar_window_count#readme) | [full reference](https://github.com/mikaeltorni/linux_taskbar_window_count/blob/master/docs/configuration.md) |
 | `linux_taskbar_monitor` | [README](https://github.com/mikaeltorni/linux_taskbar_monitor#system-monitor-environment-variables) | [full reference](https://github.com/mikaeltorni/linux_taskbar_monitor/blob/master/docs/configuration.md) |
