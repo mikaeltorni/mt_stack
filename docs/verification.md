@@ -24,7 +24,8 @@ MT_STACK_PROJECTS_DIR="$HOME/projects" python3 tests/check_owner_contracts.py
 
 The check runs each owner’s component listing in a temporary home and compares
 it with offline hub discovery. It validates prerequisite IDs and both profiles’
-selection exports. An explicit empty default list turns every component off. The token counter
+selection exports. An empty workstation default list leaves the owner disabled. If you enable
+it, the menu starts with the owner’s own component defaults. The token counter
 provides a prerequisite only. The SEO repository has no installer components.
 Missing installer checkouts fail the check. It never requests an install or fetch.
 
@@ -99,16 +100,16 @@ rejection for every owner with selectable installer components. Dependency-only
 registry entries are excluded from menu checks. `install-desktop` and
 `install-codex` install twice;
 `install-all` runs coding-agent setup, Codex, tiling, window counts and
-Resource Monitor once. For the entire workstation,
-preview `bash install.sh --workstation --offline --all --dry-run` with all
+Resource Monitor once. For a default workstation installation,
+preview `bash install.sh --workstation --offline --default --dry-run` with all
 registered checkouts present, then use
 `MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-workstation` once
 the disposable targets and required inputs are ready to install the profile's
-default selections. Use
+default selections. Preview the bulk installation separately with
+`bash install.sh --workstation --offline --all --dry-run`. Use
 `MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-workstation-all`
 only when explicitly installing every component in every workstation owner.
-This
-includes the opt-in [encrypted volume](workstation-profile.md#luks-encrypted-volumes). `installed` checks default
+This includes the opt-in [encrypted volume](workstation-profile.md#luks-encrypted-volumes). `installed` checks default
 component detection, exact skills, executable receipts, active extensions,
 Code Mode IPC and fresh-login PATH. `workstation-panel` checks Dash-to-Panel,
 Ubuntu Dock, the login reapply service, the window-count extension, Resource

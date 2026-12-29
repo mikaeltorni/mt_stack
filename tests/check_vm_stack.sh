@@ -15,7 +15,7 @@ export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 # Bound the whole installer tree, including nested Cargo calls from other owners.
 high=6G
 swap=1G
-if [[ ${1:-} == install-workstation-all ]]; then
+if [[ ${1:-} == install-workstation || ${1:-} == install-workstation-all ]]; then
   # Live USB package writes share this scope's memory budget with rustc.
   high=7680M
   swap=2G
@@ -27,7 +27,9 @@ install=(flock -n -o "$XDG_RUNTIME_DIR/mt-stack-build.lock"
   CARGO_PROFILE_RELEASE_OPT_LEVEL=1 CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
   INSTALLER_NO_REBOOT=1 ISC_NO_REBOOT=1
   bash "$ROOT/install.sh" --projects-dir "$PROJECTS" --offline)
-mapfile -t owners < <(python3 - "$ROOT/repositories.json" <<'PY'
+case ${1:-discovery} in
+  discovery)
+    owner_names=$(python3 - "$ROOT/repositories.json" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -37,8 +39,7 @@ for row in json.loads(Path(sys.argv[1]).read_text()):
         print(row['name'])
 PY
 )
-case ${1:-discovery} in
-  discovery)
+    mapfile -t owners <<< "$owner_names"
     bash "$ROOT/tests/run_tests.sh"
     python3 "$ROOT/tests/check_vm_menus.py"
     bash "$ROOT/install.sh" --check

@@ -44,7 +44,7 @@ def discover(name, selectable, overrides):
     defaults = {row[0]: row[2] == "on" for row in fields}
     assert len(fields) == len(defaults), name
     if routed is not None:
-        if overrides is not None:
+        if overrides:
             for row in fields:
                 row[2] = "on" if row[0] in overrides else "off"
         assert [line.split("\t") for line in routed.splitlines()] == fields, name
@@ -92,7 +92,7 @@ for profile, flags in ((linked, []), (workstation, ["--workstation"])):
             assert owners[provider], (name, provider)
         expected[name] = {
             "enabled": int(bool(overrides) if flags else row["default"]),
-            "components": {key: {"on": int(key in overrides if "default_components" in row else default),
+            "components": {key: {"on": int(key in overrides if overrides else default),
                                  "uninstall": 0} for key, default in direct.items()},
         }
     assert exported["repos"] == expected, (flags, [name for name in expected.keys() | exported["repos"].keys()

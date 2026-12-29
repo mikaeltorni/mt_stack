@@ -179,8 +179,8 @@ and the open-and-sort hotkey.
 ## Requirements and behavior
 
 **Historical VM evidence:** Ubuntu 24.04.5 LTS (x86_64) with GNOME Shell 46 on
-X11 — the default workstation profile was installed twice on that VM. This is a
-record of that verification, not a claim about a current VM run.
+X11 ran the November profile twice with 55 defaults. The current 57-default
+profile still needs a clean installation and a repeat run on a disposable VM.
 
 The hub needs Git, Bash and Python 3.11 or newer. Public cloning needs network
 access; it does not require private GitHub credentials. Owners declare their own
