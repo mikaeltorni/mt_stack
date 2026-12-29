@@ -238,8 +238,8 @@ You can also browse the [repositories tagged `mt-stack` on GitHub](https://githu
 
 ### Which Ubuntu desktop was tested?
 
-The default workstation profile was installed twice on Ubuntu 24.04.5 with
-GNOME Shell 46 on X11. For other Ubuntu releases, GNOME versions and Wayland,
+The [November profile](docs/verification.md#historical-ubuntu-checks) was installed twice on Ubuntu 24.04.5 with
+GNOME Shell 46 on X11. Two desktop settings have since joined the defaults. For other Ubuntu releases, GNOME versions and Wayland,
 check the support notes in each owner's repository.
 
 ### How do I preview the default workstation install?

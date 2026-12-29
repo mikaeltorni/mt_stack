@@ -1,5 +1,14 @@
 # Linked repository migration audit
 
+## Local verification on 2026-12-29
+
+The local hub suite passed with isolated fixtures, including the loader pin,
+profile dependencies, preview warnings and verbose output. Comparing the
+owner and component pairs in `workstation.json` with `f5a6758` shows two
+additions and no removals. The [verification guide](docs/verification.md)
+separates this check from the older Ubuntu desktop results. These local
+changes have not been published or tested in a new VM run.
+
 ## Public Codex token counter
 
 [linux_codex_token_counter_dep](https://github.com/mikaeltorni/linux_codex_token_counter_dep)

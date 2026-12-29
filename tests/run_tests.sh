@@ -3,6 +3,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+python3 tests/check_profile_evidence.py
+python3 tests/check_loader_pin.py
 python3 tests/check_legacy_parity.py
 python3 tests/check_linked_install.py
 python3 tests/check_menus.py
