@@ -52,6 +52,7 @@ projects you do not have yet. They are cloned next to MT Stack, in `~/projects`.
 - **A preview first:** `--dry-run` prints the commands without installing anything.
 - **Your checkouts stay yours:** the hub never pulls, resets or merges a repository you already have.
 - **Missing prerequisites are added for you,** and only when they are needed.
+  The hub checks command versions before reusing Node.js, npm, tmux, Kitty and coding CLIs.
 - **No lock-in:** each project also installs on its own, without MT Stack.
 
 ## Requirements

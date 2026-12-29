@@ -1,6 +1,7 @@
 [
   {
     "name": "linux_installations_setup",
+    "runtime_commands": {"tmux": "tmux", "terminal": "kitty"},
     "purpose": "Ubuntu packages and workstation prerequisites",
     "category": "linux-desktop",
     "default_components": ["git", "curl", "gpg", "jq", "tmux", "gnome_tooling", "build_tools", "python_runtime", "desktop_utils", "terminal"]

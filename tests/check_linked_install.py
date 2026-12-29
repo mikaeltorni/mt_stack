@@ -132,9 +132,9 @@ with tempfile.TemporaryDirectory() as directory:
     for executable in ('bash', 'dirname', 'python3', 'git', 'cat', 'env'):
         (commands/executable).symlink_to('/usr/bin/' + executable)
     # Isolate direct provider edges with the transitive Cline runtime present.
-    for executable in ('node', 'npm'):
+    for executable, version in (('node', 'v22.1.0'), ('npm', '10.0.0')):
         binary = commands/executable
-        binary.write_text('#!/bin/sh\necho v22.1.0\n')
+        binary.write_text(f'#!/bin/sh\necho {version}\n')
         binary.chmod(0o755)
     sudo = commands/'sudo'
     sudo.write_text('#!/bin/sh\n[ "$1" = -- ] && shift\nexec "$@"\n')
@@ -144,6 +144,14 @@ with tempfile.TemporaryDirectory() as directory:
     env.pop('TTS_CLI_SETUP_DIR', None)
     env.pop('TTS_CLI_SETUP_OFFLINE', None)
     argv = ['bash', str(root/'install.sh'), '--projects-dir', str(projects), '--offline']
+    commands_by_id = {key: command for row in json.loads((root/'repositories.json').read_text())
+                      for key, command in row.get('runtime_commands', {}).items()}
+    for key, executable in commands_by_id.items():
+        binary = commands/executable
+        flag = '-V' if executable == 'tmux' else '--version'
+        binary.write_text(f'#!/bin/sh\n[ "$1" = "{flag}" ] && [ "$(cat "$HUB_INSTALLED")" = "{key}" ] '
+                          f'&& echo "{executable} 3.2.1"\n')
+        binary.chmod(0o755)
     for owner, component, required in cases:
         providing_owner = packages if required in ('terminal', 'tmux') else base
         (sandbox/'installed').unlink(missing_ok=True)
@@ -163,12 +171,26 @@ with tempfile.TemporaryDirectory() as directory:
                             env=env, text=True, capture_output=True, timeout=10)
     assert result.returncode == 0, result.stderr
     assert calls.read_text().splitlines()[-1] == f'{projects/base}|1|--select codex_notify'
+    for owner, component, key in ((titles, 'kitty_remote_control', 'terminal'),
+                                  (monitor, 'tmux_console', 'tmux'), (status, 'codex_tui', 'codex_cli')):
+        binary = commands/commands_by_id[key]
+        binary.write_text('#!/bin/sh\nexit 19\n')
+        (sandbox/'installed').write_text(key)
+        calls.unlink(missing_ok=True)
+        result = subprocess.run(argv + ['--select', owner, '--components', component],
+                                env=env, text=True, capture_output=True, timeout=10)
+        assert result.returncode == 2 and f'required components still absent: {key}' in result.stderr, result
+        assert calls.read_text().splitlines() == [f'{base if key == "codex_cli" else packages}:--select {key}']
     (projects/packages).rename(sandbox/'package-source')
     (sandbox/'installed').unlink()
     calls.unlink()
+    (commands/'tmux').write_text('#!/bin/sh\nexec /bin/sleep 30\n')
+    hung = subprocess.run(argv + ['--select', monitor, '--components', 'tmux_console'],
+                          env=env, text=True, capture_output=True, timeout=10)
+    assert hung.returncode == 2 and packages in hung.stderr and not calls.exists(), hung
     for executable in ('tmux', 'kitty'):
         binary = commands/executable
-        binary.write_text('#!/bin/sh\nexit 0\n')
+        binary.write_text(f'#!/bin/sh\necho "{executable} 3.2.1"\n')
         binary.chmod(0o755)
     for owner, component in ((titles, 'kitty_remote_control'), (monitor, 'tmux_console')):
         result = subprocess.run(argv + ['--select', owner, '--components', component],

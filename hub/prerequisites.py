@@ -48,20 +48,23 @@ def selected_components(checkout, action, ids, row):
     return result
 
 
-def has_nodejs_22(paths):
-    """Check whether the active Node.js and npm meet the workstation installer requirement.
-
-    Parameters: paths - executable search path.
-    Returns: whether Node.js 22 and npm are both available.
+def command_ready(command, paths):
+    """Probe the selected executable without allowing it to wait for input.
+    Parameters: command - executable name; paths - search path used by the executable and its children.
+    Returns: whether the command reports a usable version within five seconds.
     """
     if diagnostics.verbose:
-        print(f'paths={paths!r}', file=sys.stderr)
-    node = shutil.which('node', path=paths)
+        print(f'command={command!r} paths={paths!r}', file=sys.stderr)
+    executable = shutil.which(command, path=paths)
     result = False
-    if node and shutil.which('npm', path=paths):
+    if executable:
+        flag = '-V' if command == 'tmux' else '--version'
+        pattern = {'node': r'v22\.\d+\.\d+', 'npm': r'\d+\.\d+\.\d+(?:[-+][\w.-]+)?',
+                   'tmux': r'tmux (?:next-)?\d+\.\d+.*', 'kitty': r'kitty \d+\.\d+.*'}.get(command, r'.*\d+\.\d+.*')
         try:
-            version = subprocess.run([node, '--version'], capture_output=True, text=True, timeout=5)
-            result = version.returncode == 0 and bool(re.fullmatch(r'v22\.\d+\.\d+', version.stdout.strip()))
+            probe = subprocess.run([executable, flag], stdin=subprocess.DEVNULL, capture_output=True,
+                                   text=True, timeout=5, env=dict(os.environ, PATH=paths))
+            result = probe.returncode == 0 and bool(re.fullmatch(pattern, probe.stdout.strip(), re.DOTALL))
         except (OSError, subprocess.SubprocessError, UnicodeError):
             pass
     if diagnostics.verbose:
@@ -79,10 +82,11 @@ def installed_runtime(row, required):
         print(f'row={row!r} required={required!r}', file=sys.stderr)
     paths = os.pathsep.join((str(Path.home() / '.local/bin'), os.environ.get('PATH', os.defpath)))
     result = {key for key, command in row.get('runtime_commands', {}).items()
-              if key in required and shutil.which(command, path=paths)}
+              if key in required and command_ready(command, paths)}
     result.update(key for key, files in row.get('runtime_files', {}).items()
                   if key in required and runtime_files_ready(key, files))
-    if row['name'] == 'linux_installations_setup' and 'nodejs' in required and has_nodejs_22(paths):
+    if (row['name'] == 'linux_installations_setup' and 'nodejs' in required
+            and command_ready('node', paths) and command_ready('npm', paths)):
         result.add('nodejs')
     if diagnostics.verbose:
         print(result, file=sys.stderr)
@@ -105,7 +109,7 @@ def installed_prerequisites(checkout, row, required):
         reported = required & {key for key, installed in states.items() if installed}
         if row['name'] == 'linux_installations_setup':
             reported.discard('nodejs')
-        result.update(reported.difference(row.get('runtime_files', {})))
+        result.update(reported.difference(row.get('runtime_files', {}), row.get('runtime_commands', {})))
     if diagnostics.verbose:
         print(result, file=sys.stderr)
     return result
@@ -187,10 +191,6 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
                 # Recognize existing native commands even when their installer
                 # checkout has never been cloned.
                 needed = needed - installed_runtime(row, needed)
-                if name == 'linux_installations_setup' and not (projects / name).exists():
-                    available = {key for key, command in (('tmux', 'tmux'), ('terminal', 'kitty'))
-                                 if shutil.which(command)}
-                    needed = needed - available
             if needed:
                 checkout = own[0][0] if own else ensure_checkout(row, projects, offline, dry_run)
                 missing = needed - installed_prerequisites(checkout, row, needed) - applied

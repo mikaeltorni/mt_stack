@@ -206,6 +206,10 @@ with tempfile.TemporaryDirectory(prefix='stack prerequisite menu ') as directory
     sudo = bin_dir/'sudo'
     sudo.write_text('#!/bin/sh\n[ "$1" = -- ] && shift\nexec "$@"\n')
     sudo.chmod(0o755)
+    for name in ('tmux', 'kitty'):
+        tool = bin_dir/name
+        tool.write_text(f'#!/bin/sh\n[ -f "$HUB_INSTALLED" ] && echo "{name} 3.2.1"\n')
+        tool.chmod(0o755)
     defaults = [row for row in json.loads((ROOT/'workstation.json').read_text())
                 if row['default_components']]
     for row in defaults:

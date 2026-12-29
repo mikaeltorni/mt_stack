@@ -49,6 +49,10 @@ with tempfile.TemporaryDirectory() as directory:
     projects = sandbox / 'projects'
     bin_dir = sandbox / 'bin'
     bin_dir.mkdir()
+    for name, key, flag in (('tmux', 'tmux', '-V'), ('kitty', 'terminal', '--version')):
+        binary = bin_dir / name
+        binary.write_text(f'#!/bin/sh\n[ "$1" = "{flag}" ] && [ -f "$HUB_STATE/{key}" ] && echo "{name} 3.2.1"\n')
+        binary.chmod(0o755)
     node = bin_dir / 'node'
     node.write_text('#!/bin/sh\ncat "$HUB_STATE/node-version"\n')
     node.chmod(0o755)
@@ -396,6 +400,14 @@ esac
     assert rejected.returncode == 2 and 'required components still absent: nodejs' in rejected.stderr, rejected.stderr
     assert calls.read_text().splitlines() == [f'{base} yes 1 --select nodejs'], calls.read_text()
     (sandbox / 'node-version').write_text('v22.1.0\n')
+    for broken in ('exit 19', 'echo invalid'):
+        npm.write_text(f'#!/bin/sh\n{broken}\n')
+        calls.unlink()
+        rejected = subprocess.run(select + ['linux_agent_command_center'], env=environment,
+                                  text=True, capture_output=True, timeout=10)
+        assert rejected.returncode == 2 and 'required components still absent: nodejs' in rejected.stderr, rejected
+        assert calls.read_text().splitlines() == [f'{base} yes 1 --select nodejs']
+    npm.write_text('#!/bin/sh\necho 10.0.0\n')
     fetch_owner = new_owners[0]
     seed = sandbox / 'seed'
     (projects / fetch_owner).rename(seed)
