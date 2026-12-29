@@ -107,10 +107,13 @@ check component names or defaults. Fetch one catalog with
 Removal and reconfiguration without IDs need that catalog and installed
 state. Partial query previews report how many unavailable owners were skipped.
 
-**Bulk install warning.** Both profiles include LUKS `encrypted_volume` in
-`--all`. Provisioning can erase the target device. Use `--default` for routine
-setup. If installation stops, earlier changes may remain. Run `--detect`
-with the same profile and check the failed owner's guide before retrying.
+**Sensitive component warnings.** Both profiles include LUKS `encrypted_volume` in
+`--all`. Provisioning can erase the target device. The optional Keyboard Workflows
+`key_logging` component records typed keys locally, including passwords. The hub
+prints a warning before either component is installed or reconfigured; uninstall
+does not show these provisioning warnings. Use `--default` for routine setup.
+If installation stops, earlier changes may remain. Run `--detect` with the same
+profile and check the failed owner's guide before retrying.
 
 Some published owner checkouts mark their bundled
 `.installer-support/safe_system_action.sh` executable during catalog queries.

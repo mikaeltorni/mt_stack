@@ -213,6 +213,10 @@ def execute_actions(actions, dry_run, manifest, projects, offline):
            (action != 'uninstall' and 'encrypted_volume' in (ids or ())))
            for _, action, ids, row in plan):
         print('Warning: encrypted_volume provisioning can erase a device. Check the target before confirming.', file=sys.stderr)
+    if any(row['name'] == 'linux_keyboard_workflows' and (action == 'all' or
+           (action != 'uninstall' and 'key_logging' in (ids or ())))
+           for _, action, ids, row in plan):
+        print('Warning: key_logging records typed keys locally, including passwords. Enable it only for short debugging sessions.', file=sys.stderr)
     if dry_run:
         missing = {row['name'] for path, _, _, row in plan if not path.exists()}
         if missing:
