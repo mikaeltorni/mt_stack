@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from owner_fixtures import ACC_INSTALL
+
 root = Path(__file__).resolve().parents[1]
 owner = 'linux_configuration_setup'
 with tempfile.TemporaryDirectory() as directory:
@@ -84,7 +86,7 @@ with tempfile.TemporaryDirectory() as directory:
 set -eu
 case "$1" in
   --list-components) printf 'optional\\tOptional\\ton\\n' ;;
-  --default) printf '%s\n' "${PWD##*/}" >> "$HUB_CALLS" ;;
+  --default) ''' + ACC_INSTALL + '''printf '%s\n' "${PWD##*/}" >> "$HUB_CALLS" ;;
   *) exit 91 ;;
 esac
 ''')
@@ -128,6 +130,7 @@ esac
     for variable in ('CODEX_CLAUDE_SETUP_DIR', 'WINDOW_SELECTION_INDICATOR_DIR', 'CODEX_TOKEN_COUNTER_DIR', 'PROGRAMMING_PROMPTS_DIR'):
         environment.pop(variable, None)
     for selection, expected in ((owners[0], owners[:1]), (owners[1], owners)):
+        (sandbox / 'home/.local/bin/worktree_behind.py').unlink(missing_ok=True)
         counter = sandbox / 'home/.local/bin/linux_codex_token_counter.py'
         counter.parent.mkdir(parents=True, exist_ok=True)
         counter.write_text('def read_rollout(path): ...\n')
@@ -143,6 +146,7 @@ esac
         assert {checkout.name for checkout in target.iterdir()} == set((*expected, *inputs))
         calls.unlink()
         counter.chmod(0o644)
+        (sandbox / "home/.local/bin/worktree_behind.py").unlink(missing_ok=True)
         failed = subprocess.run(selected, env=dict(environment, HUB_STALE_COUNTER='yes'),
                                 capture_output=True, text=True, timeout=10)
         assert failed.returncode == 2 and 'required components still absent: token_counter' in failed.stderr, failed.stderr
@@ -150,6 +154,7 @@ esac
         calls.unlink()
         counter.chmod(0o755)
         (target / 'linux_codex_token_counter_dep').rename(sandbox / (selection + '-saved'))
+        (sandbox / 'home/.local/bin/worktree_behind.py').unlink(missing_ok=True)
         repeated = subprocess.run([*command[:3], '--offline', *selected[4:]], env=environment,
                                   capture_output=True, text=True, timeout=10)
         assert repeated.returncode == 0, repeated.stderr

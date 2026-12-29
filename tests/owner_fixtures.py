@@ -25,3 +25,11 @@ def install_counter(counter):
     counter.write_text('def read_rollout(path): ...\ndef commit_activity(projects, now): ...\n')
     counter.chmod(0o755)
     print(None, file=sys.stderr)
+
+
+ACC_INSTALL = r"""
+if test "${PWD##*/}" = linux_agent_command_center && test "${HUB_STALE_ACC:-}" != yes; then
+    mkdir -p "$HOME/.local/bin"
+    printf 'raise RuntimeError("never import")\ndef compute_behind_count(path): ...\nclass WorktreeBehindCache: ...\n' > "$HOME/.local/bin/worktree_behind.py"
+fi
+"""

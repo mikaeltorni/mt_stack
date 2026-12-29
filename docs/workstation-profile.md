@@ -103,7 +103,7 @@ bash install.sh --workstation --fetch --select linux_keyboard_workflows
 Agent Command Center (ACC) runs independently. Selecting Linux Keyboard Workflows
 in the menu or with `--select` reuses ACC when its installed
 `worktree_behind.py` defines the lag calculation and cache used by Notes.
-The hub checks these declarations without running the module.
+The hub checks these declarations without running the module. It checks again before starting Keyboard Workflows and stops if the module is missing or incomplete.
 Otherwise the stack installs ACC first using its defaults. If you select both
 owners explicitly, the stack applies the chosen ACC components before Keyboard
 Workflows. `--offline` uses existing checkouts. The successor retains the

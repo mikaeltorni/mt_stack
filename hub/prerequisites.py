@@ -232,6 +232,33 @@ def require_installed_prerequisites(checkout, row, required):
         print(None, file=sys.stderr)
 
 
+def installed_owner_ready(row):
+    """Inspect the installed Python API required by Keyboard Workflows.
+    Parameters: row - prerequisite owner metadata.
+    Returns: whether the module declares the required function and class.
+    """
+    if diagnostics.verbose:
+        print(f'row={row!r}', file=sys.stderr)
+    result = provides_api(Path.home() / row['installed_file'], ('compute_behind_count',), ('WorktreeBehindCache',))
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
+    return result
+
+
+def require_owner_files(row, manifest):
+    """Check owner prerequisites immediately before applying a dependent.
+    Parameters: row - dependent metadata; manifest - ordered owner records.
+    Returns: None when all required modules are ready.
+    """
+    if diagnostics.verbose:
+        print(f'row={row!r} manifest={manifest!r}', file=sys.stderr)
+    for provider in manifest:
+        if provider['name'] in row.get('install_requires', ()) and not installed_owner_ready(provider):
+            raise ValueError(f"{provider['name']}: missing or incomplete {provider['installed_file']}")
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
+
+
 def include_install_prerequisites(actions, manifest, projects, offline, dry_run):
     """Add the default action for each missing prerequisite in profile order.
 
@@ -242,7 +269,7 @@ def include_install_prerequisites(actions, manifest, projects, offline, dry_run)
         print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     installing = {row['name'] for _, action, _, row in actions if action in ('install', 'all', 'reconfigure')}
     installed = {row['name'] for row in manifest if row.get('installed_file')
-                 and provides_api(Path.home() / row['installed_file'], ('compute_behind_count',), ('WorktreeBehindCache',))}
+                 and installed_owner_ready(row)}
     implied = set()
     for row in reversed(manifest):
         if row['name'] in installing:

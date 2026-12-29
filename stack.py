@@ -20,7 +20,7 @@ from hub.owners import (
 )
 from hub.prerequisites import (
     include_install_prerequisites, plan_required_actions, prepare_acc_install_inputs,
-    require_installed_prerequisites, validate_action,
+    require_installed_prerequisites, require_owner_files, validate_action,
 )
 from hub.profile import LUKS_OWNER, ROOT
 from hub.registry import inspect_registry, load_manifest, validate_selection
@@ -226,6 +226,8 @@ def execute_actions(actions, dry_run, manifest, projects, offline):
     prepare_acc_install_inputs(plan, projects, offline, dry_run)
     for owner, steps in groupby(plan, key=lambda step: step[3]['name']):
         for checkout, action, ids, row in steps:
+            if not dry_run and action != 'uninstall' and row.get('install_requires'):
+                require_owner_files(row, manifest)
             for command in owner_action_commands(checkout, action, ids, row):
                 print(shlex.join(command))
                 if not dry_run:

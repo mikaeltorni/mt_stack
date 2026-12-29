@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from owner_fixtures import init_owner, install_counter
+from owner_fixtures import ACC_INSTALL, init_owner, install_counter
 
 root = Path(__file__).resolve().parents[1]
 base = 'linux_installations_setup'
@@ -167,7 +167,7 @@ esac
             f'--list-components) printf "{metadata}" ;;\n'
             f'--detect) {detection} ;;\n'
             '*) test "${HUB_FAIL_OWNER:-}" != "${PWD##*/}" || exit 16; printf "%s %s %s %s\\n" "${PWD##*/}" "${HUB_ELEVATED:-no}" "$INSTALLER_NO_REBOOT" "$*" >> "$HUB_CALLS"; printf "%s\\n" "$ISC_RECEIPT_DIR" >> "$HUB_RECEIPT_PATHS"; '
-            + record_install + ' ;;\nesac\n'
+            + ACC_INSTALL + record_install + ' ;;\nesac\n'
         )
     prompts = projects / 'programming_prompts'
     (prompts / 'scripts').mkdir()
@@ -275,6 +275,13 @@ esac
     assert calls.read_text().splitlines() == ['linux_agent_command_center no 1 --default'], calls.read_text()
 
     calls.unlink()
+    installed_acc = sandbox / 'home/.local/bin/worktree_behind.py'
+    installed_acc.unlink()
+    incomplete = subprocess.run(select + ['linux_keyboard_workflows'], env=dict(environment, HUB_STALE_ACC='yes'),
+                                text=True, capture_output=True, timeout=10)
+    assert incomplete.returncode == 2 and 'worktree_behind.py' in incomplete.stderr, incomplete
+    assert calls.read_text().splitlines() == ['linux_agent_command_center no 1 --default']
+    calls.unlink()
     phrase = subprocess.run(select + ['linux_keyboard_workflows', '--components', 'optional'], env=environment, text=True, capture_output=True, timeout=10)
     assert phrase.returncode == 0, phrase.stderr
     assert calls.read_text().splitlines() == [
@@ -294,6 +301,7 @@ esac
     ], calls.read_text()
 
     calls.unlink()
+    installed_acc.unlink()
     reject_phrase = subprocess.run(select + ['linux_keyboard_workflows', '--components', 'unknown'], env=environment,
                                    text=True, capture_output=True, timeout=10)
     assert reject_phrase.returncode == 2 and not calls.exists(), reject_phrase.stderr
@@ -312,9 +320,7 @@ esac
     ], calls.read_text()
     calls.unlink()
 
-    installed_acc = sandbox / 'home/.local/bin/worktree_behind.py'
-    installed_acc.parent.mkdir(parents=True, exist_ok=True)
-    installed_acc.touch()
+    installed_acc.write_text('class WorktreeBehindCache: ...\n')
     stale_acc = subprocess.run(select + ['linux_keyboard_workflows'], env=environment,
                                text=True, capture_output=True, timeout=10)
     assert stale_acc.returncode == 0, stale_acc.stderr

@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import time
 
-from owner_fixtures import init_owner, install_counter
+from owner_fixtures import ACC_INSTALL, init_owner, install_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -167,7 +167,7 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
             '#!/bin/sh\ncase "$1" in\n'
             f'--list-components) printf %s "{metadata}" ;;\n'
             '--detect|--list-configurable-components) : ;;\n'
-            '--default|--select) printf "%s:%s\n" "${PWD##*/}" "$*" >> "$HUB_CALLS" ;;\n'
+            '--default|--select)' + ACC_INSTALL + 'printf "%s:%s\n" "${PWD##*/}" "$*" >> "$HUB_CALLS" ;;\n'
             'esac\n'
         )
     prompts = projects / 'programming_prompts'

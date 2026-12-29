@@ -216,7 +216,7 @@ You can also browse the [repositories tagged `mt-stack` on GitHub](https://githu
 | [`codex`](https://github.com/mikaeltorni/codex) | Public Codex fork: native CLI and Code Mode host build with fork-specific usage-limit features. |
 | [`programming_prompts`](https://github.com/mikaeltorni/programming_prompts) | Programming Prompts policies, plugins and skills; the source deployed for coding-agent CLIs and Cursor. |
 | [`linux_agent_command_center`](https://github.com/mikaeltorni/linux_agent_command_center) | Optional coding-agent command center: session tracker, monitoring and launch wrappers. |
-| [`linux_keyboard_workflows`](https://github.com/mikaeltorni/linux_keyboard_workflows) | Optional hotkey automation and agent-linked notes; installs after Agent Command Center. |
+| [`linux_keyboard_workflows`](https://github.com/mikaeltorni/linux_keyboard_workflows) | Optional hotkey automation and agent-linked notes; requires a verified Agent Command Center installation. |
 | [`linux_taskbar_agentic_coding_cli_status_bar`](https://github.com/mikaeltorni/linux_taskbar_agentic_coding_cli_status_bar) | GNOME panel indicator for coding-agent usage and rate limits, with a tmux debug console. |
 | [`linux_coding_agents_status_bar`](https://github.com/mikaeltorni/linux_coding_agents_status_bar) | Terminal status lines showing coding-agent CLI usage and limits. |
 | [`linux_codex_claude_code_tts_announcements`](https://github.com/mikaeltorni/linux_codex_claude_code_tts_announcements) | Standalone speech engine and spoken notifications for coding-agent events. |
