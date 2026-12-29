@@ -26,11 +26,12 @@ if flock -n "$XDG_RUNTIME_DIR/mt-stack-build.lock" true; then exit 1; fi
 echo "$*" >> "$MT_STACK_PROJECTS_DIR.calls"
 exit "${PROBE_STATUS:-0}"
 PROBE
-for phase in install-codex install-desktop install-all install-workstation install-workstation-all; do
+for phase in install-codex install-desktop install-five install-all install-workstation install-workstation-all; do
   bash "$tmp/tests/check_vm_stack.sh" "$phase"
 done
-[[ $(wc -l < "$tmp/projects.calls") == 7 ]]
-grep -Fx -- "--projects-dir $tmp/projects --offline --workstation" "$tmp/projects.calls"
+[[ $(wc -l < "$tmp/projects.calls") == 8 ]]
+[[ $(grep -Fxc -- "--projects-dir $tmp/projects --offline --select linux_codex_claude_code_setup,codex,linux_automatic_window_tiling,linux_taskbar_window_count,linux_taskbar_monitor" "$tmp/projects.calls") == 2 ]]
+grep -Fx -- "--projects-dir $tmp/projects --offline --workstation --default" "$tmp/projects.calls"
 grep -Fx -- "--projects-dir $tmp/projects --offline --workstation --all" "$tmp/projects.calls"
 status=0
 PROBE_STATUS=17 bash "$tmp/tests/check_vm_stack.sh" install-codex || status=$?

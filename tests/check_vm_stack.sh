@@ -59,12 +59,13 @@ PY
     done
     ;;
   install-workstation)
-    "${install[@]}" --workstation
+    "${install[@]}" --workstation --default
     ;;
   install-workstation-all)
     "${install[@]}" --workstation --all
     ;;
-  install-all)
+  install-five|install-all)
+    printf "Installing the historical five-owner selection only.\n" >&2
     "${install[@]}" --select linux_codex_claude_code_setup,codex,linux_automatic_window_tiling,linux_taskbar_window_count,linux_taskbar_monitor
     ;;
   install-codex)
@@ -117,7 +118,15 @@ PY
     python3 "$ROOT/tests/check_vm_code_mode.py"
     env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin bash -lc 'set -e; test "$(command -v codex)" = "$HOME/.local/bin/codex"; test "$(command -v codex-code-mode-host)" = "$HOME/.local/bin/codex-code-mode-host"; codex --version'
     ;;
+  workstation-focus-notifications)
+    [[ $(gsettings get org.gnome.desktop.wm.preferences focus-new-windows) == "'strict'" ]]
+    [[ $(gsettings get org.gnome.desktop.notifications show-banners) == true ]]
+    information="$(LC_ALL=C gnome-extensions info screenshot-no-notification@local)"
+    [[ $information == *'State: ACTIVE'* ]]
+    printf 'PASS: strict focus, general banners enabled and screenshot suppression active\n'
+    ;;
   workstation-installed)
+    MT_STACK_VM_TEST=1 bash "$ROOT/tests/check_vm_stack.sh" workstation-focus-notifications
     MT_STACK_VM_TEST=1 bash "$ROOT/tests/check_vm_stack.sh" workstation-panel
     for uuid in task-workspaces@local active-monitor-placement@local monitor-window-hotkeys@local \
       workspace-number-indicator@local window-move-resize@local automatic-window-tiling@local \
@@ -233,7 +242,7 @@ print('PASS: every workspace reserves space only at the bottom of the display')
 PY
     ;;
   *)
-    printf 'Usage: MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh [discovery|install-desktop|install-codex|install-all|install-workstation|install-workstation-all|installed|workstation-panel|workstation-installed]\n' >&2
+    printf 'Usage: MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh [discovery|install-desktop|install-codex|install-five|install-all|install-workstation|install-workstation-all|installed|workstation-panel|workstation-focus-notifications|workstation-installed]\n' >&2
     exit 2
     ;;
 esac
