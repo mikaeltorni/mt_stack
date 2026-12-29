@@ -60,3 +60,20 @@ with tempfile.TemporaryDirectory(prefix='stack routes ') as directory:
                 assert f'{key}={expected}' in result.stdout, result.stdout
         assert not projects.exists()
 print('PASS: both profiles prepare Node for Cline and pass the same ACC checkout to Keyboard Workflows')
+
+with tempfile.TemporaryDirectory() as directory:
+    projects = Path(directory)/'empty'
+    owner = 'linux_window_selection_indicator'
+    cmd = ['bash', str(root/'install.sh'), '--projects-dir', str(projects), '--workstation','--fetch','--dry-run']
+    for args, code, notice in (
+        (['--select',owner,'--components','made_up_id'],0,'unverified'),
+        (['--uninstall',owner],2,'cannot determine installed components'),
+        (['--reconfigure',owner],2,'cannot determine installed components'),
+        (['--detect'],0,'25 unavailable'),
+        (['--export-selection'],0,'25 unavailable'),
+        (['--all'],0,'encrypted_volume'),
+    ):
+        result = subprocess.run(cmd+args, text=True, capture_output=True, timeout=10)
+        assert result.returncode == code and notice in result.stderr, (args,result.stderr)
+        assert 'PosixPath' not in result.stderr and not projects.exists()
+print('PASS: incomplete previews and bulk provisioning are clearly identified')
