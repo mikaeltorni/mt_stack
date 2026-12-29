@@ -1,0 +1,83 @@
+{
+  "linux_installations_setup": [
+    "git",
+    "curl",
+    "gpg",
+    "jq",
+    "tmux",
+    "gnome_tooling",
+    "build_tools",
+    "python_runtime",
+    "desktop_utils",
+    "terminal"
+  ],
+  "linux_task_workspaces": [
+    "task_workspaces"
+  ],
+  "linux_active_monitor_placement": [
+    "active_monitor_placement"
+  ],
+  "linux_monitor_window_hotkeys": [
+    "monitor_window_hotkeys"
+  ],
+  "linux_hotkey_setup": [
+    "screenshot",
+    "workspace_behavior",
+    "workspace_switch_1",
+    "workspace_switch_2",
+    "workspace_switch_3",
+    "workspace_switch_4",
+    "workspace_switch_5",
+    "workspace_switch_6",
+    "workspace_switch_7",
+    "workspace_switch_8",
+    "workspace_move_modifier",
+    "window_placement_tiling"
+  ],
+  "linux_workspaces_setup": [
+    "workspace_send_mode",
+    "workspace_popup"
+  ],
+  "linux_hotkey_window_tools": [
+    "move_hotkey",
+    "resize_hotkey",
+    "open_kitty_sort_hotkey"
+  ],
+  "linux_automatic_window_tiling": [
+    "keybinding",
+    "per_app_widths",
+    "portrait_stacking"
+  ],
+  "linux_taskbar_window_count": [
+    "badge_position",
+    "count_threshold",
+    "workspace_scope",
+    "badge_appearance"
+  ],
+  "linux_taskbar_monitor": [
+    "rm_refresh_interval",
+    "rm_gradient_colors",
+    "rm_vram",
+    "rm_per_disk",
+    "rm_panel_spacing",
+    "rm_hide_eth_icon",
+    "rm_process_popup"
+  ],
+  "linux_programming_setup": [
+    "cursor",
+    "cursor_extensions",
+    "cursor_skills"
+  ],
+  "linux_configuration_setup": [
+    "clock_calendar",
+    "dark_mode",
+    "favorites",
+    "terminal_theme",
+    "kitty_defaults",
+    "tmux_defaults",
+    "dash_to_panel"
+  ],
+  "linux_window_selection_indicator": [
+    "outline"
+  ]
+}
