@@ -1,5 +1,6 @@
 """Speak the installer protocol of one external owner."""
 import os
+import signal
 import subprocess
 import sys
 
@@ -8,6 +9,8 @@ from hub import diagnostics
 from hub.arguments import parse_identifier
 from hub.profile import LUKS_OWNER
 from hub.registry import validate_selection
+
+QUERY_TIMEOUT = 30
 
 LUKS_ENVIRONMENT = (
     'LKS_TARGET_DEVICE', 'LKS_CONFIRM_DEVICE', 'LKS_PASSPHRASE_FILE',
@@ -230,8 +233,23 @@ def query_owner(checkout, row, flag, optional=False):
     command = (owner_command(checkout, row, [flag], elevated=True) if luks_detection
                else ['bash', str(checkout/row['installer']), flag])
     command = apply_owner_mode(command, environment)
-    reply = subprocess.run(command, cwd=checkout,
-                           text=True, capture_output=True, env=environment)
+    # Keep interactive sudo on the terminal. Isolate other queries so a
+    # stalled helper cannot outlive its owner or keep the output pipes open.
+    with subprocess.Popen(command, cwd=checkout, text=True, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, env=environment,
+                          start_new_session=not luks_detection) as process:
+        try:
+            stdout, stderr = process.communicate(timeout=QUERY_TIMEOUT)
+        except subprocess.TimeoutExpired as error:
+            if luks_detection:
+                process.kill()
+            else:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            raise ValueError(f"{row['name']} {flag} timed out after {QUERY_TIMEOUT} seconds") from error
+        reply = subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
     result = validate_query_result(reply, optional)
     if diagnostics.verbose:
         print(result, file=sys.stderr)

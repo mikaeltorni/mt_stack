@@ -257,6 +257,10 @@ installation unapplied.
 All owner repositories and the Programming Prompts source are public.
 Individual coding providers may still require their own login.
 
+### Why did an owner query time out?
+
+MT Stack waits up to 30 seconds for each metadata command. Run the reported command in that owner’s checkout to diagnose the delay.
+
 ### Does MT Stack update repositories I already cloned?
 
 MT Stack checks the origin of each existing checkout and uses its current
