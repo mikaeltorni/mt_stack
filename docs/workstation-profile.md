@@ -26,8 +26,11 @@ public. Individual owners can download packages and assets during installation.
 Linux CLI Setup looks for Programming Prompts under the selected checkout
 parent. Agent Command Center looks there for the window selection indicator.
 Linux Configuration Setup reads favorite metadata from the Linux Installations
-Setup checkout under that parent. Use `PROGRAMMING_PROMPTS_DIR`,
-`WINDOW_SELECTION_INDICATOR_DIR`, or `LIS_INSTALL_SH` to override those paths.
+Setup checkout under that parent. Cursor skills use `PGS_PROJECTS_DIR`,
+`PGS_PROGRAMMING_PROMPTS_DIR`, and `PGS_CURSOR_SKILLS_REPOS`; their legacy
+aliases are `PROJECTS_DIR`, `PROGRAMMING_PROMPTS_DIR`, and
+`CURSOR_SKILLS_REPOS`. For other paths, use `PROGRAMMING_PROMPTS_DIR`,
+`WINDOW_SELECTION_INDICATOR_DIR`, or `LIS_INSTALL_SH`.
 
 `--default` installs base Ubuntu packages first. Task Workspaces provisions
 Rust before the native monitor, hotkey and workspace helpers. The hub

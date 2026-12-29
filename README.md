@@ -158,6 +158,9 @@ for checkouts kept somewhere other than the default projects folder.
 | --- | --- | --- |
 | `MT_STACK_PROJECTS_DIR` | `~/projects` | Folder that holds the project checkouts. `--projects-dir PATH` overrides it. |
 | `PROGRAMMING_PROMPTS_DIR` | `programming_prompts` in the projects folder | Prompts and skills source for Linux CLI Setup and Agent Command Center. |
+| `PGS_PROJECTS_DIR` | `MT_STACK_PROJECTS_DIR` | Projects folder used by Linux Programming Setup's Cursor skills. `PROJECTS_DIR` remains a compatibility alias. |
+| `PGS_PROGRAMMING_PROMPTS_DIR` | `programming_prompts` in the projects folder | Cursor skills source used by Linux Programming Setup. `PROGRAMMING_PROMPTS_DIR` is also accepted as a compatibility alias. |
+| `PGS_CURSOR_SKILLS_REPOS` | All fetched owners in the workstation profile | Repositories that receive Cursor skills. `CURSOR_SKILLS_REPOS` remains a compatibility alias. |
 | `CODEX_TOKEN_COUNTER_DIR` | `linux_codex_token_counter_dep` in the projects folder | Token counter used by Agent Command Center. |
 | `CODEX_CLAUDE_SETUP_DIR` | `linux_codex_claude_code_setup` in the projects folder | Linux CLI Setup checkout used by Agent Command Center. |
 | `WINDOW_SELECTION_INDICATOR_DIR` | `linux_window_selection_indicator` in the projects folder | Window outline checkout used by Agent Command Center. |
