@@ -136,7 +136,7 @@ def validate_cursor_source(checkout, action, ids, row, dry_run):
     Returns: None after validating or warning about a missing catalog.
     """
     if diagnostics.verbose:
-        print(f'checkout={checkout!r} action={action!r} ids={ids!r} row={row!r} dry_run={dry_run!r}', file=sys.stderr)
+        print(f'checkout={checkout!r} action={action!r} ids={ids!r} row={row["name"]!r} dry_run={dry_run!r}', file=sys.stderr)
     environment = row['environment']
     if (environment['PGS_OFFLINE'] == '1' and action != 'uninstall'
             and 'cursor_skills' in selected_components(checkout, action, ids, row)):
@@ -159,7 +159,7 @@ def order_lifecycle_actions(by_owner, manifest):
     Returns: ordered actions preserving unrelated removal order when possible.
     """
     if diagnostics.verbose:
-        print(f'by_owner={by_owner!r} manifest={manifest!r}', file=sys.stderr)
+        print(f'by_owner={len(by_owner)} manifest={len(manifest)}', file=sys.stderr)
     providers = {}
     removals = []
     installs = []
@@ -181,7 +181,7 @@ def order_lifecycle_actions(by_owner, manifest):
         result.append(removals.pop(ready))
     result.extend(installs)
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f'actions={len(result)}', file=sys.stderr)
     return result
 
 
@@ -270,7 +270,7 @@ def installed_owner_ready(row):
     Returns: whether the module declares the required function and class.
     """
     if diagnostics.verbose:
-        print(f'row={row!r}', file=sys.stderr)
+        print(f'row={row["name"]!r}', file=sys.stderr)
     result = provides_api(Path.home() / row['installed_file'], ('compute_behind_count',), ('WorktreeBehindCache',))
     if diagnostics.verbose:
         print(result, file=sys.stderr)
@@ -283,7 +283,7 @@ def require_owner_files(row, manifest):
     Returns: None when all required modules are ready.
     """
     if diagnostics.verbose:
-        print(f'row={row!r} manifest={manifest!r}', file=sys.stderr)
+        print(f'row={row["name"]!r} manifest={len(manifest)}', file=sys.stderr)
     for provider in manifest:
         if provider['name'] in row.get('install_requires', ()) and not installed_owner_ready(provider):
             raise ValueError(f"{provider['name']}: missing or incomplete {provider['installed_file']}")
