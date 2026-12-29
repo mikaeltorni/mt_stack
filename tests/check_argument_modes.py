@@ -116,3 +116,15 @@ with tempfile.TemporaryDirectory() as directory:
         assert component in result.stdout, (selection, result.stdout)
         assert component in result.stderr and concern in result.stderr, (selection, result.stderr)
 print('PASS: sensitive optional components receive warnings before planned owner actions')
+
+with tempfile.TemporaryDirectory() as directory:
+    projects = Path(directory)/'absent-projects'
+    command = ['bash', str(root/'install.sh'), '--projects-dir', str(projects), '--dry-run']
+    owner = 'linux_codex_claude_code_setup'
+    for arguments in (['--list-comp', owner], ['--sel', owner], ['--all', '--all'],
+                      ['--list', '--list'], ['--select', owner, '--select', 'linux_taskbar_monitor'],
+                      ['--select='+owner, '--select', owner], ['--select='+owner, '--select='+owner]):
+        result = subprocess.run(command+arguments, text=True, capture_output=True, timeout=10)
+        assert result.returncode == 2 and 'usage:' in result.stderr, (arguments, result.returncode, result.stderr)
+        assert not result.stdout and not projects.exists(), arguments
+print('PASS: action flags require complete names and reject repeated selectors')
