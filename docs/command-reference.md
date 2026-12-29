@@ -45,7 +45,8 @@ bash install.sh --offline --select linux_taskbar_window_count
 `--projects-dir PATH` chooses an external checkout parent; the
 `MT_STACK_PROJECTS_DIR` environment variable supplies its default. Checkouts inside
 the hub, including symlinks resolving inside it, are rejected. `--offline`
-requires existing checkouts. `--dry-run` previews clone and installation actions.
+requires existing checkouts. For Cursor skills, prepare the `skills` directory under
+`PGS_PROGRAMMING_PROMPTS_DIR` before applying. `--dry-run` previews clone and installation actions.
 The hub can still query component catalogs and installed state from existing
 owners. `--help` / `-h` lists flags.
 

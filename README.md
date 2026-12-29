@@ -162,6 +162,7 @@ for checkouts kept somewhere other than the default projects folder.
 | --- | --- | --- |
 | `MT_STACK_PROJECTS_DIR` | `~/projects` | Folder that holds the project checkouts. `--projects-dir PATH` overrides it. |
 | `PROGRAMMING_PROMPTS_DIR` | `programming_prompts` in the projects folder | Prompts and skills source for Linux CLI Setup and Agent Command Center. |
+| `PGS_OFFLINE` | `0` | Set to `1` to require a local `programming_prompts/skills` directory for Cursor skills. The hub sets this for `--offline` and for `--workstation` without `--fetch`. |
 | `PGS_PROJECTS_DIR` | `MT_STACK_PROJECTS_DIR` | Projects folder used by Linux Programming Setup's Cursor skills. `PROJECTS_DIR` remains a compatibility alias. |
 | `PGS_PROGRAMMING_PROMPTS_DIR` | `programming_prompts` in the projects folder | Cursor skills source used by Linux Programming Setup. `PROGRAMMING_PROMPTS_DIR` is also accepted as a compatibility alias. |
 | `PGS_CURSOR_SKILLS_REPOS` | All owners in the selected profile | Repositories that receive Cursor skills. `CURSOR_SKILLS_REPOS` remains a compatibility alias. |

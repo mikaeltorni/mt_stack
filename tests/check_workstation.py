@@ -108,6 +108,7 @@ with tempfile.TemporaryDirectory() as directory:
         context_check = (
             '''
 case "$*" in
+  "--select cursor_skills") test "$PGS_OFFLINE" = 1 || exit 18 ;;
   "--select cursor_extensions,cursor_skills"|--detect)
     test "$PGS_PROJECTS_DIR" = "${HUB_PGS_PROJECTS:-$HUB_PROJECTS}" &&
       test "$PGS_PROGRAMMING_PROMPTS_DIR" = "${HUB_PGS_PROMPTS:-$HUB_PROJECTS/programming_prompts}" &&
@@ -167,6 +168,17 @@ esac
     prompts = projects / 'programming_prompts'
     (prompts / 'scripts').mkdir()
     (prompts / 'scripts/global_instructions.py').touch()
+    offline_cursor = command + ['--offline', '--select', 'linux_programming_setup',
+                                '--components', 'cursor_skills']
+    for flags, status in (([], 2), (['--dry-run'], 0)):
+        result = subprocess.run(offline_cursor + flags, env=environment, text=True, capture_output=True, timeout=10)
+        assert result.returncode == status and str(prompts/'skills') in result.stderr, result
+        assert not calls.exists(), result
+    (prompts/'skills').mkdir()
+    result = subprocess.run(offline_cursor, env=environment, text=True, capture_output=True, timeout=10)
+    assert result.returncode == 0 and calls.read_text().endswith('--select cursor_skills\n'), result
+    calls.unlink()
+    receipt_paths.unlink()
     preview = subprocess.run(command + ['--workstation', '--default', '--dry-run'], env=environment, text=True, capture_output=True, timeout=10)
     assert preview.returncode == 0 and not calls.exists(), preview.stderr
     assert preview.stdout.splitlines()[0].startswith('sudo -- env '), preview.stdout
@@ -208,6 +220,7 @@ esac
         HUB_PGS_PROMPTS=str(sandbox / 'custom prompts'),
         HUB_PGS_REPOS='custom_repo another_repo',
     )
+    (sandbox / "custom prompts/skills").mkdir(parents=True)
     result = subprocess.run(command + ['--workstation', '--select', 'linux_programming_setup',
                                         '--components', 'cursor_extensions,cursor_skills'],
                             env=custom_cursor_environment, text=True, capture_output=True, timeout=10)

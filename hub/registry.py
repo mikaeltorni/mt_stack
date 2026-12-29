@@ -45,6 +45,7 @@ def load_manifest(workstation, projects, offline):
                             or os.environ.get('CURSOR_SKILLS_REPOS')
                             or ' '.join(owner['name'] for owner in result if not owner.get('dependency_only')))
             row['environment'] = {
+                'PGS_OFFLINE': '1' if offline else os.environ.get('PGS_OFFLINE', '0'),
                 'PGS_PROJECTS_DIR': projects_dir,
                 'PGS_PROGRAMMING_PROMPTS_DIR': prompts_dir,
                 'PGS_CURSOR_SKILLS_REPOS': skills_repos,

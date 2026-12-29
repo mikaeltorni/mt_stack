@@ -126,6 +126,29 @@ def validate_prerequisite_removal(owner, removed, required):
         print(None, file=sys.stderr)
 
 
+def validate_cursor_source(checkout, action, ids, row, dry_run):
+    """Check that an offline Cursor skills selection has a local catalog.
+    Parameters: checkout - owner path; action - requested operation; ids - selected IDs or defaults; row - owner metadata; dry_run - preview without applying.
+    Returns: None after validating or warning about a missing catalog.
+    """
+    if diagnostics.verbose:
+        print(f'checkout={checkout!r} action={action!r} ids={ids!r} row={row!r} dry_run={dry_run!r}', file=sys.stderr)
+    environment = row['environment']
+    if (environment['PGS_OFFLINE'] == '1' and action != 'uninstall'
+            and 'cursor_skills' in selected_components(checkout, action, ids, row)):
+        skills = Path(environment['PGS_PROGRAMMING_PROMPTS_DIR']) / 'skills'
+        if not skills.is_absolute():
+            skills = checkout / skills
+        if not skills.is_dir():
+            message = (f'Offline cursor_skills requires {skills}. Prepare programming_prompts '
+                       'or set PGS_PROGRAMMING_PROMPTS_DIR to an existing checkout.')
+            if not dry_run:
+                raise ValueError(message)
+            print(message, file=sys.stderr)
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
+
+
 def plan_required_actions(actions, manifest, projects, offline, dry_run):
     """Include each missing prerequisite once and keep it ahead of its consumers.
 
@@ -136,6 +159,8 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
         print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     by_owner = {}
     for action in actions:
+        if action[3]['name'] == 'linux_programming_setup':
+            validate_cursor_source(*action, dry_run)
         by_owner.setdefault(action[3]['name'], []).append(action)
     required = {}
     verify = {}
