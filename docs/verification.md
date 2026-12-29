@@ -52,8 +52,16 @@ The November run covered 55 defaults. Compared with `f5a6758`, the current
 profile adds `hide_notification_banners` and `new_window_focus`. To verify
 the new profile, repeat the install on a disposable guest and run
 `MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh workstation-installed` after each pass.
-Record the hub and owner revisions, then test notification and focus behavior
-separately from detection.
+Record the hub and owner revisions. The standalone
+`MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh workstation-focus-notifications`
+phase checks strict window focus, general banners enabled and the active
+screenshot suppression extension. It also runs during `workstation-installed`.
+
+Verify visible behavior separately on the guest. With a text editor focused,
+launch Kitty from a delayed command and confirm typing still reaches the editor.
+Take a GNOME screenshot and confirm no screenshot banner appears. Then run
+`notify-send "VM banner control"` and confirm the ordinary banner appears.
+Record each result separately from component detection and settings checks.
 
 The recorded Ubuntu 24.04.5 GNOME 46 X11 run used `ssh -T` for remote commands.
 The [Ubuntu rerun record](../MIGRATION.md#no-tty-ubuntu-rerun-on-2026-11-26)
@@ -92,7 +100,10 @@ verified through `codex features list`. Authenticated model requests and actual
 usage-limit/reset events were not exercised.
 
 Use these saved runners **inside a disposable Ubuntu GNOME VM**, after installing
-the owners' documented prerequisites and checking out the prepared owner commits:
+the owners' documented prerequisites and checking out the prepared owner commits.
+Use a fresh guest with stock owner settings for the menu check. It reads back
+the Kitty width (1300 pixels), badge corner (bottom right) and monitor update
+interval (0.5 seconds) after applying each selection.
 
 ```bash
 bash tests/check_vm_limits.sh

@@ -11,6 +11,14 @@ assert os.environ.get('MT_STACK_VM_TEST') == '1', 'Run only inside the disposabl
 root = Path(__file__).resolve().parents[1]
 owners = {'linux_automatic_window_tiling': 'per_app_widths',
           'linux_taskbar_window_count': 'badge_position', 'linux_taskbar_monitor': 'rm_refresh_interval'}
+# The disposable guest uses the owners' stock settings.
+settings = {
+    'per_app_widths': ('automatic-window-tiling@local', 'automatic-window-tiling',
+                       'application-preferred-widths', "['kitty:1300']"),
+    'badge_position': ('workspace-window-count@local', 'workspace-window-count',
+                       'badge-position', "'bottom-right'"),
+    'rm_refresh_interval': ('Resource_Monitor@Ory0n', 'resource-monitor', 'refreshtime', '0.5'),
+}
 environment = dict(os.environ, TERM='xterm-256color')
 for owner, component in owners.items():
     master, slave = pty.openpty()
@@ -53,4 +61,11 @@ for owner, component in owners.items():
             os.killpg(process.pid, signal.SIGTERM)
             process.wait(timeout=10)
         os.close(master)
+    uuid, schema, key, expected = settings[component]
+    schemas = Path.home()/'.local/share/gnome-shell/extensions'/uuid/'schemas'
+    actual = subprocess.check_output(
+        ['gsettings', '--schemadir', schemas, 'get', 'org.gnome.shell.extensions.'+schema, key],
+        text=True, timeout=10,
+    ).strip()
+    assert actual == expected, (owner, key, expected, actual)
     print(f'PASS: {owner} menu applies {component} through the hub')
