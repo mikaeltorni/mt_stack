@@ -228,7 +228,8 @@ You can also browse the [repositories tagged `mt-stack` on GitHub](https://githu
 ## Related Linux setup projects
 
 - [Repository SEO Optimization](https://github.com/mikaeltorni/repo_seo_optimization) keeps the
-  scorecards used to review these repositories. It has nothing to install.
+  scorecards used to review these repositories. It is recorded as a metadata-only
+  maintenance link and has no installer or selectable components.
 - [Linux Discord Rich Presence](https://github.com/mikaeltorni/linux_discord_rich_presence) shows
   coding-agent activity in Discord. Install it from its own repository.
 - [Git folder counts](https://github.com/mikaeltorni/linux_git_folder_counts) shows Git commit counts

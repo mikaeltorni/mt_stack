@@ -58,6 +58,10 @@ bash install.sh --offline --configure linux_taskbar_monitor
 
 The hub's complete interface is:
 
+The public repository registry also contains `repo_seo_optimization` as a
+metadata-only maintenance link. It has no `install.sh`, is not listed as an
+installable owner, and is never fetched by installer commands.
+
 | Form | Behavior |
 | --- | --- |
 | `bash install.sh`, `--menu` | Shared repository/component selection; no arguments use defaults without a terminal. |

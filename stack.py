@@ -144,7 +144,7 @@ def choose_repositories(manifest, projects, offline, dry_run):
     snapshots = []
     owners = {}
     for row, checkout in aggregate_checkouts(manifest, projects, offline, dry_run):
-        records = read_owner_snapshot(checkout, row) if (checkout / row['installer']).is_file() else []
+        records = read_owner_snapshot(checkout, row) if row.get('kind') != 'metadata' and (checkout / row['installer']).is_file() else []
         owners[row['name']] = (row, checkout, records)
         snapshots.append({'name': row['name'], 'label': row['name'] + ' — ' + row['purpose'], 'enabled': row['default'], 'checkout': str(checkout), 'components': records})
     with tempfile.TemporaryDirectory(prefix='mt-stack-menu-') as directory:
