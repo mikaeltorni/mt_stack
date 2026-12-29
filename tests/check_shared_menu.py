@@ -108,12 +108,19 @@ esac
     calls = temporary / 'calls'
     env = dict(PATH=os.environ['PATH'], USER=os.environ.get('USER','mk'), HOME=str(temporary/'home'), HUB_CALLS=str(calls), HUB_CONFIG_CALLS=str(temporary/'configured'), TERM='xterm', LANG='C.UTF-8')
     flag = '--list-configurable-components'
-    for diagnostic in ('configuration unavailable', 'unknown option: --other'):
+    usage = ('usage: install_fork.py [--home HOME]\n'
+             '                       [--help | --list-components | --export-selection | --detect | '
+             '--default | --all | --select COMPONENTS | --reconfigure COMPONENTS | --uninstall COMPONENTS]\n')
+    error = 'install_fork.py: error: unrecognized arguments: '
+    for diagnostic in ('configuration unavailable', 'unknown option: --other',
+                       usage + error + '--other', usage + error + flag + ' --extra',
+                       'configuration unavailable\n' + usage + error + flag):
         code, output = run_menu(projects, dict(env, QUERY_ERROR=diagnostic), [])
-        assert code == 2 and diagnostic.encode() in output and not calls.exists(), (diagnostic, output)
-    code, output = run_menu(projects, dict(env, QUERY_ERROR=f'unknown option: {flag}'),
-                            [(b'Installation Components', b'q')])
-    assert code == 0 and not calls.exists(), output
+        assert code == 2 and diagnostic.splitlines()[-1].encode() in output and not calls.exists(), (diagnostic, output)
+    for diagnostic in (f'unknown option: {flag}', usage + error + flag):
+        code, output = run_menu(projects, dict(env, QUERY_ERROR=diagnostic),
+                                [(b'Installation Components', b'q')])
+        assert code == 0 and not calls.exists(), (diagnostic, output)
     # First owner: deselect alpha and select beta. Second owner: select alpha.
     code, output = run_menu(projects, env, [
         (b'Installation Components', b'\x1b[B\x1b[C'),
