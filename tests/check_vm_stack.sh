@@ -59,7 +59,7 @@ PY
     done
     ;;
   install-workstation)
-    "${install[@]}" --workstation
+    "${install[@]}" --workstation --default
     ;;
   install-workstation-all)
     "${install[@]}" --workstation --all

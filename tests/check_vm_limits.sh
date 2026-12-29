@@ -30,7 +30,7 @@ for phase in install-codex install-desktop install-all install-workstation insta
   bash "$tmp/tests/check_vm_stack.sh" "$phase"
 done
 [[ $(wc -l < "$tmp/projects.calls") == 7 ]]
-grep -Fx -- "--projects-dir $tmp/projects --offline --workstation" "$tmp/projects.calls"
+grep -Fx -- "--projects-dir $tmp/projects --offline --workstation --default" "$tmp/projects.calls"
 grep -Fx -- "--projects-dir $tmp/projects --offline --workstation --all" "$tmp/projects.calls"
 status=0
 PROBE_STATUS=17 bash "$tmp/tests/check_vm_stack.sh" install-codex || status=$?
