@@ -30,20 +30,24 @@ def query(directory, command):
     return result.stdout
 
 
-def discover(name, selectable):
-    """Compare the original owner fields with the hub's forwarded listing.
-    Parameters: name - registered checkout name, selectable - whether the hub exposes it.
+def discover(name, selectable, overrides):
+    """Check that the hub applies only the registered default overrides.
+    Parameters: name - registered checkout name, selectable - whether the hub exposes it, overrides - profile defaults or None.
     Returns: component IDs mapped to their standalone defaults.
     """
-    print(f"name={name} selectable={selectable}", file=sys.stderr)
+    print(f"name={name} selectable={selectable} overrides={overrides}", file=sys.stderr)
     routed = query(ROOT, [*HUB, "--list-components", name]) if selectable else None
     direct = query(PROJECTS / name, ["bash", "install.sh", "--list-components"])
-    assert routed is None or routed == direct, name
     fields = [line.split("\t") for line in direct.splitlines()]
     assert fields and all(len(row) >= 3 and row[0] and row[2] in ("on", "off")
                           for row in fields), name
     defaults = {row[0]: row[2] == "on" for row in fields}
     assert len(fields) == len(defaults), name
+    if routed is not None:
+        if overrides is not None:
+            for row in fields:
+                row[2] = "on" if row[0] in overrides else "off"
+        assert [line.split("\t") for line in routed.splitlines()] == fields, name
     print(defaults, file=sys.stderr)
     return defaults
 
@@ -55,7 +59,8 @@ owners = {row["name"]: not row.get("dependency_only") for row in linked
 catalog = {}
 failures = {}
 with ThreadPoolExecutor(max_workers=min(MAX_QUERIES, len(owners))) as pool:
-    jobs = {pool.submit(discover, name, selectable): name for name, selectable in owners.items()}
+    jobs = {pool.submit(discover, row["name"], owners[row["name"]], row.get("default_components")):
+            row["name"] for row in linked if row["name"] in owners}
     for job in as_completed(jobs):
         name = jobs[job]
         if job.exception():
@@ -87,7 +92,7 @@ for profile, flags in ((linked, []), (workstation, ["--workstation"])):
             assert owners[provider], (name, provider)
         expected[name] = {
             "enabled": int(bool(overrides) if flags else row["default"]),
-            "components": {key: {"on": int(key in overrides if overrides else default),
+            "components": {key: {"on": int(key in overrides if "default_components" in row else default),
                                  "uninstall": 0} for key, default in direct.items()},
         }
     assert exported["repos"] == expected, (flags, [name for name in expected.keys() | exported["repos"].keys()

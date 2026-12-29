@@ -22,7 +22,7 @@ MT_STACK_PROJECTS_DIR="$HOME/projects" python3 tests/check_owner_contracts.py
 
 The check runs each owner’s component listing in a temporary home and compares
 it with offline hub discovery. It validates prerequisite IDs and both profiles’
-selection exports, including explicit default overrides. The token counter
+selection exports. An explicit empty default list turns every component off. The token counter
 provides a prerequisite only. The SEO repository has no installer components.
 Missing installer checkouts fail the check. It never requests an install or fetch.
 
