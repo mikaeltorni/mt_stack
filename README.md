@@ -144,7 +144,7 @@ git -C ~/projects/linux_taskbar_monitor pull --ff-only
 bash install.sh --reconfigure linux_taskbar_monitor
 ```
 
-Repeat the last two commands for each project you use. `--reconfigure` applies the parts that are already installed. For a project from the desktop profile, add `--workstation`. If `git pull` reports local changes, save or commit them first.
+Repeat the last two commands for each project you use. `--reconfigure` applies the parts that are already installed. To narrow the selection, pass `--components` with at least one installed component ID. For a project from the desktop profile, add `--workstation`. If `git pull` reports local changes, save or commit them first.
 
 Updated GNOME extensions may need a new login before the new version loads.
 
