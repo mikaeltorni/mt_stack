@@ -30,7 +30,9 @@ Setup checkout under that parent. Cursor skills use `PGS_PROJECTS_DIR`,
 `PGS_PROGRAMMING_PROMPTS_DIR`, and `PGS_CURSOR_SKILLS_REPOS`; their legacy
 aliases are `PROJECTS_DIR`, `PROGRAMMING_PROMPTS_DIR`, and
 `CURSOR_SKILLS_REPOS`. For other paths, use `PROGRAMMING_PROMPTS_DIR`,
-`WINDOW_SELECTION_INDICATOR_DIR`, or `LIS_INSTALL_SH`.
+`WINDOW_SELECTION_INDICATOR_DIR`, or `CFG_LIS_INSTALL_SH`. The older
+`LIS_INSTALL_SH` name remains accepted as a compatibility alias. These
+overrides apply to the public and workstation profiles.
 
 `--default` installs base Ubuntu packages first. Task Workspaces provisions
 Rust before the native monitor, hotkey and workspace helpers. The hub
