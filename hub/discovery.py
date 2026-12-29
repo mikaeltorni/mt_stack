@@ -1,11 +1,14 @@
 """Collect independent, read-only owner metadata in registry order."""
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import sys
+from threading import Event
+from time import monotonic
 
 from hub import diagnostics
-from hub.owners import read_components, read_owner_snapshot, read_owner_states
+from hub.owners import read_components, read_owner_snapshot, read_owner_states, set_query_scope
 
 MAX_OWNER_READERS = 4
+DISCOVERY_TIMEOUT = 60
 
 
 def read_metadata(row, checkout, mode):
@@ -37,10 +40,12 @@ def discover_owners(checkouts, mode):
         print(f'checkouts={checkouts!r} mode={mode!r}', file=sys.stderr)
     results, errors = {}, {}
     if checkouts:
-        pool = ThreadPoolExecutor(max_workers=min(MAX_OWNER_READERS, len(checkouts)))
+        deadline, cancelled = monotonic() + DISCOVERY_TIMEOUT, Event()
+        pool = ThreadPoolExecutor(max_workers=min(MAX_OWNER_READERS, len(checkouts)),
+                                  initializer=set_query_scope, initargs=(deadline, cancelled))
         try:
             jobs = {pool.submit(read_metadata, row, path, mode): row['name'] for row, path in checkouts}
-            for job in as_completed(jobs):
+            for job in as_completed(jobs, timeout=max(0, deadline - monotonic())):
                 name = jobs[job]
                 try:
                     results[name] = job.result()
@@ -48,7 +53,12 @@ def discover_owners(checkouts, mode):
                     errors[name] = str(error)
                 if diagnostics.verbose:
                     print(f'{name} {mode}: {errors.get(name, "complete")}', file=sys.stderr)
+        except TimeoutError:
+            for name in jobs.values():
+                if name not in results and name not in errors:
+                    errors[name] = 'metadata discovery deadline exceeded'
         finally:
+            cancelled.set()
             pool.shutdown(cancel_futures=True)
     if errors:
         raise ValueError('\n'.join(f'{name}: {errors[name]}' for name in sorted(errors)))

@@ -1,8 +1,11 @@
 """Speak the installer protocol of one external owner."""
 import os
+import re
 import signal
 import subprocess
 import sys
+from threading import local
+from time import monotonic
 
 from hub import diagnostics
 
@@ -11,6 +14,7 @@ from hub.profile import LUKS_OWNER
 from hub.registry import validate_selection
 
 QUERY_TIMEOUT = 30
+_query_scope = local()
 
 LUKS_ENVIRONMENT = (
     'LKS_TARGET_DEVICE', 'LKS_CONFIRM_DEVICE', 'LKS_PASSPHRASE_FILE',
@@ -212,12 +216,70 @@ def validate_query_result(result, optional):
     """
     if diagnostics.verbose:
         print(f'result.returncode={result.returncode} optional={optional!r}', file=sys.stderr)
-    if result.returncode and not optional:
-        raise ValueError('owner metadata query failed: ' + result.stderr.strip())
+    if result.returncode:
+        diagnostic = result.stderr.strip() or result.stdout.strip()
+        flag = result.args[-1]
+        unsupported = optional and result.returncode > 0 and re.fullmatch(
+            r"(?:.*?: )?(?:unknown|unsupported|unrecognized|invalid) (?:option|argument|flag):? "
+            r"['\"]?" + re.escape(flag) + r"['\"]?", diagnostic, re.IGNORECASE,
+        )
+        if not unsupported:
+            raise ValueError(f'owner metadata query failed: {flag}: {diagnostic or result.returncode}')
     value = result.stdout if result.returncode == 0 else ''
     if diagnostics.verbose:
         print(value, file=sys.stderr)
     return value
+
+
+def set_query_scope(deadline, cancelled):
+    """Share one discovery budget across each worker's owner commands.
+    Parameters: deadline - absolute monotonic cutoff; cancelled - batch stop event.
+    Returns: None.
+    """
+    if diagnostics.verbose:
+        print(f'deadline={deadline} cancelled={cancelled}', file=sys.stderr)
+    _query_scope.deadline = deadline
+    _query_scope.cancelled = cancelled
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
+
+
+def remaining_budget():
+    """Reject cancelled discovery before starting or waiting on an owner.
+    Parameters: none.
+    Returns: seconds remaining, unlimited for individual queries.
+    """
+    if diagnostics.verbose:
+        print('parameters=none', file=sys.stderr)
+    remaining = getattr(_query_scope, 'deadline', float('inf')) - monotonic()
+    if remaining <= 0 or (hasattr(_query_scope, 'cancelled') and _query_scope.cancelled.is_set()):
+        raise ValueError('metadata discovery deadline exceeded or cancelled')
+    if diagnostics.verbose:
+        print(remaining, file=sys.stderr)
+    return remaining
+
+
+def communicate_query(process, operation):
+    """Wait for owner output while observing both command and batch limits.
+    Parameters: process - running owner process; operation - owner and query flag.
+    Returns: command stdout and stderr.
+    """
+    if diagnostics.verbose:
+        print(f'process={process} operation={operation}', file=sys.stderr)
+    cutoff = monotonic() + QUERY_TIMEOUT
+    while True:
+        budget = remaining_budget()
+        remaining = cutoff - monotonic()
+        if remaining <= 0:
+            raise ValueError(f'{operation} timed out after {QUERY_TIMEOUT} seconds')
+        try:
+            result = process.communicate(timeout=min(remaining, budget, 0.1))
+            break
+        except subprocess.TimeoutExpired:
+            continue
+    if diagnostics.verbose:
+        print('result=<owner output>', file=sys.stderr)
+    return result
 
 
 def query_owner(checkout, row, flag, optional=False):
@@ -235,12 +297,13 @@ def query_owner(checkout, row, flag, optional=False):
     command = apply_owner_mode(command, environment)
     # Keep interactive sudo on the terminal. Isolate other queries so a
     # stalled helper cannot outlive its owner or keep the output pipes open.
+    remaining_budget()
     with subprocess.Popen(command, cwd=checkout, text=True, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, env=environment,
                           start_new_session=not luks_detection) as process:
         try:
-            stdout, stderr = process.communicate(timeout=QUERY_TIMEOUT)
-        except subprocess.TimeoutExpired as error:
+            stdout, stderr = communicate_query(process, f"{row['name']} {flag}")
+        except BaseException:
             if luks_detection:
                 process.kill()
             else:
@@ -248,7 +311,7 @@ def query_owner(checkout, row, flag, optional=False):
                     os.killpg(process.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
-            raise ValueError(f"{row['name']} {flag} timed out after {QUERY_TIMEOUT} seconds") from error
+            raise
         reply = subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
     result = validate_query_result(reply, optional)
     if diagnostics.verbose:

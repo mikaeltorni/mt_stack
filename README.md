@@ -267,9 +267,13 @@ installation unapplied.
 All owner repositories and the Programming Prompts source are public.
 Individual coding providers may still require their own login.
 
+### Why did the menu stop during configuration discovery?
+
+MT Stack skips optional configuration queries when an older installer explicitly reports the requested option as unsupported. Other query failures stop the menu and identify the affected owner.
+
 ### Why did an owner query time out?
 
-MT Stack can check four owners at once and waits up to 30 seconds for each metadata command. Run the reported command in that owner’s checkout to diagnose the delay.
+MT Stack can check four owners at once and waits up to 30 seconds for each metadata command. The entire metadata scan has a 60-second limit. Cancelling the scan also stops running queries. Run the reported command in that owner’s checkout to diagnose the delay.
 
 ### Does MT Stack update repositories I already cloned?
 

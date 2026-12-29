@@ -86,7 +86,12 @@ case "${1:-}" in
      printf 'alpha\\tAlpha component\\ton\\nbeta\\tBeta component\\toff\\n'
    fi ;;
  --detect) if [[ "$owner" == codex ]]; then printf 'alpha\\t0\\nbeta\\t0\\n'; else printf 'beta\\tabsent\\n'; fi ;;
- --list-configurable-components) printf 'beta\\n' ;;
+ --list-configurable-components)
+   if [[ "$owner" == codex && -n ${QUERY_ERROR:-} ]]; then
+     echo "$QUERY_ERROR" >&2
+     exit 2
+   fi
+   printf 'beta\\n' ;;
  --list-select-configure-components|--list-component-config-values) : ;;
  --configure-component) [[ "$2" == beta ]]; printf '%s:beta\\n' "$(basename "$PWD")" >> "$HUB_CONFIG_CALLS"; printf 'Configured beta\\n' ;;
  --select) printf '%s:%s:%s\\n' "$(basename "$PWD")" "$1" "$2" >> "$HUB_CALLS" ;;
@@ -96,6 +101,13 @@ esac
 ''')
     calls = temporary / 'calls'
     env = dict(PATH=os.environ['PATH'], USER=os.environ.get('USER','mk'), HOME=str(temporary/'home'), HUB_CALLS=str(calls), HUB_CONFIG_CALLS=str(temporary/'configured'), TERM='xterm', LANG='C.UTF-8')
+    flag = '--list-configurable-components'
+    for diagnostic in ('configuration unavailable', 'unknown option: --other'):
+        code, output = run_menu(projects, dict(env, QUERY_ERROR=diagnostic), [])
+        assert code == 2 and diagnostic.encode() in output and not calls.exists(), (diagnostic, output)
+    code, output = run_menu(projects, dict(env, QUERY_ERROR=f'unknown option: {flag}'),
+                            [(b'Installation Components', b'q')])
+    assert code == 0 and not calls.exists(), output
     # First owner: deselect alpha and select beta. Second owner: select alpha.
     code, output = run_menu(projects, env, [
         (b'Installation Components', b'\x1b[B\x1b[C'),
