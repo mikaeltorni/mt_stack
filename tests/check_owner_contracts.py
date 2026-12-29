@@ -52,6 +52,10 @@ def discover(name, selectable, overrides):
     return defaults
 
 
+if os.environ.get("MT_STACK_VM_TEST") != "1":
+    sys.exit("This check invokes the LUKS installer. Use a disposable VM with verified backups "
+             "and an attached test disk, then set MT_STACK_VM_TEST=1.")
+
 linked = json.loads((ROOT / "repositories.json").read_text())
 workstation = json.loads((ROOT / "workstation.json").read_text())
 owners = {row["name"]: not row.get("dependency_only") for row in linked

@@ -15,11 +15,13 @@ It cannot establish that extensions are active on a running desktop.
 
 ### Check local owner interfaces
 
-With trusted checkouts of every installer and the token counter in one directory,
+This check invokes the LUKS installer. Run it only in a disposable VM with
+verified backups and an explicitly attached test disk. Put trusted checkouts
+of every installer and the token counter in one directory, then
 run the following command separately from the fixture suite.
 
 ```bash
-MT_STACK_PROJECTS_DIR="$HOME/projects" python3 tests/check_owner_contracts.py
+MT_STACK_VM_TEST=1 MT_STACK_PROJECTS_DIR="$HOME/projects" python3 tests/check_owner_contracts.py
 ```
 
 The check runs each owner’s component listing in a temporary home and compares
