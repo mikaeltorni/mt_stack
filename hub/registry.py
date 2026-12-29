@@ -56,10 +56,9 @@ def load_manifest(workstation, projects, offline):
             }
             row['environment']['CODEX_TOKEN_COUNTER_DIR'] = os.environ.get('CODEX_TOKEN_COUNTER_DIR') or str(projects / 'linux_codex_token_counter_dep')
         elif row['name'] == KEYBOARD_OWNER:
-            row['environment'] = {
-                'AGENT_COMMAND_CENTER_DIR': os.environ.get('AGENT_COMMAND_CENTER_DIR')
-                or str(owner_checkout_path(projects, ACC_OWNER)),
-            }
+            acc = (os.environ.get('ACC_DIR') or os.environ.get('AGENT_COMMAND_CENTER_DIR')
+                   or str(owner_checkout_path(projects, ACC_OWNER)))
+            row['environment'] = {'ACC_DIR': acc, 'AGENT_COMMAND_CENTER_DIR': acc}
         elif row['name'] == TTS_OWNER:
             row['environment'] = {
                 'TTS_CLI_SETUP_DIR': os.environ.get('TTS_CLI_SETUP_DIR') or str(projects / CLI_SETUP_OWNER),

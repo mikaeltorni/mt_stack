@@ -22,6 +22,7 @@
     "kind": "linked",
     "default": true,
     "default_components": ["skill-ssh-vm", "dispatch-skill-github-seo", "dispatch-skill-github-portfolio-scan"],
+    "requires": {"cline_cli": [["linux_installations_setup", "nodejs"]]},
     "category": "linux-development",
     "installer": "install.sh",
     "runtime_commands": {

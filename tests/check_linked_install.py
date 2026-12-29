@@ -125,6 +125,11 @@ with tempfile.TemporaryDirectory() as directory:
     commands.mkdir()
     for executable in ('bash', 'dirname', 'python3', 'git', 'cat', 'env'):
         (commands/executable).symlink_to('/usr/bin/' + executable)
+    # Isolate direct provider edges with the transitive Cline runtime present.
+    for executable in ('node', 'npm'):
+        binary = commands/executable
+        binary.write_text('#!/bin/sh\necho v22.1.0\n')
+        binary.chmod(0o755)
     sudo = commands/'sudo'
     sudo.write_text('#!/bin/sh\n[ "$1" = -- ] && shift\nexec "$@"\n')
     sudo.chmod(0o755)

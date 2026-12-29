@@ -36,3 +36,27 @@ with tempfile.TemporaryDirectory() as directory:
             assert not quiet.stderr, mode
         assert not projects.exists()
 print('PASS: verbose diagnostics preserve quiet installer output and query formats')
+
+with tempfile.TemporaryDirectory(prefix='stack routes ') as directory:
+    projects = Path(directory)/'missing'
+    tools = Path(directory)/'tools'
+    tools.mkdir()
+    for executable in ('bash','dirname','git','python3'):
+        (tools/executable).symlink_to('/usr/bin/'+executable)
+    env = dict(PATH=str(tools), HOME=directory)
+    for profile in ([], ['--workstation','--fetch']):
+        command = ['bash', str(root/'install.sh'), '--projects-dir', str(projects), '--dry-run', *profile, '--select']
+        result = subprocess.run(command+['linux_codex_claude_code_setup','--components','cline_cli'],
+                                env=env, text=True, capture_output=True, timeout=10)
+        assert result.returncode == 0 and result.stdout.count('--select nodejs') == 1, result.stdout
+        assert result.stdout.index('--select nodejs') < result.stdout.index('--select cline_cli')
+        for overrides, expected in (({}, projects/'linux_agent_command_center'),
+                                    ({'AGENT_COMMAND_CENTER_DIR':'legacy'}, 'legacy'),
+                                    ({'ACC_DIR':'chosen','AGENT_COMMAND_CENTER_DIR':'legacy'}, 'chosen')):
+            result = subprocess.run(command+['linux_keyboard_workflows'], env={**env, **overrides},
+                                    text=True, capture_output=True, timeout=10)
+            assert result.returncode == 0, result.stderr
+            for key in ('ACC_DIR','AGENT_COMMAND_CENTER_DIR'):
+                assert f'{key}={expected}' in result.stdout, result.stdout
+        assert not projects.exists()
+print('PASS: both profiles prepare Node for Cline and pass the same ACC checkout to Keyboard Workflows')
