@@ -48,20 +48,23 @@ def selected_components(checkout, action, ids, row):
     return result
 
 
-def has_nodejs_22(paths):
-    """Check whether the active Node.js and npm meet the workstation installer requirement.
-
-    Parameters: paths - executable search path.
-    Returns: whether Node.js 22 and npm are both available.
+def command_ready(command, paths):
+    """Probe the selected executable without allowing it to wait for input.
+    Parameters: command - executable name; paths - search path used by the executable and its children.
+    Returns: whether the command reports a usable version within five seconds.
     """
     if diagnostics.verbose:
-        print(f'paths={paths!r}', file=sys.stderr)
-    node = shutil.which('node', path=paths)
+        print(f'command={command!r} paths={paths!r}', file=sys.stderr)
+    executable = shutil.which(command, path=paths)
     result = False
-    if node and shutil.which('npm', path=paths):
+    if executable:
+        flag = '-V' if command == 'tmux' else '--version'
+        pattern = {'node': r'v22\.\d+\.\d+', 'npm': r'\d+\.\d+\.\d+(?:[-+][\w.-]+)?',
+                   'tmux': r'tmux (?:next-)?\d+\.\d+.*', 'kitty': r'kitty \d+\.\d+.*'}.get(command, r'.*\d+\.\d+.*')
         try:
-            version = subprocess.run([node, '--version'], capture_output=True, text=True, timeout=5)
-            result = version.returncode == 0 and bool(re.fullmatch(r'v22\.\d+\.\d+', version.stdout.strip()))
+            probe = subprocess.run([executable, flag], stdin=subprocess.DEVNULL, capture_output=True,
+                                   text=True, timeout=5, env=dict(os.environ, PATH=paths))
+            result = probe.returncode == 0 and bool(re.fullmatch(pattern, probe.stdout.strip(), re.DOTALL))
         except (OSError, subprocess.SubprocessError, UnicodeError):
             pass
     if diagnostics.verbose:
@@ -79,10 +82,11 @@ def installed_runtime(row, required):
         print(f'row={row["name"]!r} required={required!r}', file=sys.stderr)
     paths = os.pathsep.join((str(Path.home() / '.local/bin'), os.environ.get('PATH', os.defpath)))
     result = {key for key, command in row.get('runtime_commands', {}).items()
-              if key in required and shutil.which(command, path=paths)}
+              if key in required and command_ready(command, paths)}
     result.update(key for key, files in row.get('runtime_files', {}).items()
                   if key in required and runtime_files_ready(key, files))
-    if row['name'] == 'linux_installations_setup' and 'nodejs' in required and has_nodejs_22(paths):
+    if (row['name'] == 'linux_installations_setup' and 'nodejs' in required
+            and command_ready('node', paths) and command_ready('npm', paths)):
         result.add('nodejs')
     if diagnostics.verbose:
         print(result, file=sys.stderr)
@@ -105,7 +109,7 @@ def installed_prerequisites(checkout, row, required):
         reported = required & {key for key, installed in states.items() if installed}
         if row['name'] == 'linux_installations_setup':
             reported.discard('nodejs')
-        result.update(reported.difference(row.get('runtime_files', {})))
+        result.update(reported.difference(row.get('runtime_files', {}), row.get('runtime_commands', {})))
     if diagnostics.verbose:
         print(result, file=sys.stderr)
     return result
@@ -126,6 +130,61 @@ def validate_prerequisite_removal(owner, removed, required):
         print(None, file=sys.stderr)
 
 
+def validate_cursor_source(checkout, action, ids, row, dry_run):
+    """Check that an offline Cursor skills selection has a local catalog.
+    Parameters: checkout - owner path; action - requested operation; ids - selected IDs or defaults; row - owner metadata; dry_run - preview without applying.
+    Returns: None after validating or warning about a missing catalog.
+    """
+    if diagnostics.verbose:
+        print(f'checkout={checkout!r} action={action!r} ids={ids!r} row={row!r} dry_run={dry_run!r}', file=sys.stderr)
+    environment = row['environment']
+    if (environment['PGS_OFFLINE'] == '1' and action != 'uninstall'
+            and 'cursor_skills' in selected_components(checkout, action, ids, row)):
+        skills = Path(environment['PGS_PROGRAMMING_PROMPTS_DIR']) / 'skills'
+        if not skills.is_absolute():
+            skills = checkout / skills
+        if not skills.is_dir():
+            message = (f'Offline cursor_skills requires {skills}. Prepare programming_prompts '
+                       'or set PGS_PROGRAMMING_PROMPTS_DIR to an existing checkout.')
+            if not dry_run:
+                raise ValueError(message)
+            print(message, file=sys.stderr)
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
+
+
+def order_lifecycle_actions(by_owner, manifest):
+    """Remove dependents before providers, then apply in profile order.
+    Parameters: by_owner - validated actions grouped by owner; manifest - provider-first profile.
+    Returns: ordered actions preserving unrelated removal order when possible.
+    """
+    if diagnostics.verbose:
+        print(f'by_owner={by_owner!r} manifest={manifest!r}', file=sys.stderr)
+    providers = {}
+    removals = []
+    installs = []
+    for row in manifest:
+        name = row['name']
+        bases = set(row.get('install_requires', ()))
+        for pairs in (row.get('setup_requires', ()), *row.get('requires', {}).values()):
+            bases.update(owner for owner, _ in pairs)
+        providers[name] = bases.union(*(providers[base] for base in bases))
+        for step in by_owner.get(name, ()):
+            if step[1] == 'uninstall':
+                removals.append(step)
+            else:
+                installs.append(step)
+    result = []
+    while removals:
+        blocked = set().union(*(providers[step[3]['name']] for step in removals))
+        ready = next(i for i, step in enumerate(removals) if step[3]['name'] not in blocked)
+        result.append(removals.pop(ready))
+    result.extend(installs)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
+    return result
+
+
 def plan_required_actions(actions, manifest, projects, offline, dry_run):
     """Include each missing prerequisite once and keep it ahead of its consumers.
 
@@ -136,6 +195,8 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
         print(f'actions={len(actions)} manifest={len(manifest)} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     by_owner = {}
     for action in actions:
+        if action[3]['name'] == 'linux_programming_setup':
+            validate_cursor_source(*action, dry_run)
         by_owner.setdefault(action[3]['name'], []).append(action)
     required = {}
     verify = {}
@@ -162,10 +223,6 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
                 # Recognize existing native commands even when their installer
                 # checkout has never been cloned.
                 needed = needed - installed_runtime(row, needed)
-                if name == 'linux_installations_setup' and not (projects / name).exists():
-                    available = {key for key, command in (('tmux', 'tmux'), ('terminal', 'kitty'))
-                                 if shutil.which(command)}
-                    needed = needed - available
             if needed:
                 checkout = own[0][0] if own else ensure_checkout(row, projects, offline, dry_run)
                 missing = needed - installed_prerequisites(checkout, row, needed) - applied
@@ -185,7 +242,7 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
         for component in applied:
             for base, prerequisite in dependencies.get(component, ()):
                 required.setdefault(base, set()).add(prerequisite)
-    ordered = [action for row in manifest for action in by_owner.get(row['name'], ())]
+    ordered = order_lifecycle_actions(by_owner, manifest)
     result = ordered, verify
     if diagnostics.verbose:
         print(f'actions={len(ordered)} verify={verify!r}', file=sys.stderr)
@@ -207,6 +264,33 @@ def require_installed_prerequisites(checkout, row, required):
         print(None, file=sys.stderr)
 
 
+def installed_owner_ready(row):
+    """Inspect the installed Python API required by Keyboard Workflows.
+    Parameters: row - prerequisite owner metadata.
+    Returns: whether the module declares the required function and class.
+    """
+    if diagnostics.verbose:
+        print(f'row={row!r}', file=sys.stderr)
+    result = provides_api(Path.home() / row['installed_file'], ('compute_behind_count',), ('WorktreeBehindCache',))
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
+    return result
+
+
+def require_owner_files(row, manifest):
+    """Check owner prerequisites immediately before applying a dependent.
+    Parameters: row - dependent metadata; manifest - ordered owner records.
+    Returns: None when all required modules are ready.
+    """
+    if diagnostics.verbose:
+        print(f'row={row!r} manifest={manifest!r}', file=sys.stderr)
+    for provider in manifest:
+        if provider['name'] in row.get('install_requires', ()) and not installed_owner_ready(provider):
+            raise ValueError(f"{provider['name']}: missing or incomplete {provider['installed_file']}")
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
+
+
 def include_install_prerequisites(actions, manifest, projects, offline, dry_run):
     """Add the default action for each missing prerequisite in profile order.
 
@@ -216,12 +300,15 @@ def include_install_prerequisites(actions, manifest, projects, offline, dry_run)
     if diagnostics.verbose:
         print(f'actions={len(actions)} manifest={len(manifest)} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     installing = {row['name'] for _, action, _, row in actions if action in ('install', 'all', 'reconfigure')}
+    removing = {row['name'] for _, action, ids, row in actions if action == 'uninstall' and ids}
     installed = {row['name'] for row in manifest if row.get('installed_file')
-                 and provides_api(Path.home() / row['installed_file'], ('compute_behind_count',), ('WorktreeBehindCache',))}
+                 and installed_owner_ready(row)}
     implied = set()
     for row in reversed(manifest):
         if row['name'] in installing:
-            missing = set(row.get('install_requires', ())) - installing - installed
+            required = set(row.get('install_requires', ()))
+            validate_prerequisite_removal(row['name'], removing, required)
+            missing = required - installing - installed
             implied.update(missing)
             installing.update(missing)
     result = actions

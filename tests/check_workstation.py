@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from owner_fixtures import init_owner, install_counter
+from owner_fixtures import ACC_INSTALL, init_owner, install_counter
 
 root = Path(__file__).resolve().parents[1]
 base = 'linux_installations_setup'
@@ -49,6 +49,10 @@ with tempfile.TemporaryDirectory() as directory:
     projects = sandbox / 'projects'
     bin_dir = sandbox / 'bin'
     bin_dir.mkdir()
+    for name, key, flag in (('tmux', 'tmux', '-V'), ('kitty', 'terminal', '--version')):
+        binary = bin_dir / name
+        binary.write_text(f'#!/bin/sh\n[ "$1" = "{flag}" ] && [ -f "$HUB_STATE/{key}" ] && echo "{name} 3.2.1"\n')
+        binary.chmod(0o755)
     node = bin_dir / 'node'
     node.write_text('#!/bin/sh\ncat "$HUB_STATE/node-version"\n')
     node.chmod(0o755)
@@ -108,6 +112,7 @@ with tempfile.TemporaryDirectory() as directory:
         context_check = (
             '''
 case "$*" in
+  "--select cursor_skills") test "$PGS_OFFLINE" = 1 || exit 18 ;;
   "--select cursor_extensions,cursor_skills"|--detect)
     test "$PGS_PROJECTS_DIR" = "${HUB_PGS_PROJECTS:-$HUB_PROJECTS}" &&
       test "$PGS_PROGRAMMING_PROMPTS_DIR" = "${HUB_PGS_PROMPTS:-$HUB_PROJECTS/programming_prompts}" &&
@@ -162,11 +167,22 @@ esac
             f'--list-components) printf "{metadata}" ;;\n'
             f'--detect) {detection} ;;\n'
             '*) test "${HUB_FAIL_OWNER:-}" != "${PWD##*/}" || exit 16; printf "%s %s %s %s\\n" "${PWD##*/}" "${HUB_ELEVATED:-no}" "$INSTALLER_NO_REBOOT" "$*" >> "$HUB_CALLS"; printf "%s\\n" "$ISC_RECEIPT_DIR" >> "$HUB_RECEIPT_PATHS"; '
-            + record_install + ' ;;\nesac\n'
+            + ACC_INSTALL + record_install + ' ;;\nesac\n'
         )
     prompts = projects / 'programming_prompts'
     (prompts / 'scripts').mkdir()
     (prompts / 'scripts/global_instructions.py').touch()
+    offline_cursor = command + ['--offline', '--select', 'linux_programming_setup',
+                                '--components', 'cursor_skills']
+    for flags, status in (([], 2), (['--dry-run'], 0)):
+        result = subprocess.run(offline_cursor + flags, env=environment, text=True, capture_output=True, timeout=10)
+        assert result.returncode == status and str(prompts/'skills') in result.stderr, result
+        assert not calls.exists(), result
+    (prompts/'skills').mkdir()
+    result = subprocess.run(offline_cursor, env=environment, text=True, capture_output=True, timeout=10)
+    assert result.returncode == 0 and calls.read_text().endswith('--select cursor_skills\n'), result
+    calls.unlink()
+    receipt_paths.unlink()
     preview = subprocess.run(command + ['--workstation', '--default', '--dry-run'], env=environment, text=True, capture_output=True, timeout=10)
     assert preview.returncode == 0 and not calls.exists(), preview.stderr
     assert preview.stdout.splitlines()[0].startswith('sudo -- env '), preview.stdout
@@ -208,6 +224,7 @@ esac
         HUB_PGS_PROMPTS=str(sandbox / 'custom prompts'),
         HUB_PGS_REPOS='custom_repo another_repo',
     )
+    (sandbox / "custom prompts/skills").mkdir(parents=True)
     result = subprocess.run(command + ['--workstation', '--select', 'linux_programming_setup',
                                         '--components', 'cursor_extensions,cursor_skills'],
                             env=custom_cursor_environment, text=True, capture_output=True, timeout=10)
@@ -258,6 +275,13 @@ esac
     assert calls.read_text().splitlines() == ['linux_agent_command_center no 1 --default'], calls.read_text()
 
     calls.unlink()
+    installed_acc = sandbox / 'home/.local/bin/worktree_behind.py'
+    installed_acc.unlink()
+    incomplete = subprocess.run(select + ['linux_keyboard_workflows'], env=dict(environment, HUB_STALE_ACC='yes'),
+                                text=True, capture_output=True, timeout=10)
+    assert incomplete.returncode == 2 and 'worktree_behind.py' in incomplete.stderr, incomplete
+    assert calls.read_text().splitlines() == ['linux_agent_command_center no 1 --default']
+    calls.unlink()
     phrase = subprocess.run(select + ['linux_keyboard_workflows', '--components', 'optional'], env=environment, text=True, capture_output=True, timeout=10)
     assert phrase.returncode == 0, phrase.stderr
     assert calls.read_text().splitlines() == [
@@ -277,6 +301,7 @@ esac
     ], calls.read_text()
 
     calls.unlink()
+    installed_acc.unlink()
     reject_phrase = subprocess.run(select + ['linux_keyboard_workflows', '--components', 'unknown'], env=environment,
                                    text=True, capture_output=True, timeout=10)
     assert reject_phrase.returncode == 2 and not calls.exists(), reject_phrase.stderr
@@ -295,9 +320,7 @@ esac
     ], calls.read_text()
     calls.unlink()
 
-    installed_acc = sandbox / 'home/.local/bin/worktree_behind.py'
-    installed_acc.parent.mkdir(parents=True, exist_ok=True)
-    installed_acc.touch()
+    installed_acc.write_text('class WorktreeBehindCache: ...\n')
     stale_acc = subprocess.run(select + ['linux_keyboard_workflows'], env=environment,
                                text=True, capture_output=True, timeout=10)
     assert stale_acc.returncode == 0, stale_acc.stderr
@@ -312,6 +335,22 @@ esac
     assert reused_acc.returncode == 0, reused_acc.stderr
     assert calls.read_text().splitlines() == ['linux_keyboard_workflows no 1 --default'], calls.read_text()
     installed_acc.unlink()
+
+    for provider, component, dependent, part in (
+        (base, 'tmux', desktop, 'tmux_defaults'),
+        (base, 'nodejs', 'linux_keyboard_workflows', 'optional'),
+        ('linux_agent_command_center', 'optional', 'linux_keyboard_workflows', 'optional'),
+    ):
+        calls.unlink(missing_ok=True)
+        removal = subprocess.run(command + [
+            '--workstation', '--uninstall', f'{provider},{dependent}',
+            '--components', f'{provider}={component}', '--components', f'{dependent}={part}',
+        ], env=environment, text=True, capture_output=True, timeout=10)
+        assert removal.returncode == 0, removal.stderr
+        assert calls.read_text().splitlines() == [
+            f'{dependent} no 1 --uninstall {part}',
+            f'{provider} {"yes" if provider == base else "no"} 1 --uninstall {component}',
+        ], calls.read_text()
 
     favorite_override = str(sandbox / 'explicit package checkout' / 'install.sh')
     result = subprocess.run(command + ['--workstation', '--reconfigure', desktop, '--components', 'favorites'],
@@ -383,6 +422,14 @@ esac
     assert rejected.returncode == 2 and 'required components still absent: nodejs' in rejected.stderr, rejected.stderr
     assert calls.read_text().splitlines() == [f'{base} yes 1 --select nodejs'], calls.read_text()
     (sandbox / 'node-version').write_text('v22.1.0\n')
+    for broken in ('exit 19', 'echo invalid'):
+        npm.write_text(f'#!/bin/sh\n{broken}\n')
+        calls.unlink()
+        rejected = subprocess.run(select + ['linux_agent_command_center'], env=environment,
+                                  text=True, capture_output=True, timeout=10)
+        assert rejected.returncode == 2 and 'required components still absent: nodejs' in rejected.stderr, rejected
+        assert calls.read_text().splitlines() == [f'{base} yes 1 --select nodejs']
+    npm.write_text('#!/bin/sh\necho 10.0.0\n')
     fetch_owner = new_owners[0]
     seed = sandbox / 'seed'
     (projects / fetch_owner).rename(seed)

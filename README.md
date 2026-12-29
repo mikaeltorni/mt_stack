@@ -57,6 +57,7 @@ projects you do not have yet. They are cloned next to MT Stack, in `~/projects`.
 - **A preview first:** `--dry-run` prints the commands without installing anything.
 - **Your checkouts stay yours:** the hub never pulls, resets or merges a repository you already have.
 - **Missing prerequisites are added for you,** and only when they are needed.
+  The hub checks command versions before reusing Node.js, npm, tmux, Kitty and coding CLIs.
 - **No lock-in:** each project also installs on its own, without MT Stack.
 
 ## Requirements
@@ -159,7 +160,7 @@ bash install.sh --uninstall linux_taskbar_monitor
 
 Name several projects with commas, and add `--workstation` for projects from the desktop profile. Add `--components ID` to remove only one part of a project.
 
-Before uninstalling, check the [removal guide](docs/removal-matrix.md) and back up any settings or keys the selected components delete. To remove the whole stack, uninstall each project shown as installed. Leave `linux_installations_setup` until last because other projects use its packages.
+Before uninstalling, check the [removal guide](docs/removal-matrix.md) and back up any settings or keys the selected components delete. When you remove several projects together, the hub removes dependents before their prerequisites. To remove the whole stack, uninstall each project shown as installed. Leave `linux_installations_setup` until last because other projects use its packages.
 
 Uninstall leaves the Git checkouts in place. Look in the folder you used with `--projects-dir` or `MT_STACK_PROJECTS_DIR` (default `~/projects`). Keep any existing checkouts the hub reused. If you also want to remove source files, delete only individual clones created for this setup, including the hub itself if appropriate. Check each for local changes, unpushed commits and linked worktrees first. Leave the projects folder itself in place.
 
@@ -172,6 +173,7 @@ for checkouts kept somewhere other than the default projects folder.
 | --- | --- | --- |
 | `MT_STACK_PROJECTS_DIR` | `~/projects` | Folder that holds the project checkouts. `--projects-dir PATH` overrides it. |
 | `PROGRAMMING_PROMPTS_DIR` | `programming_prompts` in the projects folder | Prompts and skills source for Linux CLI Setup and Agent Command Center. |
+| `PGS_OFFLINE` | `0` | Set to `1` to require a local `programming_prompts/skills` directory for Cursor skills. The hub sets this for `--offline` and for `--workstation` without `--fetch`. |
 | `PGS_PROJECTS_DIR` | `MT_STACK_PROJECTS_DIR` | Projects folder used by Linux Programming Setup's Cursor skills. `PROJECTS_DIR` remains a compatibility alias. |
 | `PGS_PROGRAMMING_PROMPTS_DIR` | `programming_prompts` in the projects folder | Cursor skills source used by Linux Programming Setup. `PROGRAMMING_PROMPTS_DIR` is also accepted as a compatibility alias. |
 | `PGS_CURSOR_SKILLS_REPOS` | All owners in the selected profile | Repositories that receive Cursor skills. `CURSOR_SKILLS_REPOS` remains a compatibility alias. |
@@ -225,7 +227,7 @@ You can also browse the [repositories tagged `mt-stack` on GitHub](https://githu
 | [`codex`](https://github.com/mikaeltorni/codex) | Public Codex fork: native CLI and Code Mode host build with fork-specific usage-limit features. |
 | [`programming_prompts`](https://github.com/mikaeltorni/programming_prompts) | Programming Prompts policies, plugins and skills; the source deployed for coding-agent CLIs and Cursor. |
 | [`linux_agent_command_center`](https://github.com/mikaeltorni/linux_agent_command_center) | Optional coding-agent command center: session tracker, monitoring and launch wrappers. |
-| [`linux_keyboard_workflows`](https://github.com/mikaeltorni/linux_keyboard_workflows) | Optional hotkey automation and agent-linked notes; installs after Agent Command Center. |
+| [`linux_keyboard_workflows`](https://github.com/mikaeltorni/linux_keyboard_workflows) | Optional hotkey automation and agent-linked notes; requires a verified Agent Command Center installation. |
 | [`linux_taskbar_agentic_coding_cli_status_bar`](https://github.com/mikaeltorni/linux_taskbar_agentic_coding_cli_status_bar) | GNOME panel indicator for coding-agent usage and rate limits, with a tmux debug console. |
 | [`linux_coding_agents_status_bar`](https://github.com/mikaeltorni/linux_coding_agents_status_bar) | Terminal status lines showing coding-agent CLI usage and limits. |
 | [`linux_codex_claude_code_tts_announcements`](https://github.com/mikaeltorni/linux_codex_claude_code_tts_announcements) | Standalone speech engine and spoken notifications for coding-agent events. |

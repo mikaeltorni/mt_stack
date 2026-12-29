@@ -45,7 +45,8 @@ bash install.sh --offline --select linux_taskbar_window_count
 `--projects-dir PATH` chooses an external checkout parent; the
 `MT_STACK_PROJECTS_DIR` environment variable supplies its default. Checkouts inside
 the hub, including symlinks resolving inside it, are rejected. `--offline`
-requires existing checkouts. `--dry-run` previews clone and installation actions.
+requires existing checkouts. For Cursor skills, prepare the `skills` directory under
+`PGS_PROGRAMMING_PROMPTS_DIR` before applying. `--dry-run` previews clone and installation actions.
 The hub can still query component catalogs and installed state from existing
 owners. `--help` / `-h` lists flags.
 
@@ -107,6 +108,11 @@ installed components, maintenance performs no action. When an owner catalog is a
 duplicate, and unknown IDs before running any planned action. An unknown
 component ID points to `--list-components OWNER`.
 
+When you remove multiple projects, dependents run first, even when their
+shared prerequisite is indirect. The menu rejects removing a prerequisite
+needed by a selected installation before it applies any changes. Other
+removals run before installations.
+
 A missing checkout makes the preview provisional. An exit code of zero with
 an **unverified** warning means the hub could print the plan. It could not
 check component names or defaults. Fetch one catalog with
@@ -155,6 +161,10 @@ Programming Prompts content for coding-agent CLIs.
 ## Install a component with prerequisites
 
 In both profiles, selecting `cline_cli` checks for Node.js 22 and npm. The hub asks Linux Installations Setup for `nodejs` only if needed. Keyboard Workflows accepts `ACC_DIR` first and the older `AGENT_COMMAND_CENTER_DIR` as a fallback.
+
+The hub runs `tmux -V` and uses `--version` for Kitty, coding CLIs, Node.js and npm.
+A failed command, unrecognized version or five-second timeout triggers setup.
+The same checks must pass after setup before a dependent runs.
 
 Select the dependent component normally. Mt_stack checks the installed base,
 adds only missing prerequisite components, and runs them before the

@@ -7,7 +7,7 @@ import shlex
 import subprocess
 import tempfile
 
-from owner_fixtures import init_owner, install_counter
+from owner_fixtures import ACC_INSTALL, init_owner, install_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 rows = [row for row in json.loads((ROOT/'repositories.json').read_text())
@@ -75,6 +75,7 @@ for id in $(cat "$SCRIPT_DIR/fixture-components"); do
 done
 case "${1:-}" in
  --select|--select=*|--uninstall|--uninstall=*|--reconfigure|--reconfigure=*|--default|--all)
+  ''' + ACC_INSTALL + '''
   printf '%s:%s\\n' "$ISC_REPO_NAME" "$*" >> "$OWNER_CALLS" ;;
 esac
 component_main "$@"
