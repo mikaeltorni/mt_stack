@@ -76,8 +76,11 @@ MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh workstation-panel
 MT_STACK_VM_TEST=1 MT_STACK_PROJECTS_DIR="$HOME/projects" bash tests/check_vm_stack.sh workstation-installed
 ```
 
-`discovery` runs hub tests, real owner menus, component discovery/export and
-invalid-selection checks. `install-desktop` and `install-codex` install twice;
+`discovery` runs hub tests, opens and cancels the real menu for every registered
+installer owner, and checks component discovery/export and invalid-selection
+rejection for every owner with selectable installer components. Dependency-only
+registry entries are excluded from menu checks. `install-desktop` and
+`install-codex` install twice;
 `install-all` runs coding-agent setup, Codex, tiling, window counts and
 Resource Monitor once. For the entire workstation,
 preview `bash install.sh --workstation --offline --all --dry-run` with all

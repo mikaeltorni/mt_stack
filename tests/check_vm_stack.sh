@@ -27,7 +27,16 @@ install=(flock -n -o "$XDG_RUNTIME_DIR/mt-stack-build.lock"
   CARGO_PROFILE_RELEASE_OPT_LEVEL=1 CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
   INSTALLER_NO_REBOOT=1 ISC_NO_REBOOT=1
   bash "$ROOT/install.sh" --projects-dir "$PROJECTS" --offline)
-owners=(linux_codex_claude_code_setup codex linux_automatic_window_tiling linux_taskbar_window_count linux_taskbar_monitor)
+mapfile -t owners < <(python3 - "$ROOT/repositories.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+for row in json.loads(Path(sys.argv[1]).read_text()):
+    if row.get('installer') and not row.get('dependency_only'):
+        print(row['name'])
+PY
+)
 case ${1:-discovery} in
   discovery)
     bash "$ROOT/tests/run_tests.sh"

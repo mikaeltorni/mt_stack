@@ -1,4 +1,5 @@
 """Open and cancel every real external owner's selection menu on a VM terminal."""
+import json
 import os
 from pathlib import Path
 import pty
@@ -9,8 +10,10 @@ import time
 
 assert os.environ.get('MT_STACK_VM_TEST') == '1', 'Run only inside the disposable test VM'
 root = Path(__file__).resolve().parents[1]
-owners = ('linux_codex_claude_code_setup', 'codex', 'linux_automatic_window_tiling',
-          'linux_taskbar_window_count', 'linux_taskbar_monitor')
+owners = tuple(
+    row['name'] for row in json.loads((root/'repositories.json').read_text())
+    if row.get('installer') and not row.get('dependency_only')
+)
 environment = dict(os.environ, TERM='xterm-256color')
 for owner in owners:
     master, slave = pty.openpty()
