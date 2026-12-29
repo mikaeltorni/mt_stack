@@ -121,6 +121,8 @@ Programming Prompts content for coding-agent CLIs.
 
 ## Install a component with prerequisites
 
+In both profiles, selecting `cline_cli` checks for Node.js 22 and npm. The hub asks Linux Installations Setup for `nodejs` only if needed. Keyboard Workflows accepts `ACC_DIR` first and the older `AGENT_COMMAND_CENTER_DIR` as a fallback.
+
 Select the dependent component normally. Mt_stack checks the installed base,
 adds only missing prerequisite components, and runs them before the
 dependent. If the base is already installed, the dependent still runs.
