@@ -1,5 +1,6 @@
 """Speak the installer protocol of one external owner."""
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -212,8 +213,15 @@ def validate_query_result(result, optional):
     """
     if diagnostics.verbose:
         print(f'result.returncode={result.returncode} optional={optional!r}', file=sys.stderr)
-    if result.returncode and not optional:
-        raise ValueError('owner metadata query failed: ' + result.stderr.strip())
+    if result.returncode:
+        diagnostic = result.stderr.strip() or result.stdout.strip()
+        flag = result.args[-1]
+        unsupported = optional and result.returncode > 0 and re.fullmatch(
+            r"(?:.*?: )?(?:unknown|unsupported|unrecognized|invalid) (?:option|argument|flag):? "
+            r"['\"]?" + re.escape(flag) + r"['\"]?", diagnostic, re.IGNORECASE,
+        )
+        if not unsupported:
+            raise ValueError(f'owner metadata query failed: {flag}: {diagnostic or result.returncode}')
     value = result.stdout if result.returncode == 0 else ''
     if diagnostics.verbose:
         print(value, file=sys.stderr)
