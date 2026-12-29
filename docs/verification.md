@@ -11,6 +11,21 @@ The suite checks this count, both profiles’ prerequisite maps, the dependency
 diagrams and the pinned installer support files. It uses isolated fixtures.
 It cannot establish that extensions are active on a running desktop.
 
+### Check local owner interfaces
+
+With trusted checkouts of every installer and the token counter in one directory,
+run the following command separately from the fixture suite.
+
+```bash
+MT_STACK_PROJECTS_DIR="$HOME/projects" python3 tests/check_owner_contracts.py
+```
+
+The check runs each owner’s component listing in a temporary home and compares
+it with offline hub discovery. It validates prerequisite IDs and both profiles’
+selection exports, including explicit default overrides. The token counter
+provides a prerequisite only. The SEO repository has no installer components.
+Missing installer checkouts fail the check. It never requests an install or fetch.
+
 ## Historical Ubuntu checks
 
 The November run covered 55 defaults. Compared with `f5a6758`, the current
