@@ -38,7 +38,11 @@ with tempfile.TemporaryDirectory() as directory:
         for flag in ('--export-selection', '--detect'):
             result = subprocess.run(query + profile + [flag], env=environment, capture_output=True, text=True, timeout=10)
             assert result.returncode == 0 and not projects.exists(), (profile, flag, result.stderr)
-            assert ' clone --single-branch ' in result.stderr, result.stderr
+            assert len(result.stderr.splitlines()) == 1 and 'unavailable checkouts' in result.stderr, result.stderr
+            detailed = subprocess.run(query + profile + [flag, '--verbose'], env=environment,
+                                      capture_output=True, text=True, timeout=10)
+            assert detailed.returncode == 0 and detailed.stdout == result.stdout, detailed.stderr
+            assert ' clone --single-branch ' in detailed.stderr, detailed.stderr
             assert ' clone --single-branch ' not in result.stdout, result.stdout
             if flag == '--export-selection':
                 assert json.loads(result.stdout) == {'schema_version': 1, 'scope': 'master', 'repos': {}}

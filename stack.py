@@ -109,14 +109,14 @@ def operate_repository(name, projects, offline, dry_run, configure, manifest):
         print(None, file=sys.stderr)
 
 
-def aggregate_checkouts(manifest, projects, offline, dry_run):
+def aggregate_checkouts(manifest, projects, offline, dry_run, compact=False):
     """Resolve aggregate menu and query inputs in profile order.
 
-    Parameters: manifest - validated owner profile; projects - external checkout parent; offline - forbid clones; dry_run - preview missing public checkouts.
+    Parameters: manifest - validated owner profile; projects - external checkout parent; offline - forbid clones; dry_run - preview missing public checkouts; compact - omit routine query clone messages.
     Returns: ordered owner and path pairs for required owners, available optional owners, and optional public owners when fetching.
     """
     if diagnostics.verbose:
-        print(f'manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
+        print(f'manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r} compact={compact!r}', file=sys.stderr)
     require_external_path(projects)
     result = []
     for row in manifest:
@@ -125,7 +125,7 @@ def aggregate_checkouts(manifest, projects, offline, dry_run):
         if row['kind'] == 'local' and not row['default'] and not owner_checkout_path(projects, row['name']).exists():
             if offline or not row['fetch_optional']:
                 continue
-        checkout = ensure_checkout(row, projects, offline, dry_run)
+        checkout = ensure_checkout(row, projects, offline, dry_run, compact)
         result.append((row, checkout))
     if diagnostics.verbose:
         print(result, file=sys.stderr)
@@ -257,7 +257,7 @@ def query_repositories(mode, projects, offline, dry_run, manifest):
     lines = []
     document = {'schema_version': 1, 'scope': 'master', 'repos': {}}
     with redirect_stdout(sys.stderr):
-        checkouts = aggregate_checkouts(manifest, projects, offline, dry_run)
+        checkouts = aggregate_checkouts(manifest, projects, offline, dry_run, compact=not diagnostics.verbose)
     available = [(row, path) for row, path in checkouts if not dry_run or path.exists()]
     if len(available) != len(checkouts):
         print(f'Partial {mode} preview. Skipped {len(checkouts)-len(available)} unavailable checkouts.', file=sys.stderr)

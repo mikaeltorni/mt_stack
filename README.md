@@ -106,7 +106,7 @@ instead of opening the menu.
 | `bash install.sh --list` | List the available projects |
 | `bash install.sh --list-components PROJECT` | List the parts of one project |
 | `bash install.sh --select PROJECT --components ID` | Install one part of a project |
-| `bash install.sh --detect` | Show what is installed |
+| `bash install.sh --detect` | Show what is installed. Add `--dry-run` to skip missing checkouts and report their count |
 | `bash install.sh --reconfigure PROJECT` | Apply installed parts again |
 | `bash install.sh --uninstall PROJECT` | Remove a project's installed parts |
 | `bash install.sh --verbose --check` | Trace hub decisions on stderr and request detailed owner output |
