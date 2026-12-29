@@ -127,3 +127,50 @@ with tempfile.TemporaryDirectory() as directory:
     assert status == 2 and not output.getvalue(), (status, output.getvalue())
     assert all(term in errors.getvalue() for term in (owner, '--list-components', 'timed out')), errors.getvalue()
 print('PASS: a stalled owner query fails with its owner and operation')
+
+from threading import Barrier, Event
+
+
+def synchronized_query(checkout, row, flag, optional=False):
+    """Require two independent owner reads to overlap and finish in reverse order.
+    Parameters: checkout - fixture path; row - registry owner; flag - protocol request; optional - optional query marker.
+    Returns: component or installed-state text for the selected fixture.
+    """
+    print(f'checkout={checkout} row={row} flag={flag} optional={optional}', file=sys.__stderr__)
+    if flag == '--list-components':
+        barrier.wait(timeout=3)
+        if row['name'] == names[0]:
+            assert peer_completed.wait(timeout=3)
+            if failure:
+                raise failure
+        else:
+            peer_completed.set()
+        result = 'sample\tSample\ton\n'
+    else:
+        assert flag == '--detect', flag
+        result = 'sample\tinstalled\n'
+    print(result, file=sys.__stderr__)
+    return result
+
+
+with tempfile.TemporaryDirectory() as directory:
+    projects = Path(directory)
+    names = ['linux_taskbar_window_count', 'linux_taskbar_monitor']
+    for name in names:
+        init_owner(projects/name, next(row['source'] for row in rows if row['name'] == name))
+        (projects/name/'install.sh').touch()
+    for failure in (None, ValueError('fixture failure'), KeyboardInterrupt()):
+        barrier, peer_completed = Barrier(2), Event()
+        output, errors = io.StringIO(), io.StringIO()
+        with patch('hub.owners.query_owner', synchronized_query), contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+            try:
+                status = stack.main(['--projects-dir', str(projects), '--dry-run', '--detect'])
+            except KeyboardInterrupt:
+                assert isinstance(failure, KeyboardInterrupt) and not output.getvalue()
+                continue
+        if failure:
+            assert status == 2 and not output.getvalue(), (failure, status)
+            assert names[0] in errors.getvalue() and 'fixture failure' in errors.getvalue(), errors.getvalue()
+        else:
+            assert status == 0 and output.getvalue().splitlines() == [f'{name}\tsample\tinstalled' for name in names], errors.getvalue()
+print('PASS: aggregate reads overlap, preserve order, identify failures and propagate cancellation')

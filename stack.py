@@ -13,8 +13,9 @@ from pathlib import Path
 
 from hub.arguments import parse_arguments
 from hub.checkouts import ensure_checkout, owner_checkout_path, require_external_path
+from hub.discovery import discover_owners
 from hub.owners import (
-    owner_action_commands, owner_command, owner_environment, read_components, read_owner_snapshot,
+    owner_action_commands, owner_command, owner_environment, read_components,
     read_owner_states, run_owner_installer, validate_component_ids,
 )
 from hub.prerequisites import (
@@ -146,8 +147,8 @@ def choose_repositories(manifest, projects, offline, dry_run):
     validate_menu_terminal()
     snapshots = []
     owners = {}
-    for row, checkout in aggregate_checkouts(manifest, projects, offline, dry_run):
-        records = read_owner_snapshot(checkout, row) if (checkout / row['installer']).is_file() else []
+    checkouts = aggregate_checkouts(manifest, projects, offline, dry_run)
+    for row, checkout, records, _ in discover_owners(checkouts, 'menu'):
         owners[row['name']] = (row, checkout, records)
         snapshots.append({'name': row['name'], 'label': row['name'] + ' — ' + row['purpose'], 'enabled': row['default'], 'checkout': str(checkout), 'components': records})
     with tempfile.TemporaryDirectory(prefix='mt-stack-menu-') as directory:
@@ -268,10 +269,8 @@ def query_repositories(mode, projects, offline, dry_run, manifest):
     available = [(row, path) for row, path in checkouts if not dry_run or path.exists()]
     if len(available) != len(checkouts):
         print(f'Partial {mode} preview. Skipped {len(checkouts)-len(available)} unavailable checkouts.', file=sys.stderr)
-    for row, checkout in available:
-        records = read_components(checkout, row)
+    for row, checkout, records, states in discover_owners(available, mode):
         if mode == 'detect':
-            states = read_owner_states(checkout, row, records)
             lines.extend(row['name'] + '\t' + record['name'] + '\t' + ('installed' if states.get(record['name'], False) else 'absent') for record in records)
         else:
             document['repos'][row['name']] = {'enabled': int(row['default']), 'components': {record['name']: {'on': int(record['default']), 'uninstall': 0} for record in records}}
