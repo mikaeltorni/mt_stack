@@ -123,7 +123,10 @@ def parse_component_assignment(text):
     if separator:
         owner = parse_identifier(owner)
     value = ids if separator else text
-    result = (owner if separator else None, parse_identifier_list(value, True))
+    identifiers = parse_identifier_list(value, True)
+    if len(set(identifiers)) != len(identifiers):
+        raise argparse.ArgumentTypeError('duplicate component selection')
+    result = (owner if separator else None, identifiers)
     if diagnostics.verbose:
         print(result, file=sys.stderr)
     return result

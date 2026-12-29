@@ -148,7 +148,10 @@ def parse_owner_states(output):
         fields = line.split('\t')
         if len(fields) != 2 or fields[1] not in ('installed', 'absent', '1', '0'):
             raise ValueError('owner returned malformed detection metadata')
-        result[fields[0]] = fields[1] in ('installed', '1')
+        identifier = parse_identifier(fields[0])
+        if identifier in result:
+            raise ValueError('owner returned duplicate detection metadata')
+        result[identifier] = fields[1] in ('installed', '1')
     if diagnostics.verbose:
         print(result, file=sys.stderr)
     return result
