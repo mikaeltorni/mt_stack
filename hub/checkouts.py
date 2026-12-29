@@ -103,7 +103,7 @@ def validate_existing_checkouts(existing):
     Returns: None after all existing owners pass validation.
     """
     if diagnostics.verbose:
-        print(f'existing={existing!r}', file=sys.stderr)
+        print(f'existing={len(existing)}', file=sys.stderr)
     errors = {}
     if existing:
         pool = ThreadPoolExecutor(max_workers=min(MAX_CHECKOUT_READERS, len(existing)))
