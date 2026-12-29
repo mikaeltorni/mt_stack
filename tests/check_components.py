@@ -9,11 +9,15 @@ from owner_fixtures import init_owner
 
 root=Path(__file__).resolve().parents[1]
 rows=json.loads((root/'repositories.json').read_text())
+seo=next(row for row in rows if row['name']=='repo_seo_optimization')
+assert seo['kind']=='metadata' and seo.get('dependency_only') and 'installer' not in seo, seo
 with tempfile.TemporaryDirectory() as directory:
     temp=Path(directory)
     projects=temp/'projects'
     projects.mkdir()
     for row in rows:
+        if row.get('kind') == 'metadata':
+            continue
         checkout=projects/row['name']
         init_owner(checkout, row['source'])
         (checkout/'install.sh').write_text("""#!/bin/sh
@@ -46,6 +50,9 @@ esac
     )
     assert duplicate_state.returncode != 0 and 'duplicate detection metadata' in duplicate_state.stderr, duplicate_state.stderr
     assert not (temp/'calls').exists()
+    result=subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--list'],env=env,text=True,capture_output=True)
+    assert result.returncode==0 and 'repo_seo_optimization' not in result.stdout,result.stderr
+    assert not (projects/'repo_seo_optimization').exists()
     result=subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--select','linux_taskbar_window_count','--components','skills'],env=env,text=True,capture_output=True)
     assert result.returncode==0,result.stderr
     assert (temp/'calls').read_text()=='--select skills\n'

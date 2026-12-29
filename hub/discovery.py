@@ -17,7 +17,7 @@ def read_metadata(row, checkout, mode):
         print(f'row={row!r} checkout={checkout!r} mode={mode!r}', file=sys.stderr)
     states = {}
     if mode == 'menu':
-        records = read_owner_snapshot(checkout, row) if (checkout / row['installer']).is_file() else []
+        records = read_owner_snapshot(checkout, row) if row.get('kind') != 'metadata' and (checkout / row['installer']).is_file() else []
     else:
         records = read_components(checkout, row)
         if mode == 'detect':

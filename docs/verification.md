@@ -151,4 +151,4 @@ and rejection without changing installed state. See the
 [VM verification record](../MIGRATION.md#ubuntu-vm-verification-on-2026-11-26)
 for the tested workstation, skill, and encrypted-volume paths.
 
-[Repository SEO Optimization](https://github.com/mikaeltorni/repo_seo_optimization) is a Mt_stack maintenance repository. Its scorecards and publication evidence are in scope for stack review. It has no selectable installer components.
+[Repository SEO Optimization](https://github.com/mikaeltorni/repo_seo_optimization) is a Mt_stack maintenance repository. Its scorecards and publication evidence are in scope for stack review. It is registered as metadata-only because it has no installer, and has no selectable installer components.

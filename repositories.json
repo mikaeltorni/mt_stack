@@ -426,10 +426,9 @@
     "github_id": "R_kgDOUFuCdA",
     "branch": "master",
     "visibility": "public",
-    "kind": "linked",
+    "kind": "metadata",
     "default": false,
     "category": "installer-support",
-    "installer": "install.sh",
     "dependency_only": true
   }
 ]

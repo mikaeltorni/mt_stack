@@ -125,11 +125,16 @@ def validate_manifest(manifest, workstation):
         names.add(name)
         if row.get('category') not in ('installer-support', 'linux-desktop', 'linux-development'):
             raise ValueError(f'{name}: only Linux setup-related projects belong here')
-        if not workstation and (row.get('visibility') != 'public' or row.get('kind') != 'linked'):
+        metadata_only = row.get('kind') == 'metadata'
+        if metadata_only and not row.get('dependency_only'):
+            raise ValueError(f'{name}: metadata-only repositories must not be selectable')
+        if not workstation and (row.get('visibility') != 'public' or row.get('kind') not in ('linked', 'metadata')):
             raise ValueError(f'{name}: private repository dependencies are not allowed')
         if row.get('source') != owner_source(name):
             raise ValueError(f'{name}: source must be its canonical public repository URL')
-        if row.get('installer') != 'install.sh' or (not workstation and (not row.get('branch') or not row.get('github_id'))):
+        if (metadata_only and row.get('installer')) or (not metadata_only and row.get('installer') != 'install.sh'):
+            raise ValueError(f'{name}: metadata-only repositories cannot declare an installer; owners require install.sh')
+        if not workstation and (not row.get('branch') or not row.get('github_id')):
             raise ValueError(f'{name}: missing owner installer or GitHub identity')
     if (ROOT / 'repositories').exists() or (ROOT / '.gitmodules').exists():
         raise ValueError('the hub must not contain project snapshots or Git submodules')

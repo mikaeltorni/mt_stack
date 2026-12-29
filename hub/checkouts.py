@@ -68,7 +68,7 @@ def require_checkout(checkout, row):
                (source, source + '.git', source.replace('https://github.com/', 'git@github.com:') + '.git')}
     if Path(top).resolve() != checkout or remote not in aliases:
         raise ValueError(f"{row['name']}: existing path is not its registered Git checkout")
-    if not (checkout / row['installer']).is_file():
+    if row.get('kind') != 'metadata' and not (checkout / row['installer']).is_file():
         raise ValueError(f"{row['name']}: owner {row['installer']} is missing from the checkout")
     if diagnostics.verbose:
         print(checkout, file=sys.stderr)
