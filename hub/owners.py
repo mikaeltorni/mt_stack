@@ -30,7 +30,7 @@ def parse_component_output(output):
     Returns: named records with original fields, a converted default boolean and prerequisite IDs.
     """
     if diagnostics.verbose:
-        print(f'output={output!r}', file=sys.stderr)
+        print(f'output={len(output)}', file=sys.stderr)
     result = []
     for line in output.splitlines():
         fields = line.split('\t')
@@ -39,7 +39,7 @@ def parse_component_output(output):
         identifier = parse_identifier(fields[0])
         result.append({'name': identifier, 'fields': fields, 'default': fields[2] == 'on', 'requires': tuple(fields[4].replace(',', ' ').split()) if len(fields) > 4 else ()})
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f"components={len(result)}", file=sys.stderr)
     return result
 
 
@@ -49,7 +49,7 @@ def read_components(checkout, row):
     Returns: parsed named component records.
     """
     if diagnostics.verbose:
-        print(f'checkout={checkout!r}, row={row!r}', file=sys.stderr)
+        print(f'checkout={checkout!r}, row={row["name"]!r}', file=sys.stderr)
     output = query_owner(checkout, row, '--list-components')
     result = parse_component_output(output)
     validate_component_records(result)
@@ -59,7 +59,7 @@ def read_components(checkout, row):
             record['default'] = record['name'] in row['default_components']
             record['fields'][2] = 'on' if record['default'] else 'off'
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f"components={len(result)}", file=sys.stderr)
     return result
 
 
@@ -82,12 +82,12 @@ def apply_owner_mode(command, environment):
     Returns: owner argv with the mode set inside elevated invocations.
     """
     if diagnostics.verbose:
-        print(f'command={command!r} environment=<redacted>', file=sys.stderr)
+        print('command=<redacted argv> environment=<redacted>', file=sys.stderr)
     if command[0] == 'sudo':
         position = command.index('--') + 2
         command = [*command[:position], 'MT_STACK_VERBOSE=' + environment['MT_STACK_VERBOSE'], *command[position:]]
     if diagnostics.verbose:
-        print(command, file=sys.stderr)
+        print("result=<redacted argv>", file=sys.stderr)
     return command
 
 
@@ -98,7 +98,7 @@ def run_owner_installer(command, checkout):
     Returns: None after the owner succeeds.
     """
     if diagnostics.verbose:
-        print(f'command={command!r} checkout={checkout!r}', file=sys.stderr)
+        print(f'command=<redacted argv> checkout={checkout!r}', file=sys.stderr)
     environment = dict(owner_environment(), INSTALLER_NO_REBOOT='1', ISC_NO_REBOOT='1')
     command = apply_owner_mode(command, environment)
     subprocess.run(command, cwd=checkout, check=True, env=environment)
@@ -113,7 +113,7 @@ def owner_command(checkout, row, arguments, elevated=False):
     Returns: installer argv with reboot suppression, system receipts and explicit LUKS environment names for sudo actions.
     """
     if diagnostics.verbose:
-        print(f'checkout={checkout!r} row={row!r} arguments={arguments!r} elevated={elevated!r}', file=sys.stderr)
+        print(f'checkout={checkout!r} row={row["name"]!r} arguments={arguments!r} elevated={elevated!r}', file=sys.stderr)
     command = ['bash', str(checkout / 'install.sh'), *arguments]
     if row['name'] == 'linux_installations_setup' or elevated:
         sudo_command = ['sudo']
@@ -124,7 +124,7 @@ def owner_command(checkout, row, arguments, elevated=False):
     elif row.get('environment'):
         command = ['env', *(f'{name}={value}' for name, value in row['environment'].items()), *command]
     if diagnostics.verbose:
-        print(command, file=sys.stderr)
+        print("result=<redacted argv>", file=sys.stderr)
     return command
 
 
@@ -135,7 +135,7 @@ def owner_action_commands(checkout, action, ids, row):
     Returns: ordered argv lists for the selected owner.
     """
     if diagnostics.verbose:
-        print(f'checkout={checkout!r} action={action!r} ids={ids!r} row={row!r}', file=sys.stderr)
+        print(f'checkout={checkout!r} action={action!r} ids={ids!r} row={row["name"]!r}', file=sys.stderr)
     luks_action = row['name'] == LUKS_OWNER and (action == 'all' or bool(ids))
     if ids is None:
         commands = [owner_command(checkout, row, ['--all' if action == 'all' else '--default'], elevated=luks_action)]
@@ -152,7 +152,7 @@ def owner_action_commands(checkout, action, ids, row):
         else:
             commands = [owner_command(checkout, row, [flag, ','.join(ids)], elevated=luks_action)]
     if diagnostics.verbose:
-        print(commands, file=sys.stderr)
+        print(f"commands={len(commands)}", file=sys.stderr)
     return commands
 
 
@@ -163,7 +163,7 @@ def validate_component_ids(ids, records):
     Returns: the accepted IDs unchanged.
     """
     if diagnostics.verbose:
-        print(f'ids={ids!r} records={records!r}', file=sys.stderr)
+        print(f'ids={ids!r} records={len(records)}', file=sys.stderr)
     if ids:
         validate_selection(ids, records, component_ids=True)
     if diagnostics.verbose:
@@ -178,7 +178,7 @@ def parse_owner_states(output):
     Returns: a mapping of component IDs to installed booleans.
     """
     if diagnostics.verbose:
-        print(f'output={output!r}', file=sys.stderr)
+        print(f'output={len(output)}', file=sys.stderr)
     result = {}
     for line in output.splitlines():
         fields = line.split('\t')
@@ -200,7 +200,7 @@ def read_owner_states(checkout, row, records):
     Returns: a mapping of known component IDs to installed booleans.
     """
     if diagnostics.verbose:
-        print(f'checkout={checkout!r} row={row!r} records={records!r}', file=sys.stderr)
+        print(f'checkout={checkout!r} row={row["name"]!r} records={len(records)}', file=sys.stderr)
     result = parse_owner_states(query_owner(checkout, row, '--detect'))
     validate_component_ids(tuple(result), records)
     if diagnostics.verbose:
@@ -227,7 +227,7 @@ def validate_query_result(result, optional):
             raise ValueError(f'owner metadata query failed: {flag}: {diagnostic or result.returncode}')
     value = result.stdout if result.returncode == 0 else ''
     if diagnostics.verbose:
-        print(value, file=sys.stderr)
+        print(f"output_chars={len(value)}", file=sys.stderr)
     return value
 
 
@@ -289,7 +289,7 @@ def query_owner(checkout, row, flag, optional=False):
     Returns: the validated raw owner reply, using read-only sudo detection when an explicit LUKS target is supplied.
     """
     if diagnostics.verbose:
-        print(f'checkout={checkout!r} row={row!r} flag={flag!r} optional={optional!r}', file=sys.stderr)
+        print(f'checkout={checkout!r} row={row["name"]!r} flag={flag!r} optional={optional!r}', file=sys.stderr)
     environment = dict(owner_environment(), **row.get('environment', {}))
     luks_detection = row['name'] == LUKS_OWNER and flag == '--detect' and bool(environment.get('LKS_TARGET_DEVICE'))
     command = (owner_command(checkout, row, [flag], elevated=True) if luks_detection
@@ -315,7 +315,7 @@ def query_owner(checkout, row, flag, optional=False):
         reply = subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
     result = validate_query_result(reply, optional)
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f"output_chars={len(result)}", file=sys.stderr)
     return result
 
 
@@ -326,10 +326,10 @@ def parse_configurable_output(output):
     Returns: a tuple of unchanged identifiers.
     """
     if diagnostics.verbose:
-        print(f'output={output!r}', file=sys.stderr)
+        print(f'output={len(output)}', file=sys.stderr)
     result = tuple(output.splitlines())
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f"configurable={len(result)}", file=sys.stderr)
     return result
 
 
@@ -358,7 +358,7 @@ def read_owner_snapshot(checkout, row):
     Returns: parsed component dictionaries suitable for the shared menu.
     """
     if diagnostics.verbose:
-        print(f'checkout={checkout!r} row={row!r}', file=sys.stderr)
+        print(f'checkout={checkout!r} row={row["name"]!r}', file=sys.stderr)
     records = read_components(checkout, row)
     states = read_owner_states(checkout, row, records)
     configure = parse_configurable_output(query_owner(checkout, row, '--list-configurable-components', True))
@@ -379,7 +379,7 @@ def read_owner_snapshot(checkout, row):
             command, = owner_action_commands(checkout, 'configure', (record['name'],), row)
             record['configure_command'] = command
     if diagnostics.verbose:
-        print(records, file=sys.stderr)
+        print(f"records={len(records)}", file=sys.stderr)
     return records
 
 
@@ -390,7 +390,7 @@ def validate_component_records(records):
     Returns: None when identifiers and all prerequisites are consistent.
     """
     if diagnostics.verbose:
-        print(f'records={records!r}', file=sys.stderr)
+        print(f'records={len(records)}', file=sys.stderr)
     validate_component_ids(tuple(row['name'] for row in records), records)
     for row in records:
         validate_component_ids(row['requires'], records)

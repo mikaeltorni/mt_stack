@@ -81,7 +81,7 @@ def load_manifest(workstation, projects, offline):
                 'TTS_CLI_SETUP_OFFLINE': '1' if offline else os.environ.get('TTS_CLI_SETUP_OFFLINE', '0'),
             }
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f'manifest={len(result)}', file=sys.stderr)
     return result
 
 
@@ -92,7 +92,7 @@ def validate_selection(names, manifest, *, component_ids=False):
     Returns: selected records in registry order.
     """
     if diagnostics.verbose:
-        print(f'names={names!r}, manifest={manifest!r}, component_ids={component_ids!r}', file=sys.stderr)
+        print(f'names={names!r}, manifest={len(manifest)}, component_ids={component_ids!r}', file=sys.stderr)
     available = {row['name'] for row in manifest}
     if not names or any(name not in available for name in names):
         if component_ids:
@@ -103,7 +103,7 @@ def validate_selection(names, manifest, *, component_ids=False):
         raise ValueError(f'duplicate {kind} selection')
     result = [row for row in manifest if row['name'] in names]
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f'selected={len(result)}', file=sys.stderr)
     return result
 
 
@@ -113,7 +113,7 @@ def validate_manifest(manifest, workstation):
     Returns: None when every repository satisfies the migration boundary.
     """
     if diagnostics.verbose:
-        print(f'manifest={manifest!r} workstation={workstation!r}', file=sys.stderr)
+        print(f'manifest={len(manifest)} workstation={workstation!r}', file=sys.stderr)
     names = set()
     for row in manifest:
         name = row['name']
@@ -153,10 +153,10 @@ def inspect_registry(mode, manifest):
     Returns: the validated, formatted registry report.
     """
     if diagnostics.verbose:
-        print(f'mode={mode!r} manifest={manifest!r}', file=sys.stderr)
+        print(f'mode={mode!r} manifest={len(manifest)}', file=sys.stderr)
     profile = 'local workstation checkouts' if manifest and manifest[0]['kind'] == 'local' else 'public Linux setup links'
     result = f'PASS: {profile} and external repository architecture' if mode == 'check' else '\n'.join(
         row['name'] + '\t' + row['purpose'] for row in manifest if not row.get('dependency_only'))
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f'report_chars={len(result)}', file=sys.stderr)
     return result

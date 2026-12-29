@@ -77,7 +77,7 @@ def require_checkout(checkout, row):
     Returns: the accepted checkout path.
     """
     if diagnostics.verbose:
-        print(f'checkout={checkout!r}, row={row!r}', file=sys.stderr)
+        print(f'checkout={checkout!r}, row={row["name"]!r}', file=sys.stderr)
     require_external_path(checkout)
     top = read_git(checkout, 'rev-parse', '--show-toplevel')
     remote = read_git(checkout, 'config', '--get', 'remote.origin.url')
@@ -146,7 +146,7 @@ def ensure_checkout(row, projects, offline, dry_run, compact=False):
     Returns: the accepted or previewed checkout path.
     """
     if diagnostics.verbose:
-        print(f'row={row!r}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}, compact={compact!r}', file=sys.stderr)
+        print(f'row={row["name"]!r}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}, compact={compact!r}', file=sys.stderr)
     projects = require_external_path(projects)
     checkout = require_external_path(owner_checkout_path(projects, row['name']).resolve())
     if checkout.exists():

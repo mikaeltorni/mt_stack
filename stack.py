@@ -34,7 +34,7 @@ def install_repositories(names, manifest, dry_run, projects, offline, components
     Returns: None after exact owner commands have completed or been previewed.
     """
     if diagnostics.verbose:
-        print(f'names={names!r} manifest={manifest!r} dry_run={dry_run!r} projects={projects!r} offline={offline!r} components={components!r} action={action!r}', file=sys.stderr)
+        print(f'names={names!r} manifest={len(manifest)} dry_run={dry_run!r} projects={projects!r} offline={offline!r} components={components!r} action={action!r}', file=sys.stderr)
     selectable = [row for row in manifest if not row.get('dependency_only')]
     if names is None:
         names = tuple(row['name'] for row in selectable if action == 'all' or row['default'])
@@ -73,7 +73,7 @@ def require_single_owner(selected):
     Returns: None when exactly one owner is selected.
     """
     if diagnostics.verbose:
-        print(f'selected={selected!r}', file=sys.stderr)
+        print(f'selected={len(selected)}', file=sys.stderr)
     if len(selected) != 1:
         raise ValueError('unqualified --components requires exactly one selected repository')
     if diagnostics.verbose:
@@ -86,7 +86,7 @@ def operate_repository(name, projects, offline, dry_run, configure, manifest):
     Returns: None after a successful owner action or preview.
     """
     if diagnostics.verbose:
-        print(f'name={name!r}, manifest={manifest!r}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}, configure={configure!r}', file=sys.stderr)
+        print(f'name={name!r}, manifest={len(manifest)}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}, configure={configure!r}', file=sys.stderr)
     row = validate_selection((name,), [row for row in manifest if not row.get('dependency_only')])[0]
     terminal = sys.stdin.isatty() and sys.stdout.isatty()
     if configure and not terminal and not dry_run:
@@ -121,7 +121,7 @@ def aggregate_checkouts(manifest, projects, offline, dry_run, compact=False):
     Returns: ordered owner and path pairs for required owners, available optional owners, and optional public owners when fetching.
     """
     if diagnostics.verbose:
-        print(f'manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r} compact={compact!r}', file=sys.stderr)
+        print(f'manifest={len(manifest)} projects={projects!r} offline={offline!r} dry_run={dry_run!r} compact={compact!r}', file=sys.stderr)
     require_external_path(projects)
     candidates = []
     existing = []
@@ -140,7 +140,7 @@ def aggregate_checkouts(manifest, projects, offline, dry_run, compact=False):
     result = [(row, path if path is not None else ensure_checkout(row, projects, offline, dry_run, compact))
               for row, path in candidates]
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f'checkouts={len(result)}', file=sys.stderr)
     return result
 
 
@@ -151,7 +151,7 @@ def choose_repositories(manifest, projects, offline, dry_run):
     Returns: an owner action list, or None when the user cancels.
     """
     if diagnostics.verbose:
-        print(f'manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
+        print(f'manifest={len(manifest)} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     validate_menu_terminal()
     snapshots = []
     owners = {}
@@ -180,7 +180,7 @@ def choose_repositories(manifest, projects, offline, dry_run):
         if install or not uninstall:
             actions.append((checkout, 'install', install if records else None, row))
     if diagnostics.verbose:
-        print(actions, file=sys.stderr)
+        print(f'actions={len(actions)}', file=sys.stderr)
     return actions
 
 
@@ -191,7 +191,7 @@ def validate_component_assignments(assignments, selected):
     Returns: a mapping of explicitly configured owner names to unchanged ID tuples.
     """
     if diagnostics.verbose:
-        print(f'assignments={assignments!r} selected={selected!r}', file=sys.stderr)
+        print(f'assignments={assignments!r} selected={len(selected)}', file=sys.stderr)
     result = {}
     for owner, ids in assignments or ():
         if owner is None:
@@ -233,7 +233,7 @@ def execute_actions(actions, dry_run, manifest, projects, offline):
     Returns: None after every requested command succeeds or is previewed.
     """
     if diagnostics.verbose:
-        print(f'actions={actions!r} dry_run={dry_run!r} manifest={manifest!r} projects={projects!r} offline={offline!r}', file=sys.stderr)
+        print(f'actions={len(actions)} dry_run={dry_run!r} manifest={len(manifest)} projects={projects!r} offline={offline!r}', file=sys.stderr)
     for checkout, action, ids, row in actions:
         validate_action(action, ids)
         if row['name'] == ACC_OWNER and action == 'uninstall' and 'nvidia_notify_hook' in (ids or ()):
@@ -291,7 +291,7 @@ def query_repositories(mode, projects, offline, dry_run, manifest):
     Returns: formatted component states or a shared master JSON document for owners available to query.
     """
     if diagnostics.verbose:
-        print(f'mode={mode!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
+        print(f'mode={mode!r} manifest={len(manifest)} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     lines = []
     document = {'schema_version': 1, 'scope': 'master', 'repos': {}}
     with redirect_stdout(sys.stderr):
@@ -306,7 +306,7 @@ def query_repositories(mode, projects, offline, dry_run, manifest):
             document['repos'][row['name']] = {'enabled': int(row['default']), 'components': {record['name']: {'on': int(record['default']), 'uninstall': 0} for record in records}}
     result = '\n'.join(lines) if mode == 'detect' else json.dumps(document, indent=2, sort_keys=True)
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f'output_chars={len(result)}', file=sys.stderr)
     return result
 
 
@@ -317,7 +317,7 @@ def parse_menu_output(output):
     Returns: converted owner/enable/install/remove tuples, or None on cancellation.
     """
     if diagnostics.verbose:
-        print(f'output={output!r}', file=sys.stderr)
+        print(f'output={len(output)}', file=sys.stderr)
     document = json.loads(output)
     if document.get('cancelled'):
         if diagnostics.verbose:
@@ -336,7 +336,7 @@ def validate_menu_selection(selection, owners):
     Returns: None after every selected action has passed validation.
     """
     if diagnostics.verbose:
-        print(f'selection={selection!r} owners={owners!r}', file=sys.stderr)
+        print(f'selection={selection!r} owners={len(owners)}', file=sys.stderr)
     validate_selection(tuple(row[0] for row in selection), [value[0] for value in owners.values()])
     for name, enabled, install, uninstall in selection:
         if not isinstance(enabled, bool):
@@ -357,7 +357,7 @@ def apply_stack_request(interface, owners, dry_run, projects, offline, component
     Returns: None after completion or cancellation.
     """
     if diagnostics.verbose:
-        print(f'interface={interface!r} owners={owners!r} dry_run={dry_run!r} projects={projects!r} offline={offline!r} components={components!r} action={action!r} manifest={manifest!r}', file=sys.stderr)
+        print(f'interface={interface!r} owners={owners!r} dry_run={dry_run!r} projects={projects!r} offline={offline!r} components={components!r} action={action!r} manifest={len(manifest)}', file=sys.stderr)
     if interface == 'menu' or (interface == 'auto' and sys.stdin.isatty()):
         actions = choose_repositories(manifest, projects, offline, dry_run)
         if actions is not None:

@@ -17,7 +17,7 @@ def read_metadata(row, checkout, mode):
     Returns: component records and any separately requested detection states.
     """
     if diagnostics.verbose:
-        print(f'row={row!r} checkout={checkout!r} mode={mode!r}', file=sys.stderr)
+        print(f'row={row["name"]!r} checkout={checkout!r} mode={mode!r}', file=sys.stderr)
     states = {}
     if mode == 'menu':
         records = read_owner_snapshot(checkout, row) if row.get('kind') != 'metadata' and (checkout / row['installer']).is_file() else []
@@ -27,7 +27,7 @@ def read_metadata(row, checkout, mode):
             states = read_owner_states(checkout, row, records)
     result = records, states
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f"records={len(records)} states={len(states)}", file=sys.stderr)
     return result
 
 
@@ -37,7 +37,7 @@ def discover_owners(checkouts, mode):
     Returns: ordered owner, checkout, component and state tuples after all reads succeed.
     """
     if diagnostics.verbose:
-        print(f'checkouts={checkouts!r} mode={mode!r}', file=sys.stderr)
+        print(f'checkouts={len(checkouts)} mode={mode!r}', file=sys.stderr)
     results, errors = {}, {}
     if checkouts:
         deadline, cancelled = monotonic() + DISCOVERY_TIMEOUT, Event()
@@ -64,5 +64,5 @@ def discover_owners(checkouts, mode):
         raise ValueError('\n'.join(f'{name}: {errors[name]}' for name in sorted(errors)))
     result = [(row, path, *results[row['name']]) for row, path in checkouts]
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f"owners={len(result)}", file=sys.stderr)
     return result
