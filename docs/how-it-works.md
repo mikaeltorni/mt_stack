@@ -6,13 +6,27 @@ How the hub, its two profiles and the separate project repositories fit together
 
 ## The hub and its owners
 
-MT Stack is a small hub, not a monolithic installer. Each piece of the
-workstation (base packages, coding-agent CLIs, GNOME extensions, taskbar
-tools and so on) lives in its own public Git repository with its own
-`install.sh`, license and tests. The hub only knows where those projects are:
-`repositories.json` registers each owner's source URL, default branch and
-default components, and `workstation.json` describes the full Ubuntu GNOME
-desktop profile.
+## Installer architecture
+
+```mermaid
+flowchart TD
+    Registry["repositories.json · linked projects"] --> Hub
+    Profile["workstation.json · desktop profile"] --> Hub
+    Input["Menu or CLI selection"] --> Hub["MT Stack · install.sh"]
+    Hub --> Preview["Dry run · commands and warnings"]
+    Hub -->|Install| Checkout["Reuse a checkout or clone when allowed"]
+    Checkout --> Check{"Prerequisites detected?"}
+    Check -->|Yes| Owner["Selected project installer"]
+    Check -->|No| Base["Run prerequisite installer and verify"]
+    Base -->|Verified| Owner
+    Base -->|Failed| Stop["Stop dependent installation"]
+    Owner --> System["Packages, user settings or extensions"]
+```
+
+The registry lists public sources and linked defaults. The workstation
+profile changes the selection and defaults. The menu may fetch checkouts
+before you select anything so it can list components. A dry run skips
+cloning and flags unavailable catalogs.
 
 When you run `bash install.sh`, the hub finds or clones each selected project
 as a separate checkout next to this one, then hands the work to that
@@ -22,11 +36,8 @@ checkouts are reused as-is: the hub never pulls, resets or merges them, so
 local changes stay yours. Cross-project prerequisites are detected first and
 installed through the project that owns them only when they are missing.
 
-Because every owner works on its own, you can either drive everything from
-the hub's interactive menu or skip the hub entirely and run a single
-project's `install.sh` directly; both paths use the same component IDs and
-behave the same way. Start with `--dry-run` to see exactly which commands
-would run before anything is installed.
+You can also run a project's installer directly with the same component
+IDs. Check its README first for any prerequisites the hub normally handles.
 
 ## How the projects work together
 
@@ -35,7 +46,7 @@ the skills, Linux CLI Setup installs them for Codex and Claude, and Programming
 Setup installs them for Cursor. The Codex fork provides the independently
 selectable coding runtime.
 
-The three desktop projects are parallel GNOME enhancements: tiling arranges
+Several GNOME enhancements work independently. For example, tiling arranges
 windows, window-count badges show how many are open, and the monitor reports
 system resources. They share the desktop environment, not a dependency on one
 another. Select any combination to build the workspace you want.

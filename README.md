@@ -291,6 +291,8 @@ clone the project into your projects folder yourself.
 
 ## More documentation
 
+- [Installer architecture](docs/how-it-works.md#installer-architecture)
+
 - [Workstation profile reference](docs/workstation-profile.md): defaults, Agent Command Center, Antigravity and LUKS
 - [Command reference](docs/command-reference.md): all options and prerequisite handling
 - [How MT Stack works](docs/how-it-works.md): the hub, project ownership and the Codex fork
