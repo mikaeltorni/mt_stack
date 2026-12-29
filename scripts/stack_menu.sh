@@ -16,6 +16,8 @@ while IFS= read -r -d '' kind && IFS= read -r -d '' key && IFS= read -r -d '' va
     selected) CM_COMP_ON["$key"]="$value" ;;
     installed) CM_COMP_INSTALLED["$key"]="$value" ;;
     configure) CM_COMP_CONFIGURE_ELIGIBLE["$key"]="$value" ;;
+    configure_on_select) CM_COMP_CONFIGURE_ON_SELECT["$key"]="$value" ;;
+    config_value) CM_COMP_CONFIG_VALUE["$key"]="$value" ;;
     requires) CM_COMP_REQUIRES["$key"]="$value" ;;
     section) CM_COMP_SECTION["$key"]="$value" ;;
   esac
@@ -25,6 +27,8 @@ for row in json.load(open(sys.argv[1])):
     values=[('repo',row['name'],row['label']),('checkout',row['name'],row['checkout']),('enabled',row['name'],str(int(row['enabled']))),('ids',row['name'],' '.join(item['name'] for item in row['components']))]
     for item in row['components']:
         key=row['name']+'|'+item['name']
+        values.extend([('configure_on_select', key, str(int(item['configure_on_select']))),
+                       ('config_value', key, item['config_value'])])
         values.extend([('label',key,item['fields'][1]),('selected',key,str(int(item['default'] and not item['installed']))),('installed',key,str(int(item['installed']))),('configure',key,str(int(item['configure']))),('requires',key,' '.join(item['requires'])),('section',key,item['fields'][3] if len(item['fields'])>3 else '')])
     for kind,key,value in values:
         sys.stdout.buffer.write((kind+'\0'+key+'\0'+value+'\0').encode())

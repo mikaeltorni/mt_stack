@@ -270,6 +270,24 @@ def parse_configurable_output(output):
     return result
 
 
+def parse_config_values(output):
+    """Parse optional friendly values for the component menu.
+    Parameters: output - tab-separated owner IDs and display values.
+    Returns: component IDs mapped to their current display values.
+    """
+    if diagnostics.verbose:
+        print('output=<owner display values>', file=sys.stderr)
+    values = {}
+    for line in output.splitlines():
+        fields = line.split('\t')
+        if len(fields) != 2 or fields[0] in values or '\0' in line:
+            raise ValueError('owner returned malformed component configuration values')
+        values[parse_identifier(fields[0])] = fields[1]
+    if diagnostics.verbose:
+        print(f'values=<display values for {tuple(values)}>', file=sys.stderr)
+    return values
+
+
 def read_owner_snapshot(checkout, row):
     """Read component choices, installed state and optional configuration routing.
 
@@ -282,7 +300,16 @@ def read_owner_snapshot(checkout, row):
     states = read_owner_states(checkout, row, records)
     configure = parse_configurable_output(query_owner(checkout, row, '--list-configurable-components', True))
     validate_component_ids(configure, records)
+    on_select, values = (), {}
+    if configure:
+        on_select = parse_configurable_output(query_owner(checkout, row, '--list-select-configure-components', True))
+        values = parse_config_values(query_owner(checkout, row, '--list-component-config-values', True))
+        editable = [record for record in records if record['name'] in configure]
+        validate_component_ids(on_select, editable)
+        validate_component_ids(tuple(values), editable)
     for record in records:
+        record['configure_on_select'] = record['name'] in on_select
+        record['config_value'] = values.get(record['name'], '')
         record['installed'] = states.get(record['name'], False)
         record['configure'] = record['name'] in configure
     if diagnostics.verbose:

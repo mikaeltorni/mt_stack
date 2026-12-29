@@ -40,6 +40,9 @@ bash install.sh --workstation --fetch --menu
 
 Move with the arrow keys, press Space to select a project, Right to choose its
 components, and Enter to install. Press `q` or Escape to cancel.
+Configurable components can show their current setting in brackets. Press Right
+to edit one. When a component needs a setting before installation, selecting it
+with Space opens the prompt. Cancelling that prompt clears the selection.
 
 `--workstation` selects the full desktop profile, and `--fetch` lets it download
 projects you do not have yet. They are cloned next to MT Stack, in `~/projects`.

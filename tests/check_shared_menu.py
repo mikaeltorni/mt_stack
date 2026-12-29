@@ -87,7 +87,8 @@ case "${1:-}" in
    fi ;;
  --detect) if [[ "$owner" == codex ]]; then printf 'alpha\\t0\\nbeta\\t0\\n'; else printf 'beta\\tabsent\\n'; fi ;;
  --list-configurable-components) printf 'beta\\n' ;;
- --list-select-configure-components|--list-component-config-values) : ;;
+ --list-select-configure-components) if [[ "$owner" == codex ]]; then printf 'beta\\n'; fi ;;
+ --list-component-config-values) if [[ "$owner" == codex ]]; then printf 'beta\\tSaved setting\\n'; fi ;;
  --configure-component) [[ "$2" == beta ]]; printf '%s:beta\\n' "$(basename "$PWD")" >> "$HUB_CONFIG_CALLS"; printf 'Configured beta\\n' ;;
  --select) printf '%s:%s:%s\\n' "$(basename "$PWD")" "$1" "$2" >> "$HUB_CALLS" ;;
  --default) printf '%s:--select:alpha\\n' "$(basename "$PWD")" >> "$HUB_CALLS" ;;
@@ -133,6 +134,14 @@ esac
     assert code == 0 and calls.read_bytes() == before, output
     configured = temporary / 'configured'
     assert configured.read_text() == 'linux_codex_claude_code_setup:beta\n'
+    configured.unlink()
+    code, output = run_menu(projects, env, [
+        (b'Installation Components', b'\x1b[B\x1b[B \x1b[C'),
+        (b'[Saved setting]', b'\x1b[B '),
+        (b'Configured beta', b'\x1b[D'),
+        (b'Installation Components', b'q'),
+    ])
+    assert code == 0 and configured.read_text() == 'codex:beta\n' and calls.read_bytes() == before, output
     configured.unlink()
     code, output = run_menu(projects, env, [
         (b'Installation Components', b'\x1b[B\x1b[C'),
