@@ -114,7 +114,8 @@ instead of opening the menu.
 
 Add `--workstation` to use the desktop profile and `--dry-run` to preview an
 installation or removal. Missing catalogs leave IDs unverified. Fetch the catalog with
-`bash install.sh --list-components PROJECT` before relying on a preview.
+`bash install.sh --list-components PROJECT` before relying on a preview. With
+`--workstation`, the catalog marks the profile-selected components as defaults.
 
 Some system changes cannot be undone automatically; check the
 project's README before uninstalling. See the
