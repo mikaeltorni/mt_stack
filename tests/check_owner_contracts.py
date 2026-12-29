@@ -55,7 +55,7 @@ def discover(name, selectable, overrides):
 linked = json.loads((ROOT / "repositories.json").read_text())
 workstation = json.loads((ROOT / "workstation.json").read_text())
 owners = {row["name"]: not row.get("dependency_only") for row in linked
-          if row["name"] != "repo_seo_optimization"}
+          if row["kind"] == "linked" and row.get("installer")}
 catalog = {}
 failures = {}
 with ThreadPoolExecutor(max_workers=min(MAX_QUERIES, len(owners))) as pool:
