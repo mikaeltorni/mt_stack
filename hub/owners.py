@@ -49,7 +49,7 @@ def read_components(checkout, row):
     output = query_owner(checkout, row, '--list-components')
     result = parse_component_output(output)
     validate_component_records(result)
-    if 'default_components' in row:
+    if row.get('default_components'):
         validate_component_ids(row['default_components'], result)
         for record in result:
             record['default'] = record['name'] in row['default_components']

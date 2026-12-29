@@ -1,6 +1,7 @@
 """Regress the hub's external public checkout boundary through its CLI."""
 import json
 import os
+import pty
 from pathlib import Path
 import subprocess
 import tempfile
@@ -36,10 +37,15 @@ with tempfile.TemporaryDirectory() as directory:
     )
     for arguments, expected in commands:
         inv_env = dict(env, INSTALLER_NO_REBOOT='0', ISC_NO_REBOOT='0')
-        result = subprocess.run(
-            ['bash', str(root/'install.sh'), '--projects-dir', str(projects), *arguments],
-            env=inv_env, text=True, capture_output=True,
-        )
+        master, slave = pty.openpty()
+        try:
+            result = subprocess.run(
+                ['bash', str(root/'install.sh'), '--projects-dir', str(projects), *arguments],
+                env=inv_env, text=True, stdin=slave, stdout=slave, stderr=subprocess.PIPE, timeout=15,
+            )
+        finally:
+            os.close(slave)
+            os.close(master)
         assert result.returncode == 0, (arguments, result.stderr)
         assert (temporary/'calls').read_text().splitlines()[-1] == f'1 1 <{expected}>', (
             arguments, (temporary/'calls').read_text()
