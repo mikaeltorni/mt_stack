@@ -65,6 +65,23 @@ Use the profile's component dependency map for hub-managed prerequisites.
 Keep provider-specific installation and optional integrations with their
 owners. Test clean and repeated installs through the public entrypoints.
 
+## Installer performance
+
+Apply these rules to the hub and every linked repository. Keep build and
+installation decisions in the repository that owns the component.
+
+- On a targeted update, verify prerequisites with the owner's detection
+  command before reusing them. Missing, stale or uncertain results require
+  setup and verification. Honor explicit reinstall and update requests.
+  Avoid rerunning unrelated provider, plugin or package installers.
+- Build compatible Rust targets together in one locked Cargo invocation per
+  workspace and profile. Let Cargo schedule jobs and reuse its build cache.
+  Show build progress and lock waits on stderr. Keep machine-readable stdout
+  clean. Measure link-time optimization costs before changing release settings.
+- Verify clean and repeat installs in isolation. For concurrent installs, check
+  shared build directories and final artifacts. Exercise failed builds and
+  detection failures so stale outputs cannot pass as successful updates.
+
 ## Installer framework contract
 
 Every new or updated owner must support the shared installer framework maintained
