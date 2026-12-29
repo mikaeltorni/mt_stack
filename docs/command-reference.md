@@ -94,6 +94,7 @@ support `--projects-dir PATH`, `--offline` and `--dry-run`. Dry-run prints
 commands; existing owners may be queried to validate their component IDs and
 installed state. A dry-run `--detect` or `--export-selection` reports the
 existing owners on stdout. Add `--verbose` to see individual clone commands on stderr.
+The menu, detection and export can read up to four owners at once. Checkout preparation and installation run sequentially. Use `--verbose` to see each owner finish.
 Each owner metadata command has a 30-second limit. A timeout stops the request and identifies the owner and command. Installation actions have no such deadline.
 An explicit `--components OWNER=` preserves an empty selection, including
 owner-defined core-only installation. Empty uninstall is a no-op. With no
