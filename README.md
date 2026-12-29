@@ -94,7 +94,10 @@ instead of opening the menu.
 | `bash install.sh --help` | Show all options |
 
 Add `--workstation` to use the desktop profile and `--dry-run` to preview an
-installation or removal. Some system changes cannot be undone automatically; check the
+installation or removal. Missing catalogs leave IDs unverified. Fetch the catalog with
+`bash install.sh --list-components PROJECT` before relying on a preview.
+
+Some system changes cannot be undone automatically; check the
 project's README before uninstalling. See the
 [command reference](docs/command-reference.md) for every option.
 

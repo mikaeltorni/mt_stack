@@ -47,6 +47,9 @@ def install_repositories(names, manifest, dry_run, projects, offline, components
         if action == 'all' and ids is None and row['name'] == 'linux_programming_setup' and checkout.exists():
             ids = tuple(record['name'] for record in read_components(checkout, row))
         if action in ('uninstall', 'reconfigure') and ids is None:
+            if dry_run and not checkout.exists():
+                raise ValueError(f"{row['name']}: cannot determine installed components without its checkout. "
+                                 "Fetch the catalog with --list-components first or supply --components ID.")
             records = read_components(checkout, row)
             states = read_owner_states(checkout, row, records)
             ids = tuple(record['name'] for record in records if states.get(record['name'], False))
@@ -203,13 +206,26 @@ def execute_actions(actions, dry_run, manifest, projects, offline):
         validate_action(action, ids)
     expanded = include_install_prerequisites(actions, manifest, projects, offline, dry_run)
     plan, verify = plan_required_actions(expanded, manifest, projects, offline, dry_run)
+    if any(row['name'] == LUKS_OWNER and (action == 'all' or
+           (action != 'uninstall' and 'encrypted_volume' in (ids or ())))
+           for _, action, ids, row in plan):
+        print('Warning: encrypted_volume provisioning can erase a device. Check the target before confirming.', file=sys.stderr)
+    if dry_run:
+        missing = {row['name'] for path, _, _, row in plan if not path.exists()}
+        if missing:
+            print(f'Preview only. Component IDs and defaults are unverified for {len(missing)} missing checkouts. '
+                  'Use --list-components OWNER without --dry-run to fetch and inspect a catalog.', file=sys.stderr)
     prepare_acc_install_inputs(plan, projects, offline, dry_run)
     for owner, steps in groupby(plan, key=lambda step: step[3]['name']):
         for checkout, action, ids, row in steps:
             for command in owner_action_commands(checkout, action, ids, row):
                 print(shlex.join(command))
                 if not dry_run:
-                    run_owner_installer(command, checkout)
+                    try:
+                        run_owner_installer(command, checkout)
+                    except subprocess.CalledProcessError as error:
+                        raise ValueError(f'{owner} failed (exit {error.returncode}). Later steps stopped. '
+                                         'Earlier changes may remain. Run --detect before retrying.') from error
         if not dry_run and owner in verify:
             require_installed_prerequisites(checkout, row, verify[owner])
     if diagnostics.verbose:
@@ -242,9 +258,10 @@ def query_repositories(mode, projects, offline, dry_run, manifest):
     document = {'schema_version': 1, 'scope': 'master', 'repos': {}}
     with redirect_stdout(sys.stderr):
         checkouts = aggregate_checkouts(manifest, projects, offline, dry_run)
-    for row, checkout in checkouts:
-        if dry_run and not checkout.exists():
-            continue
+    available = [(row, path) for row, path in checkouts if not dry_run or path.exists()]
+    if len(available) != len(checkouts):
+        print(f'Partial {mode} preview. Skipped {len(checkouts)-len(available)} unavailable checkouts.', file=sys.stderr)
+    for row, checkout in available:
         records = read_components(checkout, row)
         if mode == 'detect':
             states = read_owner_states(checkout, row, records)

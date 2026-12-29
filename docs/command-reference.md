@@ -92,9 +92,21 @@ installed state. A dry-run `--detect` or `--export-selection` reports the
 existing owners on stdout and sends missing checkout clone previews to stderr.
 An explicit `--components OWNER=` preserves an empty selection, including
 owner-defined core-only installation. Empty uninstall is a no-op. With no
-installed components, maintenance performs no action. The hub rejects malformed,
+installed components, maintenance performs no action. When an owner catalog is available, the hub rejects malformed,
 duplicate, and unknown IDs before running any planned action. An unknown
 component ID points to `--list-components OWNER`.
+
+A missing checkout makes the preview provisional. An exit code of zero with
+an **unverified** warning means the hub could print the plan. It could not
+check component names or defaults. Fetch one catalog with
+`bash install.sh --list-components OWNER`, then repeat the preview.
+Removal and reconfiguration without IDs need that catalog and installed
+state. Partial query previews report how many unavailable owners were skipped.
+
+**Bulk install warning.** Both profiles include LUKS `encrypted_volume` in
+`--all`. Provisioning can erase the target device. Use `--default` for routine
+setup. If installation stops, earlier changes may remain. Run `--detect`
+with the same profile and check the failed owner's guide before retrying.
 
 Some published owner checkouts mark their bundled
 `.installer-support/safe_system_action.sh` executable during catalog queries.
