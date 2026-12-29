@@ -29,6 +29,23 @@ it, the menu starts with the owner’s own component defaults. The token counter
 provides a prerequisite only. The SEO repository has no installer components.
 Missing installer checkouts fail the check. It never requests an install or fetch.
 
+## Download sizes and build time
+
+On December 29, 2026, the hub at `34c7b75` and the 13 owners selected by its
+workstation defaults produced **6.2 MiB of compressed Git data** and occupied
+**21.8 MiB on disk** including Git history. These figures cover source code only.
+The measurement used four concurrent local clones with
+`git clone --no-local --single-branch --no-tags`, summed the Git pack sizes
+and measured each fresh checkout with `du -sB1`. The clones took 1.7 seconds
+on local storage. GitHub transfer time and pack sizes will vary.
+
+Allow extra space and bandwidth for missing prerequisites, system packages,
+applications, caches and build outputs. Existing checkouts are reused.
+The optional Codex release build took 34 minutes in the historical VM run
+below. The VM had a 48 GiB scratch disk. Its capacity was a test condition,
+not a measured minimum. Total download size, peak storage and elapsed time
+for a clean 57-default installation remain unmeasured.
+
 ## Historical Ubuntu checks
 
 The November run covered 55 defaults. Compared with `f5a6758`, the current

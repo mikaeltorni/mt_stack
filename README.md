@@ -62,7 +62,10 @@ projects you do not have yet. They are cloned next to MT Stack, in `~/projects`.
 - Internet access. No GitHub login is needed.
 
 Some projects need more, such as Node.js or Rust. Each project's README lists its own
-requirements. Building the Codex fork takes substantial time and disk space.
+requirements. The hub and 13 default owners used 21.8 MiB for fresh source
+checkouts in a local measurement. Packages and build files need extra space.
+See [download sizes and build time](docs/verification.md#download-sizes-and-build-time)
+before planning an installation.
 
 ## Install the workstation profile
 
