@@ -236,7 +236,7 @@ def execute_actions(actions, dry_run, manifest, projects, offline):
                     except subprocess.CalledProcessError as error:
                         raise ValueError(f'{owner} failed (exit {error.returncode}). Later steps stopped. '
                                          'Earlier changes may remain. Run --detect before retrying.') from error
-        if not dry_run and owner in verify:
+        if not dry_run and action != 'uninstall' and owner in verify:
             require_installed_prerequisites(checkout, row, verify[owner])
     if diagnostics.verbose:
         print(None, file=sys.stderr)

@@ -152,7 +152,7 @@ bash install.sh --uninstall linux_taskbar_monitor
 
 Name several projects with commas, and add `--workstation` for projects from the desktop profile. Add `--components ID` to remove only one part of a project.
 
-To remove the whole stack, uninstall each project shown as installed. Leave `linux_installations_setup` until last, because other projects use its packages. Some parts, such as packages and downloaded files, stay behind; each project's README says which. Then delete the project folders in `~/projects` and the `mt_stack` folder. Check them for your own changes first, because deleting a folder cannot be undone.
+When you remove several projects together, the hub removes dependent projects before their prerequisites. To remove the whole stack, uninstall each project shown as installed. Leave `linux_installations_setup` until last, because other projects use its packages. Some parts, such as packages and downloaded files, stay behind; each project's README says which. Then delete the project folders in `~/projects` and the `mt_stack` folder. Check them for your own changes first, because deleting a folder cannot be undone.
 
 ## Environment variables
 

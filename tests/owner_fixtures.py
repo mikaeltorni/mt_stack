@@ -28,7 +28,7 @@ def install_counter(counter):
 
 
 ACC_INSTALL = r"""
-if test "${PWD##*/}" = linux_agent_command_center && test "${HUB_STALE_ACC:-}" != yes; then
+if test "${PWD##*/}" = linux_agent_command_center && test "${HUB_STALE_ACC:-}" != yes && test "$1" != --uninstall; then
     mkdir -p "$HOME/.local/bin"
     printf 'raise RuntimeError("never import")\ndef compute_behind_count(path): ...\nclass WorktreeBehindCache: ...\n' > "$HOME/.local/bin/worktree_behind.py"
 fi

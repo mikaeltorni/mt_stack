@@ -336,6 +336,22 @@ esac
     assert calls.read_text().splitlines() == ['linux_keyboard_workflows no 1 --default'], calls.read_text()
     installed_acc.unlink()
 
+    for provider, component, dependent, part in (
+        (base, 'tmux', desktop, 'tmux_defaults'),
+        (base, 'nodejs', 'linux_keyboard_workflows', 'optional'),
+        ('linux_agent_command_center', 'optional', 'linux_keyboard_workflows', 'optional'),
+    ):
+        calls.unlink(missing_ok=True)
+        removal = subprocess.run(command + [
+            '--workstation', '--uninstall', f'{provider},{dependent}',
+            '--components', f'{provider}={component}', '--components', f'{dependent}={part}',
+        ], env=environment, text=True, capture_output=True, timeout=10)
+        assert removal.returncode == 0, removal.stderr
+        assert calls.read_text().splitlines() == [
+            f'{dependent} no 1 --uninstall {part}',
+            f'{provider} {"yes" if provider == base else "no"} 1 --uninstall {component}',
+        ], calls.read_text()
+
     favorite_override = str(sandbox / 'explicit package checkout' / 'install.sh')
     result = subprocess.run(command + ['--workstation', '--reconfigure', desktop, '--components', 'favorites'],
                             env=dict(environment, CFG_LIS_INSTALL_SH=favorite_override,

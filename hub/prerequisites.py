@@ -153,6 +153,38 @@ def validate_cursor_source(checkout, action, ids, row, dry_run):
         print(None, file=sys.stderr)
 
 
+def order_lifecycle_actions(by_owner, manifest):
+    """Remove dependents before providers, then apply in profile order.
+    Parameters: by_owner - validated actions grouped by owner; manifest - provider-first profile.
+    Returns: ordered actions preserving unrelated removal order when possible.
+    """
+    if diagnostics.verbose:
+        print(f'by_owner={by_owner!r} manifest={manifest!r}', file=sys.stderr)
+    providers = {}
+    removals = []
+    installs = []
+    for row in manifest:
+        name = row['name']
+        bases = set(row.get('install_requires', ()))
+        for pairs in (row.get('setup_requires', ()), *row.get('requires', {}).values()):
+            bases.update(owner for owner, _ in pairs)
+        providers[name] = bases.union(*(providers[base] for base in bases))
+        for step in by_owner.get(name, ()):
+            if step[1] == 'uninstall':
+                removals.append(step)
+            else:
+                installs.append(step)
+    result = []
+    while removals:
+        blocked = set().union(*(providers[step[3]['name']] for step in removals))
+        ready = next(i for i, step in enumerate(removals) if step[3]['name'] not in blocked)
+        result.append(removals.pop(ready))
+    result.extend(installs)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
+    return result
+
+
 def plan_required_actions(actions, manifest, projects, offline, dry_run):
     """Include each missing prerequisite once and keep it ahead of its consumers.
 
@@ -210,7 +242,7 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
         for component in applied:
             for base, prerequisite in dependencies.get(component, ()):
                 required.setdefault(base, set()).add(prerequisite)
-    ordered = [action for row in manifest for action in by_owner.get(row['name'], ())]
+    ordered = order_lifecycle_actions(by_owner, manifest)
     result = ordered, verify
     if diagnostics.verbose:
         print(result, file=sys.stderr)
@@ -268,12 +300,15 @@ def include_install_prerequisites(actions, manifest, projects, offline, dry_run)
     if diagnostics.verbose:
         print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     installing = {row['name'] for _, action, _, row in actions if action in ('install', 'all', 'reconfigure')}
+    removing = {row['name'] for _, action, ids, row in actions if action == 'uninstall' and ids}
     installed = {row['name'] for row in manifest if row.get('installed_file')
                  and installed_owner_ready(row)}
     implied = set()
     for row in reversed(manifest):
         if row['name'] in installing:
-            missing = set(row.get('install_requires', ())) - installing - installed
+            required = set(row.get('install_requires', ()))
+            validate_prerequisite_removal(row['name'], removing, required)
+            missing = required - installing - installed
             implied.update(missing)
             installing.update(missing)
     result = actions

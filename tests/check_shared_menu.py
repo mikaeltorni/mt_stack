@@ -166,8 +166,9 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
         (owner / 'install.sh').write_text(
             '#!/bin/sh\ncase "$1" in\n'
             f'--list-components) printf %s "{metadata}" ;;\n'
-            '--detect|--list-configurable-components) : ;;\n'
-            '--default|--select)' + ACC_INSTALL + 'printf "%s:%s\n" "${PWD##*/}" "$*" >> "$HUB_CALLS" ;;\n'
+            '--detect) if [ "${PWD##*/}" = linux_agent_command_center ]; then printf "optional\tinstalled\n"; fi ;;\n'
+            '--list-configurable-components) : ;;\n'
+            '--default|--select|--uninstall)' + ACC_INSTALL + 'printf "%s:%s\n" "${PWD##*/}" "$*" >> "$HUB_CALLS" ;;\n'
             'esac\n'
         )
     prompts = projects / 'programming_prompts'
@@ -194,6 +195,13 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
         'linux_agent_command_center:--default',
         'linux_keyboard_workflows:--select optional',
     ], calls.read_text()
+    calls.unlink()
+    code, output = run_menu(projects, env, [
+        (b'Installation Components', b' \x1b[B' * default_count + b'\x1b[B \x1b[C'),
+        (b'[u] uninstall', b'u\x1b[D'),
+        (b'Installation Components', b'\x1b[B \r'),
+    ], ('--workstation',))
+    assert code == 2 and b'cannot remove' in output and not calls.exists(), output
 print('PASS: shared workstation menu applies the ACC prerequisite before Linux Keyboard Workflows')
 
 with tempfile.TemporaryDirectory(prefix='stack prerequisite menu ') as directory:

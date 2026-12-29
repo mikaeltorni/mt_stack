@@ -108,6 +108,11 @@ installed components, maintenance performs no action. When an owner catalog is a
 duplicate, and unknown IDs before running any planned action. An unknown
 component ID points to `--list-components OWNER`.
 
+When you remove multiple projects, dependents run first, even when their
+shared prerequisite is indirect. The menu rejects removing a prerequisite
+needed by a selected installation before it applies any changes. Other
+removals run before installations.
+
 A missing checkout makes the preview provisional. An exit code of zero with
 an **unverified** warning means the hub could print the plan. It could not
 check component names or defaults. Fetch one catalog with
