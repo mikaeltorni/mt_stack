@@ -296,6 +296,7 @@ clone the project into your projects folder yourself.
 
 - [Workstation profile reference](docs/workstation-profile.md): defaults, Agent Command Center, Antigravity and LUKS
 - [Command reference](docs/command-reference.md): all options and prerequisite handling
+- [Platform support](docs/platform-support.md): tested and declared platforms for 25 selectable owners
 - [How MT Stack works](docs/how-it-works.md): the hub, project ownership and the Codex fork
 - [Verification and maintenance](docs/verification.md): tests and recorded results
 - [Migration record](MIGRATION.md): repository history and audits
