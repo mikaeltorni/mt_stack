@@ -77,3 +77,25 @@ fi
         assert ('owner details' in result.stderr) == bool(mode), mode
         assert calls.read_text().splitlines() == [f'--list-components {value}', f'--select {value}'], calls.read_text()
 print('PASS: owner metadata and actions inherit the selected diagnostic mode')
+
+# Use the public dispatcher with a shorter deadline for this isolated fixture.
+import contextlib
+import io
+import sys
+from unittest.mock import patch
+
+sys.path.insert(0, str(root))
+import stack
+
+with tempfile.TemporaryDirectory() as directory:
+    projects = Path(directory)
+    owner = 'linux_taskbar_window_count'
+    checkout = projects/owner
+    init_owner(checkout, next(row['source'] for row in rows if row['name'] == owner))
+    (checkout/'install.sh').write_text('sleep 1\nprintf "skills\\tNative skills\\ton\\n"\n')
+    output, errors = io.StringIO(), io.StringIO()
+    with patch('hub.owners.QUERY_TIMEOUT', 0.1, create=True), contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+        status = stack.main(['--projects-dir', str(projects), '--offline', '--list-components', owner])
+    assert status == 2 and not output.getvalue(), (status, output.getvalue())
+    assert all(term in errors.getvalue() for term in (owner, '--list-components', 'timed out')), errors.getvalue()
+print('PASS: a stalled owner query fails with its owner and operation')
