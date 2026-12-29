@@ -68,6 +68,7 @@ with tempfile.TemporaryDirectory() as directory:
     environment.pop('WINDOW_SELECTION_INDICATOR_DIR', None)
     environment.pop('HUB_INDICATOR_OVERRIDE', None)
     environment.pop('LIS_INSTALL_SH', None)
+    environment.pop('CFG_LIS_INSTALL_SH', None)
     for variable in ('PGS_PROJECTS_DIR', 'PGS_PROGRAMMING_PROMPTS_DIR', 'PGS_CURSOR_SKILLS_REPOS',
                      'PROJECTS_DIR', 'PROGRAMMING_PROMPTS_DIR', 'CURSOR_SKILLS_REPOS'):
         environment.pop(variable, None)
@@ -78,6 +79,7 @@ with tempfile.TemporaryDirectory() as directory:
     public = subprocess.run(command + ['--list'], env=environment, text=True, capture_output=True, timeout=10)
     assert public.returncode == 0, public.stderr
     public_names = {line.split('\t')[0] for line in public.stdout.splitlines()}
+    public_repos = ' '.join(line.split('\t')[0] for line in public.stdout.splitlines())
     assert set(new_owners) <= public_names
     assert {base, desktop, 'linux_agent_command_center', 'linux_keyboard_workflows'} <= public_names
     missing = subprocess.run(command + ['--workstation', '--default', '--dry-run'], env=environment, text=True, capture_output=True, timeout=10)
@@ -120,7 +122,8 @@ esac
             context_check = '''
 case "$1" in
   --select|--detect|--reconfigure)
-    test "$LIS_INSTALL_SH" = "${HUB_FAVORITE_OVERRIDE:-$HUB_PROJECTS/linux_installations_setup/install.sh}" || exit 16 ;;
+    test "$CFG_LIS_INSTALL_SH" = "${HUB_FAVORITE_OVERRIDE:-$HUB_PROJECTS/linux_installations_setup/install.sh}" &&
+      test "$LIS_INSTALL_SH" = "$CFG_LIS_INSTALL_SH" || exit 16 ;;
 esac
 '''
         if owner == 'linux_agent_command_center':
@@ -209,6 +212,11 @@ esac
                                         '--components', 'cursor_extensions,cursor_skills'],
                             env=custom_cursor_environment, text=True, capture_output=True, timeout=10)
     assert result.returncode == 0, result.stderr
+    result = subprocess.run(command + ['--select', 'linux_programming_setup',
+                                        '--components', 'cursor_extensions,cursor_skills'],
+                            env=dict(environment, HUB_REPOS=public_repos),
+                            text=True, capture_output=True, timeout=10)
+    assert result.returncode == 0, result.stderr
     legacy_cursor_environment = dict(
         environment,
         PROJECTS_DIR=str(sandbox / 'legacy projects'),
@@ -218,7 +226,7 @@ esac
         HUB_PGS_PROMPTS=str(sandbox / 'legacy prompts'),
         HUB_PGS_REPOS='legacy_repo',
     )
-    result = subprocess.run(command + ['--workstation', '--select', 'linux_programming_setup',
+    result = subprocess.run(command + ['--select', 'linux_programming_setup',
                                         '--components', 'cursor_extensions,cursor_skills'],
                             env=legacy_cursor_environment, text=True, capture_output=True, timeout=10)
     assert result.returncode == 0, result.stderr
@@ -307,9 +315,19 @@ esac
 
     favorite_override = str(sandbox / 'explicit package checkout' / 'install.sh')
     result = subprocess.run(command + ['--workstation', '--reconfigure', desktop, '--components', 'favorites'],
-                            env=dict(environment, LIS_INSTALL_SH=favorite_override, HUB_FAVORITE_OVERRIDE=favorite_override),
+                            env=dict(environment, CFG_LIS_INSTALL_SH=favorite_override,
+                                     HUB_FAVORITE_OVERRIDE=favorite_override),
                             text=True, capture_output=True, timeout=10)
     assert result.returncode == 0 and calls.read_text().splitlines()[-1] == f'{desktop} no 1 --reconfigure favorites', result.stderr
+    legacy_favorite_override = str(sandbox / 'legacy package checkout' / 'install.sh')
+    result = subprocess.run(command + ['--select', desktop, '--components', 'favorites'],
+                            env=dict(environment, LIS_INSTALL_SH=legacy_favorite_override,
+                                     HUB_FAVORITE_OVERRIDE=legacy_favorite_override),
+                            text=True, capture_output=True, timeout=10)
+    assert result.returncode == 0 and calls.read_text().splitlines()[-1] == f'{desktop} no 1 --select favorites', result.stderr
+    result = subprocess.run(command + ['--select', desktop, '--components', 'favorites'],
+                            env=environment, text=True, capture_output=True, timeout=10)
+    assert result.returncode == 0 and calls.read_text().splitlines()[-1] == f'{desktop} no 1 --select favorites', result.stderr
     custom_indicator = str(sandbox / 'explicit indicator checkout')
     with_override = dict(environment, WINDOW_SELECTION_INDICATOR_DIR=custom_indicator,
                          HUB_INDICATOR_OVERRIDE=custom_indicator)

@@ -35,7 +35,7 @@ def load_manifest(workstation, projects, offline):
             row['fetch_optional'] = row['name'] in public_owners
     validate_manifest(result, workstation)
     for row in result:
-        if workstation and row['name'] == 'linux_programming_setup':
+        if row['name'] == 'linux_programming_setup':
             projects_dir = (os.environ.get('PGS_PROJECTS_DIR') or os.environ.get('PROJECTS_DIR')
                             or str(projects))
             prompts_dir = (os.environ.get('PGS_PROGRAMMING_PROMPTS_DIR')
@@ -53,9 +53,13 @@ def load_manifest(workstation, projects, offline):
                 'PROGRAMMING_PROMPTS_DIR': prompts_dir,
                 'CURSOR_SKILLS_REPOS': skills_repos,
             }
-        elif workstation and row['name'] == 'linux_configuration_setup':
+        elif row['name'] == 'linux_configuration_setup':
+            favorite_installer = (os.environ.get('CFG_LIS_INSTALL_SH')
+                                  or os.environ.get('LIS_INSTALL_SH')
+                                  or str(projects / 'linux_installations_setup' / 'install.sh'))
             row['environment'] = {
-                'LIS_INSTALL_SH': os.environ.get('LIS_INSTALL_SH') or str(projects / 'linux_installations_setup' / 'install.sh'),
+                'CFG_LIS_INSTALL_SH': favorite_installer,
+                'LIS_INSTALL_SH': favorite_installer,
             }
         elif row['name'] == 'linux_codex_claude_code_setup':
             row['environment'] = {

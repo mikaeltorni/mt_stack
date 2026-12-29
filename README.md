@@ -161,7 +161,7 @@ for checkouts kept somewhere other than the default projects folder.
 | `PROGRAMMING_PROMPTS_DIR` | `programming_prompts` in the projects folder | Prompts and skills source for Linux CLI Setup and Agent Command Center. |
 | `PGS_PROJECTS_DIR` | `MT_STACK_PROJECTS_DIR` | Projects folder used by Linux Programming Setup's Cursor skills. `PROJECTS_DIR` remains a compatibility alias. |
 | `PGS_PROGRAMMING_PROMPTS_DIR` | `programming_prompts` in the projects folder | Cursor skills source used by Linux Programming Setup. `PROGRAMMING_PROMPTS_DIR` is also accepted as a compatibility alias. |
-| `PGS_CURSOR_SKILLS_REPOS` | All fetched owners in the workstation profile | Repositories that receive Cursor skills. `CURSOR_SKILLS_REPOS` remains a compatibility alias. |
+| `PGS_CURSOR_SKILLS_REPOS` | All owners in the selected profile | Repositories that receive Cursor skills. `CURSOR_SKILLS_REPOS` remains a compatibility alias. |
 | `CODEX_TOKEN_COUNTER_DIR` | `linux_codex_token_counter_dep` in the projects folder | Token counter used by Agent Command Center. |
 | `CODEX_CLAUDE_SETUP_DIR` | `linux_codex_claude_code_setup` in the projects folder | Linux CLI Setup checkout used by Agent Command Center. |
 | `WINDOW_SELECTION_INDICATOR_DIR` | `linux_window_selection_indicator` in the projects folder | Window outline checkout used by Agent Command Center. |
@@ -169,7 +169,7 @@ for checkouts kept somewhere other than the default projects folder.
 | `AGENT_COMMAND_CENTER_DIR` | `linux_agent_command_center` in the projects folder | Agent Command Center checkout used by Keyboard Workflows. |
 | `TTS_CLI_SETUP_DIR` | `linux_codex_claude_code_setup` in the projects folder | Linux CLI Setup checkout used by the speech announcements. |
 | `TTS_CLI_SETUP_OFFLINE` | `0` | Set to `1` to stop the speech installer fetching Linux CLI Setup. `--offline` sets it for you. |
-| `LIS_INSTALL_SH` | `linux_installations_setup/install.sh` in the projects folder | Base installer that supplies taskbar favorites in the workstation profile. |
+| `CFG_LIS_INSTALL_SH` | `linux_installations_setup/install.sh` in the projects folder | Installer that supplies favorite metadata to Linux Configuration Setup. `LIS_INSTALL_SH` remains a compatibility alias. |
 
 These apply to every project installer that MT Stack starts. Installers that run with `sudo` may not receive them.
 
