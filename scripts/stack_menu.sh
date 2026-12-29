@@ -34,15 +34,16 @@ PY
 # Parameters: repo - accepted owner identifier; id - its configurable component.
 # Returns: the owner detail command's exit status.
 stack_configure_component() {
-  printf 'repo=%s id=%s\n' "$1" "$2" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s id=%s\n' "$1" "$2" >&2
   local repo="$1" id="$2" status=0
   if [[ "$STACK_MENU_DRY_RUN" == 1 ]]; then
     printf '%q ' bash "${STACK_CHECKOUTS[$repo]}/install.sh" --configure-component "$id"
-    printf '\n0\n' >&2
+    printf '\n'
+    [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
     return 0
   fi
   (cd "${STACK_CHECKOUTS[$repo]}" && bash ./install.sh --configure-component "$id") || status=$?
-  printf '%s\n' "$status" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$status" >&2
   return "$status"
 }
 CM_CONFIGURE_CALLBACK=stack_configure_component
