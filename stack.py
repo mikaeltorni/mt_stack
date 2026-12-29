@@ -1,6 +1,7 @@
 """Select and install separate public Linux setup repositories."""
 import argparse
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -22,7 +23,7 @@ from hub.prerequisites import (
     include_install_prerequisites, plan_required_actions, prepare_acc_install_inputs,
     require_installed_prerequisites, validate_action,
 )
-from hub.profile import LUKS_OWNER, ROOT
+from hub.profile import ACC_OWNER, LUKS_OWNER, ROOT
 from hub.registry import inspect_registry, load_manifest, validate_selection
 
 
@@ -205,6 +206,26 @@ def validate_component_assignments(assignments, selected):
     return result
 
 
+def require_safe_nvidia_removal(checkout, dry_run):
+    """Warn about NVIDIA data and block removal by legacy ACC installers.
+    Parameters: checkout - external ACC checkout; dry_run - preview commands only.
+    Returns: None when previewing or when the owner supports safe removal.
+    """
+    if diagnostics.verbose:
+        print(f'checkout={checkout!r} dry_run={dry_run!r}', file=sys.stderr)
+    effect = 'delete' if os.environ.get('ACC_PURGE_NVIDIA_DATA') == '1' else 'keep'
+    print(f'NVIDIA removal will {effect} ~/.codex-nvidia and ~/.local/codex-nvidia. '
+          'Back up sessions and settings before using ACC_PURGE_NVIDIA_DATA=1.', file=sys.stderr)
+    marker = checkout / 'installer/nvidia-removal-v1'
+    if not marker.is_file() or marker.read_bytes().strip() != b'preserve-by-default':
+        message = 'Update linux_agent_command_center before removal. This checkout lacks verified NVIDIA data protection.'
+        if not dry_run:
+            raise ValueError(message)
+        print(message, file=sys.stderr)
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
+
+
 def execute_actions(actions, dry_run, manifest, projects, offline):
     """Execute the same prepared owner actions for terminal and CLI selections.
 
@@ -215,6 +236,8 @@ def execute_actions(actions, dry_run, manifest, projects, offline):
         print(f'actions={actions!r} dry_run={dry_run!r} manifest={manifest!r} projects={projects!r} offline={offline!r}', file=sys.stderr)
     for checkout, action, ids, row in actions:
         validate_action(action, ids)
+        if row['name'] == ACC_OWNER and action == 'uninstall' and 'nvidia_notify_hook' in (ids or ()):
+            require_safe_nvidia_removal(checkout, dry_run)
     expanded = include_install_prerequisites(actions, manifest, projects, offline, dry_run)
     plan, verify = plan_required_actions(expanded, manifest, projects, offline, dry_run)
     if any(row['name'] == LUKS_OWNER and (action == 'all' or

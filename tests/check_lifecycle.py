@@ -205,3 +205,44 @@ esac
     assert detected.returncode == 0, detected.stderr
     assert 'linux_luks_configuration\tencrypted_volume\tinstalled' in detected.stdout.splitlines(), detected.stdout
 print('PASS: hub detect/export, complete selection, reconfigure/removal, dry-run and rejection preserve owner state')
+
+with tempfile.TemporaryDirectory(prefix='hub removal ') as directory:
+    projects = Path(directory)
+    owner = 'linux_agent_command_center'
+    calls = projects/'calls'
+    for name in ('codex', owner):
+        checkout = projects/name
+        init_owner(checkout, next(row['source'] for row in rows if row['name'] == name))
+        (checkout/'install.sh').write_text("""#!/bin/bash
+case "$1" in
+  --list-components) printf 'nvidia_notify_hook\\tHook\\ton\\n' ;;
+  --detect) printf 'nvidia_notify_hook\\tinstalled\\n' ;;
+  --uninstall) printf '%s:%s\\n' "${PWD##*/}" "${ACC_PURGE_NVIDIA_DATA:-0}" >> "$OWNER_CALLS" ;;
+  *) exit 1 ;;
+esac
+""")
+    public = ['bash', str(ROOT/'install.sh'), '--projects-dir', str(projects), '--offline',
+              '--uninstall', 'codex,' + owner]
+    env = dict(PATH=os.environ['PATH'], HOME=directory, OWNER_CALLS=str(calls))
+    for preview, purge, supported, status in (
+        (True, '0', False, 0), (False, '1', False, 2),
+        (True, '1', True, 0), (False, '0', True, 0), (False, '1', True, 0),
+    ):
+        if supported:
+            marker = projects/owner/'installer/nvidia-removal-v1'
+            marker.parent.mkdir(exist_ok=True)
+            marker.write_text('preserve-by-default\n')
+        calls.unlink(missing_ok=True)
+        args = public + (['--dry-run'] if preview else [])
+        result = subprocess.run(args, env=dict(env, ACC_PURGE_NVIDIA_DATA=purge),
+                                capture_output=True, text=True, timeout=30)
+        assert result.returncode == status, (args, result.stderr)
+        assert all(text in result.stderr for text in
+                   ('~/.codex-nvidia', '~/.local/codex-nvidia', 'Back up', 'ACC_PURGE_NVIDIA_DATA=1')), result.stderr
+        if status or preview:
+            assert not calls.exists(), (args, result.stderr)
+        else:
+            assert calls.read_text().splitlines() == ['codex:' + purge, owner + ':' + purge]
+        if supported:
+            assert ('delete' if purge == '1' else 'keep') in result.stderr, result.stderr
+print('PASS: NVIDIA data removal preview, preservation, purge and legacy checkout refusal')
