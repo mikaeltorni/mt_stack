@@ -124,7 +124,6 @@ component_main "$@"
         (['--reconfigure', 'codex', '--components', 'alpha'], 'codex:--reconfigure alpha\n'),
         (['--reconfigure', 'codex'], 'codex:--reconfigure alpha\n'),
         (['--reconfigure', 'linux_taskbar_window_count,codex', '--components', 'linux_taskbar_window_count=beta', '--components', 'codex=alpha'], 'codex:--reconfigure alpha\nlinux_taskbar_window_count:--reconfigure beta\n'),
-        (['--reconfigure', 'codex', '--components', ''], 'codex:--reconfigure \n'),
         (['--uninstall', 'linux_taskbar_window_count'], 'linux_taskbar_window_count:--uninstall beta\n'),
         (['--uninstall', 'linux_taskbar_window_count'], ''),
         (['--uninstall', 'codex', '--components', ''], 'codex:--uninstall \n'),
@@ -133,6 +132,12 @@ component_main "$@"
         assert result.returncode == 0, (arguments, result.stdout, result.stderr)
         expected += additions
         assert calls.read_text() == expected, (arguments, calls.read_text())
+    # The hub forwards an explicit empty list. The owner requires installed IDs.
+    result = subprocess.run([*public, '--reconfigure', 'codex', '--components', ''],
+                            env=env, text=True, capture_output=True)
+    assert result.returncode == 2 and 'at least one installed component' in result.stderr, result
+    expected += 'codex:--reconfigure \n'
+    assert calls.read_text() == expected, calls.read_text()
     result = subprocess.run([*public, '--detect'], env=env, text=True, capture_output=True)
     assert result.returncode == 0, (result.stdout, result.stderr)
     states = {tuple(line.split('\t')[:2]): line.split('\t')[2] for line in result.stdout.splitlines()}

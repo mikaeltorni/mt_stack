@@ -4,12 +4,15 @@
 # This repository (linux_installation_scripts_functions) owns the reusable
 # installer helpers that every setup repository previously redefined on its own
 # (run_as_target, msg, need_cmd, apt_install, linked-repository auth gating, the
-# sudo-skip reporting, and the session-bus / root guards). Consuming installers
+# sudo-skip reporting, the session-bus / root guards, and the generic
+# isc_env_var_notice "variable already exists" notification). Consuming installers
 # resolve and source this file via isc_load_helpers (component_loader.sh) instead
 # of vendoring a copy, so a fix here reaches every standalone installer.
 #
-# Contract: the caller must define TARGET_USER, TARGET_HOME, RUNTIME_DIR,
-# USER_BUS, and DISPLAY_VAL before invoking run_as_target/ensure_session_bus.
+# Contract: callers may define TARGET_USER, TARGET_HOME, RUNTIME_DIR,
+# USER_BUS, and DISPLAY_VAL before invoking run_as_target/ensure_session_bus;
+# run_as_target defaults any unset one for the invoking (or sudo-invoked) user,
+# so user-mode installs stay sudo-free.
 # A repository may still define repo-specific helpers (e.g. desktop-file lookup)
 # in its own lib; this file holds only what was duplicated everywhere.
 #
@@ -55,6 +58,67 @@ fi
 # msg - Print a user-facing status line ("==> text") to stdout.
 #   Args: $* - message text. Returns: 0.
 msg() { printf "\n==> %s\n" "$*"; }
+
+# isc_env_var_notice - Notify when VAR already exists in the system environment.
+#
+# Installers call this before writing/exporting an environment variable into the
+# user's system (shell rc files, /etc/environment, systemd user environment, env
+# files) so a pre-existing value is surfaced instead of being silently
+# overwritten or kept. Every location where a definition is found prints one
+# notice line naming the variable, the location, and the current value.
+#
+#   Args:
+#     $1 - variable name (e.g. ISC_RECEIPT_DIR).
+#     $2 - optional action word for the notice: "overwrite" (default) or "keep".
+#
+#   Checks: the current process environment, ~/.bashrc, ~/.profile, ~/.zshrc,
+#     /etc/environment, `systemctl --user show-environment`, and
+#     ~/.config/environment.d/*.conf (existing env files).
+#
+#   Returns: 0 when at least one existing definition was found, 1 otherwise.
+isc_env_var_notice() {
+  local var="${1:?isc_env_var_notice: variable name required}"
+  local action="${2:-overwrite}"
+  local home="${HOME:-${TARGET_HOME:-}}"
+  local found=0 rc_file conf value
+  # "Current environment" means an exported variable, so script-local defaults
+  # assigned by the installer itself do not trigger the notice.
+  if [[ -n "${!var+x}" ]] && case "$(declare -p "$var" 2>/dev/null)" in "declare -x"*) true;; *) false;; esac; then
+    printf 'Notice: %s already exists in the current environment (current value: %s) - the installer will %s it\n' \
+      "$var" "${!var}" "$action"
+    isc_log_info "env var notice: $var exists in current environment (will $action)"
+    found=1
+  fi
+  for rc_file in "$home/.bashrc" "$home/.profile" "$home/.zshrc" /etc/environment; do
+    [[ -r "$rc_file" ]] || continue
+    if grep -qE "^[[:space:]]*(export[[:space:]]+)?${var}=" "$rc_file" 2>/dev/null; then
+      value="$(grep -E "^[[:space:]]*(export[[:space:]]+)?${var}=" "$rc_file" 2>/dev/null | tail -n1 | sed -E 's/^[^=]*=//; s/^["'\'']//; s/["'\'']$//')"
+      printf 'Notice: %s already exists in %s (current value: %s) - the installer will %s it\n' \
+        "$var" "$rc_file" "$value" "$action"
+      isc_log_info "env var notice: $var exists in $rc_file (will $action)"
+      found=1
+    fi
+  done
+  if command -v systemctl >/dev/null 2>&1 \
+    && systemctl --user show-environment 2>/dev/null | grep -qE "^${var}="; then
+    value="$(systemctl --user show-environment 2>/dev/null | grep -E "^${var}=" | tail -n1 | cut -d= -f2-)"
+    printf 'Notice: %s already exists in the systemd user environment (current value: %s) - the installer will %s it\n' \
+      "$var" "$value" "$action"
+    isc_log_info "env var notice: $var exists in systemd user environment (will $action)"
+    found=1
+  fi
+  for conf in "$home/.config/environment.d/"*.conf; do
+    [[ -r "$conf" ]] || continue
+    if grep -qE "^[[:space:]]*${var}=" "$conf" 2>/dev/null; then
+      value="$(grep -E "^[[:space:]]*${var}=" "$conf" 2>/dev/null | tail -n1 | sed -E 's/^[^=]*=//; s/^["'\'']//; s/["'\'']$//')"
+      printf 'Notice: %s already exists in %s (current value: %s) - the installer will %s it\n' \
+        "$var" "$conf" "$value" "$action"
+      isc_log_info "env var notice: $var exists in $conf (will $action)"
+      found=1
+    fi
+  done
+  return $((1 - found))
+}
 
 # safe_system_action - Run the framework-owned audible countdown before a
 # destructive system action. Args: $1 - reboot or poweroff. Returns only when
@@ -256,6 +320,14 @@ apt_install() {
 #   Args: $@ - command and arguments. Returns: the command's exit status.
 run_as_target() {
   isc_log_debug "run_as_target: $*"
+  # Sudo-free user-mode installs may not define the target session variables;
+  # default them to the invoking (or sudo-invoked) user so run_as_target never
+  # aborts on an unbound variable under set -u.
+  TARGET_USER="${TARGET_USER:-${SUDO_USER:-$(id -un)}}"
+  TARGET_HOME="${TARGET_HOME:-$(getent passwd "$TARGET_USER" | cut -d: -f6)}"
+  RUNTIME_DIR="${RUNTIME_DIR:-/run/user/$(id -u "$TARGET_USER")}"
+  USER_BUS="${USER_BUS:-unix:path=${RUNTIME_DIR}/bus}"
+  DISPLAY_VAL="${DISPLAY_VAL:-${DISPLAY:-:0}}"
   local command_path="${PATH:-}"
   local system_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
   local path_entry
@@ -270,7 +342,12 @@ run_as_target() {
     esac
   done
 
-  if [ "$(PATH="$command_path" id -un)" = "$TARGET_USER" ]; then
+  # The effective user cannot change within one shell, so look it up only once.
+  if [ -z "${_ISC_EFFECTIVE_USER:-}" ]; then
+    _ISC_EFFECTIVE_USER="$(PATH="$command_path" id -un)"
+  fi
+
+  if [ "$_ISC_EFFECTIVE_USER" = "$TARGET_USER" ]; then
     isc_log_debug "run_as_target: executing directly as $TARGET_USER"
     PATH="$command_path" env \
       HOME="$TARGET_HOME" \
