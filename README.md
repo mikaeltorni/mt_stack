@@ -90,6 +90,7 @@ instead of opening the menu.
 | `bash install.sh --detect` | Show what is installed |
 | `bash install.sh --reconfigure PROJECT` | Apply installed parts again |
 | `bash install.sh --uninstall PROJECT` | Remove a project's installed parts |
+| `bash install.sh --verbose --check` | Trace hub decisions on stderr for troubleshooting |
 | `bash install.sh --help` | Show all options |
 
 Add `--workstation` to use the desktop profile and `--dry-run` to preview an

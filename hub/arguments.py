@@ -3,6 +3,8 @@ import argparse
 import os
 import re
 import sys
+
+from hub import diagnostics
 from pathlib import Path
 
 
@@ -12,10 +14,12 @@ def parse_identifier(text):
     Parameters: text - raw identifier token.
     Returns: the accepted identifier unchanged, or a syntax error.
     """
-    print(f'text={text!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'text={text!r}', file=sys.stderr)
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.:-]*', text):
         raise argparse.ArgumentTypeError('expected one owner or component identifier')
-    print(text, file=sys.stderr)
+    if diagnostics.verbose:
+        print(text, file=sys.stderr)
     return text
 
 
@@ -25,9 +29,11 @@ def parse_identifier_list(text, allow_empty):
     Parameters: text - raw operand text; allow_empty - preserve an explicit empty component selection.
     Returns: a tuple of syntactically accepted identifier strings.
     """
-    print(f'text={text!r} allow_empty={allow_empty!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'text={text!r} allow_empty={allow_empty!r}', file=sys.stderr)
     result = () if not text and allow_empty else tuple(parse_identifier(token) for token in text.split(','))
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result
 
 
@@ -37,9 +43,11 @@ def parse_repository_ids(text):
     Parameters: text - raw comma-separated owner operand.
     Returns: a nonempty tuple of syntactically accepted owner identifiers.
     """
-    print(f'text={text!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'text={text!r}', file=sys.stderr)
     result = parse_identifier_list(text, False)
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result
 
 
@@ -48,7 +56,8 @@ def parse_arguments(arguments):
     Parameters: arguments - raw command line argument strings.
     Returns: a dispatch selector, converted operation arguments and profile flag/path tuple.
     """
-    print(f'arguments={arguments!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'arguments={arguments!r}', file=sys.stderr)
     parser = argparse.ArgumentParser(description='Select and install separate public Linux setup repositories.')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--list-components', type=parse_identifier, metavar='REPOSITORY', help='list components from one linked owner')
@@ -69,7 +78,9 @@ def parse_arguments(arguments):
     parser.add_argument('--workstation', action='store_true', help='use the opt-in profile of existing workstation owner checkouts')
     parser.add_argument('--fetch', action='store_true', help='with --workstation, clone missing owners using configured Git credentials')
     parser.add_argument('--dry-run', action='store_true', help='show installation commands without running them')
+    parser.add_argument('--verbose', action='store_true', help='show detailed hub diagnostics on stderr')
     options = parser.parse_args(arguments)
+    diagnostics.verbose = options.verbose
     if options.fetch and (not options.workstation or options.offline):
         parser.error('--fetch requires --workstation and cannot be combined with --offline')
     options.offline = options.offline or (options.workstation and not options.fetch)
@@ -95,7 +106,8 @@ def parse_arguments(arguments):
         interface = 'menu' if options.menu else 'auto' if not options.default and options.select is None and options.components is None and options.action == 'install' else 'cli'
         result = 'apply', (interface, options.owners, options.dry_run, options.projects_dir, options.offline, options.components, options.action)
     result = (*result, (options.workstation, options.projects_dir, options.offline))
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result
 
 
@@ -105,11 +117,13 @@ def parse_component_assignment(text):
     Parameters: text - raw IDs or OWNER=IDs option value.
     Returns: an optional owner name and a converted component-ID tuple.
     """
-    print(f'text={text!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'text={text!r}', file=sys.stderr)
     owner, separator, ids = text.partition('=')
     if separator:
         owner = parse_identifier(owner)
     value = ids if separator else text
     result = (owner if separator else None, parse_identifier_list(value, True))
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result

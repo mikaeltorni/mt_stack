@@ -4,6 +4,8 @@ import re
 import shutil
 import subprocess
 import sys
+
+from hub import diagnostics
 from pathlib import Path
 
 from hub.checkouts import ensure_checkout
@@ -17,10 +19,12 @@ def validate_action(action, ids):
     Parameters: action - converted install/all/reconfigure/uninstall selector; ids - converted component tuple or None.
     Returns: None when the action is well formed.
     """
-    print(f'action={action!r} ids={ids!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'action={action!r} ids={ids!r}', file=sys.stderr)
     if action not in ('install', 'all', 'reconfigure', 'uninstall') or (action in ('reconfigure', 'uninstall') and ids is None) or (action == 'all' and ids is not None):
         raise ValueError('invalid owner action')
-    print(None, file=sys.stderr)
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
 
 
 def selected_components(checkout, action, ids, row):
@@ -29,7 +33,8 @@ def selected_components(checkout, action, ids, row):
     Parameters: checkout - accepted or preview owner path; action - install, all or reconfigure; ids - assigned IDs or None for owner defaults; row - registry metadata.
     Returns: the component IDs that the action would apply.
     """
-    print(f'checkout={checkout!r} action={action!r} ids={ids!r} row={row!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'checkout={checkout!r} action={action!r} ids={ids!r} row={row!r}', file=sys.stderr)
     if ids is not None:
         result = ids
     elif (checkout / row['installer']).is_file():
@@ -37,7 +42,8 @@ def selected_components(checkout, action, ids, row):
                        if action == 'all' or record['default'])
     else:
         result = tuple(row.get('default_components') or row.get('requires', {}))
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result
 
 
@@ -47,7 +53,8 @@ def has_nodejs_22(paths):
     Parameters: paths - executable search path.
     Returns: whether Node.js 22 and npm are both available.
     """
-    print(f'paths={paths!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'paths={paths!r}', file=sys.stderr)
     node = shutil.which('node', path=paths)
     result = False
     if node and shutil.which('npm', path=paths):
@@ -56,7 +63,8 @@ def has_nodejs_22(paths):
             result = version.returncode == 0 and bool(re.fullmatch(r'v22\.\d+\.\d+', version.stdout.strip()))
         except (OSError, subprocess.SubprocessError, UnicodeError):
             pass
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result
 
 
@@ -66,7 +74,8 @@ def installed_runtime(row, required):
     Parameters: row - owner metadata with runtime commands or installed paths; required - required component IDs.
     Returns: required component IDs with the expected executable or assets.
     """
-    print(f'row={row!r} required={required!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'row={row!r} required={required!r}', file=sys.stderr)
     paths = os.pathsep.join((str(Path.home() / '.local/bin'), os.environ.get('PATH', os.defpath)))
     result = {key for key, command in row.get('runtime_commands', {}).items()
               if key in required and shutil.which(command, path=paths)}
@@ -74,7 +83,8 @@ def installed_runtime(row, required):
                   if key in required and all((Path.home() / file).is_file() for file in files))
     if row['name'] == 'linux_installations_setup' and 'nodejs' in required and has_nodejs_22(paths):
         result.add('nodejs')
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result
 
 
@@ -84,7 +94,8 @@ def installed_prerequisites(checkout, row, required):
     Parameters: checkout - accepted or preview owner path; row - base owner metadata; required - required component IDs.
     Returns: required IDs currently installed, with Node.js validated against the active toolchain.
     """
-    print(f'checkout={checkout!r} row={row!r} required={required!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'checkout={checkout!r} row={row!r} required={required!r}', file=sys.stderr)
     result = installed_runtime(row, required)
     if (checkout / row['installer']).is_file():
         records = read_components(checkout, row)
@@ -94,7 +105,8 @@ def installed_prerequisites(checkout, row, required):
         if row['name'] == 'linux_installations_setup':
             reported.discard('nodejs')
         result.update(reported)
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result
 
 
@@ -104,11 +116,13 @@ def validate_prerequisite_removal(owner, removed, required):
     Parameters: owner - base owner name; removed - requested removal IDs; required - required installation IDs.
     Returns: None when no prerequisite would be removed.
     """
-    print(f'owner={owner!r} removed={removed!r} required={required!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'owner={owner!r} removed={removed!r} required={required!r}', file=sys.stderr)
     conflicts = removed & required
     if conflicts:
         raise ValueError(f"{owner}: cannot remove required components {', '.join(sorted(conflicts))}")
-    print(None, file=sys.stderr)
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
 
 
 def plan_required_actions(actions, manifest, projects, offline, dry_run):
@@ -117,7 +131,8 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
     Parameters: actions - accepted actions; manifest - ordered registry; projects - external checkout parent; offline - forbid checkout fetches; dry_run - preview only.
     Returns: ordered actions and the base component IDs to verify after installation.
     """
-    print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     by_owner = {}
     for action in actions:
         by_owner.setdefault(action[3]['name'], []).append(action)
@@ -171,7 +186,8 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
                 required.setdefault(base, set()).add(prerequisite)
     ordered = [action for row in manifest for action in by_owner.get(row['name'], ())]
     result = ordered, verify
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result
 
 
@@ -181,11 +197,13 @@ def require_installed_prerequisites(checkout, row, required):
     Parameters: checkout - accepted base owner path; row - base owner metadata; required - base component IDs.
     Returns: None after all required components are detected.
     """
-    print(f'checkout={checkout!r} row={row!r} required={required!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'checkout={checkout!r} row={row!r} required={required!r}', file=sys.stderr)
     missing = required - installed_prerequisites(checkout, row, required)
     if missing:
         raise ValueError(f"{row['name']}: required components still absent: {', '.join(sorted(missing))}")
-    print(None, file=sys.stderr)
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
 
 
 def include_install_prerequisites(actions, manifest, projects, offline, dry_run):
@@ -194,7 +212,8 @@ def include_install_prerequisites(actions, manifest, projects, offline, dry_run)
     Parameters: actions - prepared owner actions; manifest - ordered owner profile; projects - checkout parent; offline - require existing checkouts; dry_run - preview without cloning.
     Returns: ordered actions with each prerequisite installed once.
     """
-    print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     installing = {row['name'] for _, action, _, row in actions if action in ('install', 'all', 'reconfigure')}
     installed = {row['name'] for row in manifest if row.get('installed_file')
                  and (Path.home() / row['installed_file']).is_file()}
@@ -219,7 +238,8 @@ def include_install_prerequisites(actions, manifest, projects, offline, dry_run)
                     validate_component_ids(ids, read_components(checkout, row))
                 result.append((checkout, 'install', ids, row))
             result.extend(by_owner.get(name, ()))
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result
 
 
@@ -229,7 +249,8 @@ def prepare_acc_install_inputs(plan, projects, offline, dry_run):
     Parameters: plan - complete owner actions; projects - checkout parent; offline - require existing checkouts; dry_run - preview without cloning.
     Returns: None after verifying or staging the configured sources for a planned ACC install.
     """
-    print(f'plan={plan!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'plan={plan!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     if any(row['name'] == ACC_OWNER and action in ('install', 'all', 'reconfigure')
            for _, action, _, row in plan):
         prepared = {row['name'] for _, _, _, row in plan}
@@ -239,4 +260,5 @@ def prepare_acc_install_inputs(plan, projects, offline, dry_run):
             dependency = {'name': name, 'installer': installer, 'kind': 'local',
                           'source': owner_source(name)}
             ensure_checkout(dependency, projects, offline, dry_run)
-    print(None, file=sys.stderr)
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)

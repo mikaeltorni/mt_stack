@@ -58,6 +58,7 @@ The hub's complete interface is:
 | --- | --- |
 | `bash install.sh`, `--menu` | Shared repository/component selection; no arguments use defaults without a terminal. |
 | `--help`, `-h` | Print usage. |
+| `--verbose` | Include hub tracing on stderr. May include local paths and complete plans. Review before sharing. Owner prompts, warnings and build progress remain visible by default. |
 | `--list`, `--check` | List registry entries or validate the public Linux registry. |
 | `--default`, `--all` | Install default repositories or every component of every owner. |
 | `--select OWNER,...` | Install the named owners and required components. |
