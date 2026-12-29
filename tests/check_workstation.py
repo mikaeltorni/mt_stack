@@ -157,7 +157,7 @@ esac
     assert defaults[desktop]['components']['dash_to_panel'] == {'on': 1, 'uninstall': 0}, defaults[desktop]
     assert defaults[desktop]['components']['favorites'] == {'on': 1, 'uninstall': 0}, defaults[desktop]
     assert defaults['linux_agent_command_center'] == {
-        'enabled': 0, 'components': {'optional': {'on': 1, 'uninstall': 0}},
+        'enabled': 0, 'components': {'optional': {'on': 0, 'uninstall': 0}},
     }, defaults['linux_agent_command_center']
     assert defaults['linux_keyboard_workflows']['enabled'] == 0, defaults['linux_keyboard_workflows']
     detected = subprocess.run(command + ['--workstation', '--detect'], env=environment, text=True, capture_output=True, timeout=10)
@@ -214,6 +214,8 @@ esac
         f'{base} yes 1 --select {base_components}',
         f'{desktop} no 1 --select {desktop_components}',
     ], calls.read_text()
+    configured = subprocess.run(command + ['--workstation', '--list-components', 'linux_agent_command_center'], env=environment, text=True, capture_output=True, timeout=10)
+    assert configured.returncode == 0 and 'optional\toptional\toff' in configured.stdout, configured.stderr
     configured = subprocess.run(command + ['--workstation', '--list-components', desktop], env=environment, text=True, capture_output=True, timeout=10)
     assert configured.returncode == 0 and 'tmux_defaults\t' in configured.stdout, configured.stderr
     override = subprocess.run(command + ['--workstation', '--select', desktop, '--components', 'optional'], env=environment, text=True, capture_output=True, timeout=10)

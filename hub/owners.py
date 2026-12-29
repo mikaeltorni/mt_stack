@@ -46,10 +46,11 @@ def read_components(checkout, row):
     output = query_owner(checkout, row, '--list-components')
     result = parse_component_output(output)
     validate_component_records(result)
-    if row.get('default_components'):
+    if 'default_components' in row:
         validate_component_ids(row['default_components'], result)
         for record in result:
             record['default'] = record['name'] in row['default_components']
+            record['fields'][2] = 'on' if record['default'] else 'off'
     if diagnostics.verbose:
         print(result, file=sys.stderr)
     return result
