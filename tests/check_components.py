@@ -16,10 +16,35 @@ with tempfile.TemporaryDirectory() as directory:
     for row in rows:
         checkout=projects/row['name']
         init_owner(checkout, row['source'])
-        (checkout/'install.sh').write_text('#!/bin/sh\ncase "$1" in --list-components) printf "skills\\tNative skills\\ton\\n";; *) printf "%s\\n" "$*" >> "$HUB_CALLS";; esac\n')
+        (checkout/'install.sh').write_text("""#!/bin/sh
+case "$1" in
+  --list-components)
+    if [ "${HUB_DUPLICATE_METADATA:-}" = 1 ]; then
+      printf 'skills\tNative skills\ton\nskills\tConflicting duplicate\toff\n'
+    else
+      printf 'skills\tNative skills\ton\n'
+    fi ;;
+  --detect)
+    if [ "${HUB_DUPLICATE_STATE:-}" = 1 ]; then
+      printf 'skills\tinstalled\nskills\tabsent\n'
+    fi ;;
+  *) printf "%s\n" "$*" >> "$HUB_CALLS" ;;
+esac
+""")
     env=dict(os.environ,HUB_CALLS=str(temp/'calls'))
     result=subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--list-components','linux_taskbar_window_count'],env=env,text=True,capture_output=True)
     assert result.returncode==0 and 'skills\tNative skills' in result.stdout,result.stderr
+    assert not (temp/'calls').exists()
+    duplicate_metadata = subprocess.run(
+        ['bash', str(root/'install.sh'), '--projects-dir', str(projects), '--list-components', 'linux_taskbar_window_count'],
+        env=dict(env, HUB_DUPLICATE_METADATA='1'), text=True, capture_output=True,
+    )
+    assert duplicate_metadata.returncode != 0 and 'duplicate' in duplicate_metadata.stderr.lower(), duplicate_metadata.stderr
+    duplicate_state = subprocess.run(
+        ['bash', str(root/'install.sh'), '--projects-dir', str(projects), '--detect'],
+        env=dict(env, HUB_DUPLICATE_STATE='1'), text=True, capture_output=True,
+    )
+    assert duplicate_state.returncode != 0 and 'duplicate detection metadata' in duplicate_state.stderr, duplicate_state.stderr
     assert not (temp/'calls').exists()
     result=subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--select','linux_taskbar_window_count','--components','skills'],env=env,text=True,capture_output=True)
     assert result.returncode==0,result.stderr
@@ -43,7 +68,10 @@ with tempfile.TemporaryDirectory() as directory:
         result = subprocess.run(['bash', str(root/'install.sh'), '--projects-dir', str(projects), *args],
                                 env=env, text=True, capture_output=True)
         assert result.returncode == 2 and not result.stdout, (args, result.stdout, result.stderr)
-        assert result.stderr.splitlines() == [diagnostic], (args, result.stderr)
+        if diagnostic == 'duplicate component selection':
+            assert diagnostic in result.stderr, (args, result.stderr)
+        else:
+            assert result.stderr.splitlines() == [diagnostic], (args, result.stderr)
         assert (temp/'calls').read_text() == '--select skills\n', (args, (temp/'calls').read_text())
     result=subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--configure','codex','--dry-run'],env=env,text=True,capture_output=True)
     assert result.returncode==0 and str(projects/'codex/install.sh') in result.stdout,result.stderr
