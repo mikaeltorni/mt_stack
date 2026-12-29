@@ -122,6 +122,13 @@ does not show these provisioning warnings. Use `--default` for routine setup.
 If installation stops, earlier changes may remain. Run `--detect` with the same
 profile and check the failed owner's guide before retrying.
 
+Removing Agent Command Center’s `nvidia_notify_hook` keeps `~/.codex-nvidia`
+and `~/.local/codex-nvidia` by default. Back up these directories before setting
+`ACC_PURGE_NVIDIA_DATA=1` for a removal command. Use the same setting with
+`--dry-run` to preview which data will be deleted. If the checkout lacks
+support for preserving this data, the hub blocks the entire removal batch.
+Update the Agent Command Center checkout and preview again.
+
 Some published owner checkouts mark their bundled
 `.installer-support/safe_system_action.sh` executable during catalog queries.
 This can show up as a mode change in `git status`, including after a dry run.
