@@ -148,3 +148,56 @@ first: provisioning can erase the target device.
 For unattended provisioning, run the `linux_luks_configuration` installer directly.
 Its settings use the `LKS_` prefix (for example `LKS_TARGET_DEVICE` and
 `LKS_PASSPHRASE_FILE`), and the hub forwards these to the owner through `sudo`.
+
+## Component dependencies
+
+Arrows run from a prerequisite to the component that needs it. Each branch
+applies only when you select its dependent. The hub reuses detected bases,
+installs missing ones and stops the dependent if verification fails.
+
+### Desktop and terminal
+
+```mermaid
+flowchart LR
+    monitor_window_hotkeys --> window_placement_tiling
+    monitor_window_hotkeys --> workspace_send_mode
+    terminal --> kitty_defaults
+    terminal --> kitty_remote_control
+    terminal --> open_kitty_sort_hotkey
+    tmux --> tmux_defaults
+    tmux --> task_workspaces
+    tmux --> tmux_console
+    tmux --> agent_tracker
+```
+
+[Linux Installations Setup](https://github.com/mikaeltorni/linux_installations_setup)
+provides the terminal, tmux and Node.js. [Monitor Window Hotkeys](https://github.com/mikaeltorni/linux_monitor_window_hotkeys)
+provides the shared window actions.
+
+### Agent setup and status displays
+
+```mermaid
+flowchart LR
+    nodejs --> ACC["Agent Command Center setup"]
+    token_counter --> ACC
+    ACC --> Keyboard["Keyboard Workflows"]
+    nodejs --> cline_cli
+    cline_cli --> cline_tui
+    codex_cli --> codex_tui
+    codex_cli --> nvidia_tui
+    codex_cli --> codex_monitor
+    claude_code --> claude_tui
+    claude_code --> claude_code_monitor
+    claude_code --> claude_hook
+    grok_cli --> grok_tui
+    grok_cli --> grok_monitor
+    qwen_cli --> qwen_tui
+    openrouter_cli --> openrouter_tui
+    opencode_cli --> opencode_go_monitor
+    vibe_cli --> vibe_monitor
+```
+
+[Linux CLI Setup](https://github.com/mikaeltorni/linux_codex_claude_code_setup)
+provides the agent commands. The [token counter](https://github.com/mikaeltorni/linux_codex_token_counter_dep)
+is a setup dependency. See [workstation.json](../workstation.json) for the
+exact project and component IDs behind both diagrams.
