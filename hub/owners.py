@@ -136,7 +136,7 @@ def owner_action_commands(checkout, action, ids, row):
     if ids is None:
         commands = [owner_command(checkout, row, ['--all' if action == 'all' else '--default'], elevated=luks_action)]
     else:
-        flag = {'install': '--select', 'reconfigure': '--reconfigure', 'uninstall': '--uninstall'}[action]
+        flag = {'configure': '--configure-component', 'install': '--select', 'reconfigure': '--reconfigure', 'uninstall': '--uninstall'}[action]
         if row['name'] == 'linux_programming_setup' and 'cursor' in ids:
             package = owner_command(checkout, row, [flag, 'cursor'], elevated=True)
             remaining = tuple(component for component in ids if component != 'cursor')
@@ -312,6 +312,9 @@ def read_owner_snapshot(checkout, row):
         record['config_value'] = values.get(record['name'], '')
         record['installed'] = states.get(record['name'], False)
         record['configure'] = record['name'] in configure
+        if record['configure']:
+            command, = owner_action_commands(checkout, 'configure', (record['name'],), row)
+            record['configure_command'] = command
     if diagnostics.verbose:
         print(records, file=sys.stderr)
     return records
