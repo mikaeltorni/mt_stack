@@ -62,7 +62,7 @@ The hub's complete interface is:
 | --- | --- |
 | `bash install.sh`, `--menu` | Shared repository/component selection; no arguments use defaults without a terminal. |
 | `--help`, `-h` | Print usage. |
-| `--verbose` | Include hub tracing on stderr. May include local paths and complete plans. Review before sharing. Owner prompts, warnings and build progress remain visible by default. |
+| `--verbose` | Include hub tracing on stderr. Owners receive `MT_STACK_VERBOSE=1` with this flag and `0` otherwise. Owners that support this setting can show extra diagnostics. May include local paths and complete plans. Review before sharing. Owner prompts, warnings and build progress remain visible by default. |
 | `--list`, `--check` | List registry entries or validate the public Linux registry. |
 | `--default`, `--all` | Install default repositories or every component of every owner. |
 | `--select OWNER,...` | Install the named owners and required components. |

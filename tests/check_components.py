@@ -79,3 +79,29 @@ esac
     result=subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--select','codex','--components',''],env=env,text=True,capture_output=True)
     assert result.returncode==0 and (temp/'calls').read_text()=='--select skills\n--select \n',(result.stdout,result.stderr)
 print('PASS: central component discovery, exact owner selection, rejected-state preservation and owner menu preview')
+
+with tempfile.TemporaryDirectory() as directory:
+    projects = Path(directory)
+    owner = 'linux_taskbar_window_count'
+    checkout = projects/owner
+    init_owner(checkout, next(row['source'] for row in rows if row['name'] == owner))
+    (checkout/'install.sh').write_text(r'''
+echo "$1 $MT_STACK_VERBOSE" >> "$HUB_CALLS"
+if [[ $1 == --list-components ]]; then
+    printf 'skills\tNative skills\ton\n'
+else
+    echo 'owner warning' >&2
+    [[ $MT_STACK_VERBOSE != 1 ]] || echo 'owner details' >&2
+fi
+''')
+    for mode, value in (([], '0'), (['--verbose'], '1')):
+        calls = projects/'calls'
+        calls.write_text('')
+        result = subprocess.run(['bash', str(root/'install.sh'), '--projects-dir', str(projects),
+                                 '--offline', '--select', owner, '--components', 'skills', *mode],
+                                env=dict(os.environ, HUB_CALLS=str(calls), MT_STACK_VERBOSE='stale'),
+                                capture_output=True, text=True, timeout=10)
+        assert result.returncode == 0 and 'owner warning' in result.stderr, result.stderr
+        assert ('owner details' in result.stderr) == bool(mode), mode
+        assert calls.read_text().splitlines() == [f'--list-components {value}', f'--select {value}'], calls.read_text()
+print('PASS: owner metadata and actions inherit the selected diagnostic mode')

@@ -56,6 +56,34 @@ def read_components(checkout, row):
     return result
 
 
+def owner_environment():
+    """Pass the selected diagnostic level to owner processes.
+    Parameters: none.
+    Returns: a copy of the process environment with the hub verbosity setting.
+    """
+    if diagnostics.verbose:
+        print('parameters=none', file=sys.stderr)
+    result = dict(os.environ, MT_STACK_VERBOSE=str(int(diagnostics.verbose)))
+    if diagnostics.verbose:
+        print('result=<redacted environment>', file=sys.stderr)
+    return result
+
+
+def apply_owner_mode(command, environment):
+    """Carry the selected mode through sudo's environment reset.
+    Parameters: command - prepared owner argv; environment - child environment.
+    Returns: owner argv with the mode set inside elevated invocations.
+    """
+    if diagnostics.verbose:
+        print(f'command={command!r} environment=<redacted>', file=sys.stderr)
+    if command[0] == 'sudo':
+        position = command.index('--') + 2
+        command = [*command[:position], 'MT_STACK_VERBOSE=' + environment['MT_STACK_VERBOSE'], *command[position:]]
+    if diagnostics.verbose:
+        print(command, file=sys.stderr)
+    return command
+
+
 def run_owner_installer(command, checkout):
     """Run an owner action with child reboot requests suppressed.
 
@@ -64,7 +92,8 @@ def run_owner_installer(command, checkout):
     """
     if diagnostics.verbose:
         print(f'command={command!r} checkout={checkout!r}', file=sys.stderr)
-    environment = dict(os.environ, INSTALLER_NO_REBOOT='1', ISC_NO_REBOOT='1')
+    environment = dict(owner_environment(), INSTALLER_NO_REBOOT='1', ISC_NO_REBOOT='1')
+    command = apply_owner_mode(command, environment)
     subprocess.run(command, cwd=checkout, check=True, env=environment)
     if diagnostics.verbose:
         print(None, file=sys.stderr)
@@ -196,10 +225,11 @@ def query_owner(checkout, row, flag, optional=False):
     """
     if diagnostics.verbose:
         print(f'checkout={checkout!r} row={row!r} flag={flag!r} optional={optional!r}', file=sys.stderr)
-    environment = dict(os.environ, **row.get('environment', {}))
+    environment = dict(owner_environment(), **row.get('environment', {}))
     luks_detection = row['name'] == LUKS_OWNER and flag == '--detect' and bool(environment.get('LKS_TARGET_DEVICE'))
     command = (owner_command(checkout, row, [flag], elevated=True) if luks_detection
                else ['bash', str(checkout/row['installer']), flag])
+    command = apply_owner_mode(command, environment)
     reply = subprocess.run(command, cwd=checkout,
                            text=True, capture_output=True, env=environment)
     result = validate_query_result(reply, optional)

@@ -14,7 +14,7 @@ from pathlib import Path
 from hub.arguments import parse_arguments
 from hub.checkouts import ensure_checkout, owner_checkout_path, require_external_path
 from hub.owners import (
-    owner_action_commands, owner_command, read_components, read_owner_snapshot,
+    owner_action_commands, owner_command, owner_environment, read_components, read_owner_snapshot,
     read_owner_states, run_owner_installer, validate_component_ids,
 )
 from hub.prerequisites import (
@@ -154,7 +154,7 @@ def choose_repositories(manifest, projects, offline, dry_run):
         request = Path(directory) / 'request.json'
         reply = Path(directory) / 'reply.json'
         request.write_text(json.dumps(snapshots))
-        subprocess.run(['bash', str(ROOT/'scripts/stack_menu.sh'), str(request), str(reply), '1' if dry_run else '0'], check=True)
+        subprocess.run(['bash', str(ROOT/'scripts/stack_menu.sh'), str(request), str(reply), '1' if dry_run else '0'], check=True, env=owner_environment())
         selection = parse_menu_output(reply.read_text())
     if selection is None:
         if diagnostics.verbose:
