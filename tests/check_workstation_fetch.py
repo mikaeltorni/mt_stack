@@ -93,12 +93,15 @@ esac
 set -eu
 case "$1" in
   --list-components) printf 'token_counter\tCounter\ton\n' ;;
-  --detect) : ;;
+  --detect) printf 'token_counter\tinstalled\n' ;;
   --select)
     test "$2" = token_counter
     echo counter >> "$HUB_CALLS"
+    if test "${HUB_STALE_COUNTER:-}" = yes; then exit 0; fi
     mkdir -p "$HOME/.local/bin"
-    touch "$HOME/.local/bin/linux_codex_token_counter.py" ;;
+    counter="$HOME/.local/bin/linux_codex_token_counter.py"
+    printf 'def read_rollout(path): ...\ndef commit_activity(projects, now): ...\n' > "$counter"
+    chmod +x "$counter" ;;
   *) exit 91 ;;
 esac
 """)
@@ -126,7 +129,9 @@ esac
         environment.pop(variable, None)
     for selection, expected in ((owners[0], owners[:1]), (owners[1], owners)):
         counter = sandbox / 'home/.local/bin/linux_codex_token_counter.py'
-        counter.unlink(missing_ok=True)
+        counter.parent.mkdir(parents=True, exist_ok=True)
+        counter.write_text('def read_rollout(path): ...\n')
+        counter.chmod(0o755)
         target = projects / selection
         selected = command + [selection, '--projects-dir', str(target)]
         preview = subprocess.run(selected + ['--dry-run'], env=environment, capture_output=True, text=True, timeout=10)
@@ -137,6 +142,13 @@ esac
         assert calls.read_text().splitlines() == ['counter', *expected], calls.read_text()
         assert {checkout.name for checkout in target.iterdir()} == set((*expected, *inputs))
         calls.unlink()
+        counter.chmod(0o644)
+        failed = subprocess.run(selected, env=dict(environment, HUB_STALE_COUNTER='yes'),
+                                capture_output=True, text=True, timeout=10)
+        assert failed.returncode == 2 and 'required components still absent: token_counter' in failed.stderr, failed.stderr
+        assert calls.read_text().splitlines() == ['counter'], calls.read_text()
+        calls.unlink()
+        counter.chmod(0o755)
         (target / 'linux_codex_token_counter_dep').rename(sandbox / (selection + '-saved'))
         repeated = subprocess.run([*command[:3], '--offline', *selected[4:]], env=environment,
                                   capture_output=True, text=True, timeout=10)

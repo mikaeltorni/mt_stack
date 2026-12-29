@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import time
 
-from owner_fixtures import init_owner
+from owner_fixtures import init_owner, install_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -185,7 +185,7 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
                HUB_CALLS=str(calls), TERM='xterm', LANG='C.UTF-8')
     counter = temporary/'home'/'.local/bin/linux_codex_token_counter.py'
     counter.parent.mkdir(parents=True, exist_ok=True)
-    counter.touch()
+    install_counter(counter)
     code, output = run_menu(projects, env, [
         (b'Installation Components', b' \x1b[B' * default_count + b'\x1b[B' * 2 + b' \r'),
     ], ('--workstation',))

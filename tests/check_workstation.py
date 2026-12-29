@@ -1,11 +1,12 @@
 """Check the opt-in workstation installer through the hub CLI."""
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
 
-from owner_fixtures import init_owner
+from owner_fixtures import init_owner, install_counter
 
 root = Path(__file__).resolve().parents[1]
 base = 'linux_installations_setup'
@@ -83,7 +84,17 @@ with tempfile.TemporaryDirectory() as directory:
     assert missing.returncode == 2 and base in missing.stderr and not projects.exists(), missing.stderr
     counter = sandbox/'home'/'.local/bin/linux_codex_token_counter.py'
     counter.parent.mkdir(parents=True, exist_ok=True)
-    counter.touch()
+    install_counter(counter)
+    extension = sandbox/'home/.local/share/gnome-shell/extensions/monitor-window-hotkeys@local'
+    fixture = sandbox/'monitor-fixture'
+    (fixture/'schemas').mkdir(parents=True)
+    schema = 'org.gnome.shell.extensions.monitor-window-hotkeys'
+    (fixture/'metadata.json').write_text(json.dumps({'uuid': extension.name, 'settings-schema': schema}))
+    (fixture/'extension.js').write_text('export default class Extension {}')
+    (fixture/'schemas/test.gschema.xml').write_text(
+        f'<schemalist><schema id="{schema}" path="/test/"><key name="test" type="b">'
+        '<default>false</default></key></schema></schemalist>')
+    subprocess.run(['glib-compile-schemas', str(fixture/'schemas')], check=True, timeout=10)
     for owner, components in expected:
         checkout = projects / owner
         init_owner(checkout, f'https://github.com/mikaeltorni/{owner}')
@@ -128,6 +139,12 @@ esac
         elif owner == 'linux_monitor_window_hotkeys':
             detection = 'if [ -f "$HUB_STATE/monitor_window_hotkeys" ]; then printf "monitor_window_hotkeys\\tinstalled\\n"; fi'
         record_install = '''
+case ",${2:-}," in
+  *,monitor_window_hotkeys,*)
+    dest="$HOME/.local/share/gnome-shell/extensions/monitor-window-hotkeys@local"
+    mkdir -p "$dest"
+    cp -R "$HUB_STATE/monitor-fixture/." "$dest/" ;;
+esac
 for key in tmux terminal monitor_window_hotkeys; do
   case ",${2:-}," in
     *,"$key",*) touch "$HUB_STATE/$key" ;;
@@ -273,6 +290,15 @@ esac
     installed_acc = sandbox / 'home/.local/bin/worktree_behind.py'
     installed_acc.parent.mkdir(parents=True, exist_ok=True)
     installed_acc.touch()
+    stale_acc = subprocess.run(select + ['linux_keyboard_workflows'], env=environment,
+                               text=True, capture_output=True, timeout=10)
+    assert stale_acc.returncode == 0, stale_acc.stderr
+    assert calls.read_text().splitlines() == [
+        'linux_agent_command_center no 1 --default',
+        'linux_keyboard_workflows no 1 --default',
+    ], calls.read_text()
+    calls.unlink()
+    installed_acc.write_text('def compute_behind_count(path): ...\nclass WorktreeBehindCache: ...\n')
     reused_acc = subprocess.run(select + ['linux_keyboard_workflows'], env=environment,
                                 text=True, capture_output=True, timeout=10)
     assert reused_acc.returncode == 0, reused_acc.stderr
@@ -367,6 +393,8 @@ esac
         ('linux_hotkey_setup', 'window_placement_tiling', 'linux_monitor_window_hotkeys', 'monitor_window_hotkeys'),
         ('linux_workspaces_setup', 'workspace_send_mode', 'linux_monitor_window_hotkeys', 'monitor_window_hotkeys'),
     ):
+        if base_id == 'monitor_window_hotkeys' and extension.exists():
+            shutil.rmtree(extension)
         (sandbox/base_id).unlink(missing_ok=True)
         calls.unlink(missing_ok=True)
         arguments = ['--workstation', '--select', owner, '--components', component]
@@ -382,11 +410,14 @@ esac
         assert calls.read_text().splitlines() == [f'{owner} no 1 --select {component}'], (component, calls.read_text())
     extension_owner = projects/'linux_monitor_window_hotkeys'
     extension_owner.rename(sandbox/'detached-monitor-checkout')
-    extension = sandbox/'home/.local/share/gnome-shell/extensions/monitor-window-hotkeys@local'
-    (extension/'schemas').mkdir(parents=True)
-    (extension/'schemas/gschemas.compiled').touch()
+    (extension/'schemas/gschemas.compiled').write_bytes(b'')
     (extension/'metadata.json').write_text('{}')
     calls.unlink()
+    stale_monitor = subprocess.run(command + ['--workstation', '--select', 'linux_workspaces_setup',
+                                              '--components', 'workspace_send_mode'], env=environment,
+                                   text=True, capture_output=True, timeout=10)
+    assert stale_monitor.returncode == 2 and not calls.exists(), stale_monitor.stderr
+    shutil.copytree(fixture, extension, dirs_exist_ok=True)
     result = subprocess.run(command + ['--workstation', '--select', 'linux_workspaces_setup',
                                        '--components', 'workspace_send_mode'], env=environment,
                             text=True, capture_output=True, timeout=10)

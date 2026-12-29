@@ -99,7 +99,9 @@ bash install.sh --workstation --fetch --select linux_keyboard_workflows
 ```
 
 Agent Command Center (ACC) runs independently. Selecting Linux Keyboard Workflows
-in the menu or with `--select` reuses ACC when its shared API is installed.
+in the menu or with `--select` reuses ACC when its installed
+`worktree_behind.py` defines the lag calculation and cache used by Notes.
+The hub checks these declarations without running the module.
 Otherwise the stack installs ACC first using its defaults. If you select both
 owners explicitly, the stack applies the chosen ACC components before Keyboard
 Workflows. `--offline` uses existing checkouts. The successor retains the
@@ -109,7 +111,9 @@ Both profiles check for `~/.local/bin/linux_codex_token_counter.py` before
 installing ACC. On a clean system the hub fetches the counter when fetching
 is enabled, runs only `--select token_counter` and verifies installation
 before starting ACC. Offline installation needs the sibling checkout if
-the counter is missing. ACC checks both the rollout and Git activity APIs.
+the counter is missing or outdated. The hub requires an executable script
+that defines both the rollout and Git activity functions. A stale installation
+receipt cannot override a failed check.
 
 The hub passes the counter, CLI setup, focused-window indicator and
 Programming Prompts paths under `--projects-dir` to ACC. Its installer

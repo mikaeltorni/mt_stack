@@ -162,7 +162,8 @@ To install speech alone, select `engine,speech_runtime`. The TTS hook
 installer also checks the matching CLI for Claude Code, Cline, and Grok.
 The workstation profile prepares tmux for terminal workspace and tracker
 components, and Monitor Window Hotkeys for placement tiling and workspace send
-mode.
+mode. To reuse that extension, the hub checks its identity and JavaScript file
+and uses `gsettings` to confirm that its compiled settings schema is readable.
 
 Linked TUI displays and local usage monitors check their matching
 CLIs. The linked profile supplies Kitty for the title integration and tmux

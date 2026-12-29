@@ -215,7 +215,7 @@ You can also browse the [repositories tagged `mt-stack` on GitHub](https://githu
 | [`linux_taskbar_agentic_coding_cli_status_bar`](https://github.com/mikaeltorni/linux_taskbar_agentic_coding_cli_status_bar) | GNOME panel indicator for coding-agent usage and rate limits, with a tmux debug console. |
 | [`linux_coding_agents_status_bar`](https://github.com/mikaeltorni/linux_coding_agents_status_bar) | Terminal status lines showing coding-agent CLI usage and limits. |
 | [`linux_codex_claude_code_tts_announcements`](https://github.com/mikaeltorni/linux_codex_claude_code_tts_announcements) | Standalone speech engine and spoken notifications for coding-agent events. |
-| [`linux_codex_token_counter_dep`](https://github.com/mikaeltorni/linux_codex_token_counter_dep) | Codex token counter that Agent Command Center needs; the hub installs it when missing. |
+| [`linux_codex_token_counter_dep`](https://github.com/mikaeltorni/linux_codex_token_counter_dep) | Codex token counter that Agent Command Center needs; the hub installs it when missing, non-executable or lacking the required APIs. |
 | [`linux_lmstudio_local_agents`](https://github.com/mikaeltorni/linux_lmstudio_local_agents) | LM Studio app, local model serving and model selection. |
 | [`linux_kitty_terminal_description`](https://github.com/mikaeltorni/linux_kitty_terminal_description) | Kitty tab/window title summaries and conventional commit-subject generation. |
 
