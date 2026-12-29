@@ -181,3 +181,30 @@ with tempfile.TemporaryDirectory() as directory:
         else:
             assert status == 0 and output.getvalue().splitlines() == [f'{name}\tsample\tinstalled' for name in names], errors.getvalue()
 print('PASS: aggregate reads overlap, preserve order, identify failures and propagate cancellation')
+
+import fcntl
+
+# A command can fit its own timeout and still exceed the aggregate budget.
+with tempfile.TemporaryDirectory() as directory:
+    projects = Path(directory)
+    owner = 'linux_taskbar_window_count'
+    checkout = projects/owner
+    init_owner(checkout, next(row['source'] for row in rows if row['name'] == owner))
+    (checkout/'install.sh').write_text(r'''
+if [[ $1 == --list-components ]]; then
+    printf 'sample\tSample\ton\n'
+else
+    (exec 9>running; flock 9; sleep 1; touch escaped) &
+    wait
+    printf 'sample\tinstalled\n'
+fi
+''')
+    output, errors = io.StringIO(), io.StringIO()
+    with patch('hub.discovery.DISCOVERY_TIMEOUT', 0.3, create=True), contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+        status = stack.main(['--projects-dir', str(projects), '--dry-run', '--detect'])
+    assert status == 2 and not output.getvalue(), (status, output.getvalue())
+    assert owner in errors.getvalue() and 'deadline' in errors.getvalue(), errors.getvalue()
+    assert not (checkout/'escaped').exists()
+    with (checkout/'running').open() as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+print('PASS: aggregate discovery stops running owner groups at its deadline')
