@@ -64,7 +64,8 @@ PY
   install-workstation-all)
     "${install[@]}" --workstation --all
     ;;
-  install-all)
+  install-five|install-all)
+    printf "Installing the historical five-owner selection only.\n" >&2
     "${install[@]}" --select linux_codex_claude_code_setup,codex,linux_automatic_window_tiling,linux_taskbar_window_count,linux_taskbar_monitor
     ;;
   install-codex)
@@ -233,7 +234,7 @@ print('PASS: every workspace reserves space only at the bottom of the display')
 PY
     ;;
   *)
-    printf 'Usage: MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh [discovery|install-desktop|install-codex|install-all|install-workstation|install-workstation-all|installed|workstation-panel|workstation-installed]\n' >&2
+    printf 'Usage: MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh [discovery|install-desktop|install-codex|install-five|install-all|install-workstation|install-workstation-all|installed|workstation-panel|workstation-installed]\n' >&2
     exit 2
     ;;
 esac

@@ -99,7 +99,7 @@ bash tests/check_vm_limits.sh
 MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh discovery
 MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-desktop
 MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-codex
-MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-all
+MT_STACK_VM_TEST=1 bash tests/check_vm_stack.sh install-five
 MT_STACK_VM_TEST=1 python3 tests/check_vm_menu_apply.py
 # Code Mode needs python3-venv and the checked-out Codex protocol schema.
 python3 -m venv "$HOME/mt-stack-checks"
@@ -116,7 +116,7 @@ installer owner, and checks component discovery/export and invalid-selection
 rejection for every owner with selectable installer components. Dependency-only
 registry entries are excluded from menu checks. `install-desktop` and
 `install-codex` install twice;
-`install-all` runs coding-agent setup, Codex, tiling, window counts and
+`install-five` (historical alias `install-all`) runs only coding-agent setup, Codex, tiling, window counts and
 Resource Monitor once. For a default workstation installation,
 preview `bash install.sh --workstation --offline --default --dry-run` with all
 registered checkouts present, then use
