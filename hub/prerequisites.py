@@ -35,7 +35,7 @@ def selected_components(checkout, action, ids, row):
     Returns: the component IDs that the action would apply.
     """
     if diagnostics.verbose:
-        print(f'checkout={checkout!r} action={action!r} ids={ids!r} row={row!r}', file=sys.stderr)
+        print(f'checkout={checkout!r} action={action!r} ids={ids!r} row={row["name"]!r}', file=sys.stderr)
     if ids is not None:
         result = ids
     elif (checkout / row['installer']).is_file():
@@ -76,7 +76,7 @@ def installed_runtime(row, required):
     Returns: required component IDs with the expected executable or assets.
     """
     if diagnostics.verbose:
-        print(f'row={row!r} required={required!r}', file=sys.stderr)
+        print(f'row={row["name"]!r} required={required!r}', file=sys.stderr)
     paths = os.pathsep.join((str(Path.home() / '.local/bin'), os.environ.get('PATH', os.defpath)))
     result = {key for key, command in row.get('runtime_commands', {}).items()
               if key in required and shutil.which(command, path=paths)}
@@ -96,7 +96,7 @@ def installed_prerequisites(checkout, row, required):
     Returns: required IDs currently installed, with Node.js validated against the active toolchain.
     """
     if diagnostics.verbose:
-        print(f'checkout={checkout!r} row={row!r} required={required!r}', file=sys.stderr)
+        print(f'checkout={checkout!r} row={row["name"]!r} required={required!r}', file=sys.stderr)
     result = installed_runtime(row, required)
     if (checkout / row['installer']).is_file():
         records = read_components(checkout, row)
@@ -133,7 +133,7 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
     Returns: ordered actions and the base component IDs to verify after installation.
     """
     if diagnostics.verbose:
-        print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
+        print(f'actions={len(actions)} manifest={len(manifest)} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     by_owner = {}
     for action in actions:
         by_owner.setdefault(action[3]['name'], []).append(action)
@@ -188,7 +188,7 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
     ordered = [action for row in manifest for action in by_owner.get(row['name'], ())]
     result = ordered, verify
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f'actions={len(ordered)} verify={verify!r}', file=sys.stderr)
     return result
 
 
@@ -199,7 +199,7 @@ def require_installed_prerequisites(checkout, row, required):
     Returns: None after all required components are detected.
     """
     if diagnostics.verbose:
-        print(f'checkout={checkout!r} row={row!r} required={required!r}', file=sys.stderr)
+        print(f'checkout={checkout!r} row={row["name"]!r} required={required!r}', file=sys.stderr)
     missing = required - installed_prerequisites(checkout, row, required)
     if missing:
         raise ValueError(f"{row['name']}: required components still absent: {', '.join(sorted(missing))}")
@@ -214,7 +214,7 @@ def include_install_prerequisites(actions, manifest, projects, offline, dry_run)
     Returns: ordered actions with each prerequisite installed once.
     """
     if diagnostics.verbose:
-        print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
+        print(f'actions={len(actions)} manifest={len(manifest)} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     installing = {row['name'] for _, action, _, row in actions if action in ('install', 'all', 'reconfigure')}
     installed = {row['name'] for row in manifest if row.get('installed_file')
                  and provides_api(Path.home() / row['installed_file'], ('compute_behind_count',), ('WorktreeBehindCache',))}
@@ -240,7 +240,7 @@ def include_install_prerequisites(actions, manifest, projects, offline, dry_run)
                 result.append((checkout, 'install', ids, row))
             result.extend(by_owner.get(name, ()))
     if diagnostics.verbose:
-        print(result, file=sys.stderr)
+        print(f'actions={len(result)}', file=sys.stderr)
     return result
 
 
@@ -251,7 +251,7 @@ def prepare_acc_install_inputs(plan, projects, offline, dry_run):
     Returns: None after verifying or staging the configured sources for a planned ACC install.
     """
     if diagnostics.verbose:
-        print(f'plan={plan!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
+        print(f'plan={len(plan)} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     if any(row['name'] == ACC_OWNER and action in ('install', 'all', 'reconfigure')
            for _, action, _, row in plan):
         prepared = {row['name'] for _, _, _, row in plan}

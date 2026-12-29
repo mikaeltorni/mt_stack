@@ -1,4 +1,5 @@
 """Reject component options that a query mode would otherwise silently ignore."""
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -27,10 +28,13 @@ with tempfile.TemporaryDirectory() as directory:
     command = ['bash', str(root/'install.sh'), '--projects-dir', str(projects)]
     for mode in (['--list'], ['--check'], ['--workstation','--fetch','--default','--dry-run'],
                  ['--export-selection','--dry-run'], ['--detect','--dry-run']):
-        quiet, traced = [subprocess.run(command + mode + extra, capture_output=True, text=True, timeout=10)
+        quiet, traced = [subprocess.run(command + mode + extra, capture_output=True, text=True, timeout=10,
+                                        env=dict(os.environ, ACC_DIR="private-override-marker"))
                          for extra in ([], ['--verbose'])]
         assert quiet.returncode == traced.returncode == 0, mode
         assert quiet.stdout == traced.stdout and 'manifest=' in traced.stderr, mode
+        assert "private-override-marker" not in traced.stderr and "github_id" not in traced.stderr, mode
+        assert str(projects) in traced.stderr, mode
         assert 'manifest=' not in quiet.stderr and 'PosixPath(' not in quiet.stderr, mode
         if mode[0] in ('--list', '--check'):
             assert not quiet.stderr, mode

@@ -112,7 +112,7 @@ instead of opening the menu.
 | `bash install.sh --detect` | Show what is installed. Add `--dry-run` to skip missing checkouts and report their count |
 | `bash install.sh --reconfigure PROJECT` | Apply installed parts again |
 | `bash install.sh --uninstall PROJECT` | Remove a project's installed parts |
-| `bash install.sh --verbose --check` | Trace hub decisions on stderr and request detailed owner output |
+| `bash install.sh --verbose --check` | Show owner names, paths and registry counts on stderr and request detailed owner output |
 | `bash install.sh --help` | Show all options |
 
 Add `--workstation` to use the desktop profile and `--dry-run` to preview an
