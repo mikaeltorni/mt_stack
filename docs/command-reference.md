@@ -27,9 +27,10 @@ bash install.sh --select linux_taskbar_window_count,linux_taskbar_monitor --dry-
 bash install.sh --workstation --fetch --default --dry-run
 ```
 
-For a limited download, select a project explicitly. With fetching enabled,
-the menu may clone projects before selection to discover their components.
-Cancelling the menu keeps those checkouts. A dry run skips cloning.
+Without `--fetch`, workstation actions use only existing owner checkouts.
+With `--fetch`, the hub may clone missing workstation owners for component
+discovery or installation; cancelling a menu leaves any new checkout in place.
+`--dry-run` prints clone previews but does not create checkouts or run installers.
 
 Missing selected repositories are cloned from their public GitHub URLs into
 `~/projects/<name>`, alongside the hub. Existing checkouts are verified and reused
@@ -70,8 +71,8 @@ installable owner, and is never fetched by installer commands.
 | `--list`, `--check` | List registry entries or validate the public Linux registry. |
 | `--default`, `--all` | Install default repositories or every component of every owner. |
 | `--select OWNER,...` | Install the named owners and required components. |
-| `--components ID,...` | Select exact component IDs for a single selected owner. |
-| `--components OWNER=ID,...` | Repeat this option to give multiple owners different exact selections. |
+| `--components ID,...` | Select exact component IDs when the action targets one owner. |
+| `--components OWNER=ID,...` | Repeat this option to assign exact component IDs to multiple selected owners. |
 | `--list-components OWNER` | Query one owner's component catalog; with `--workstation`, show the profile's effective component defaults. |
 | `--configure OWNER` | Open the owner's menu. Owners with declared cross-repository requirements use the hub's dependency-aware menu, which requires a terminal. In nonterminal runs, use `--dry-run --configure OWNER` to preview or `--select OWNER,...` to install. |
 | `--detect` | Print `OWNER<TAB>ID<TAB>installed` or `absent`. |
@@ -177,8 +178,9 @@ and the open-and-sort hotkey.
 
 ## Requirements and behavior
 
-**Tested on:** Ubuntu 24.04.5 LTS (x86_64) with GNOME Shell 46 on X11 — the default
-workstation profile was installed twice on that VM.
+**Historical VM evidence:** Ubuntu 24.04.5 LTS (x86_64) with GNOME Shell 46 on
+X11 — the default workstation profile was installed twice on that VM. This is a
+record of that verification, not a claim about a current VM run.
 
 The hub needs Git, Bash and Python 3.11 or newer. Public cloning needs network
 access; it does not require private GitHub credentials. Owners declare their own
@@ -192,10 +194,13 @@ keep user files in the target home. Desktop activation follows the selected Linu
 configuration policy; VM verification installed the native fork and activated the extensions in the
 VM; the host desktop and agent runtimes were not redeployed.
 
-`--list`, `--check`, `--menu`, `--default`, `--select`, `--list-components`, and
-`--configure` are mutually exclusive modes. `--components` belongs with an
-installation selection of exactly one owner; combining it with `--list`,
-`--check`, `--list-components` or `--configure` is rejected before any owner runs.
+`--list`, `--check`, `--menu`, `--default`, `--all`, `--select`, `--list-components`,
+`--configure`, `--detect`, `--export-selection`, `--reconfigure`, and `--uninstall`
+are mutually exclusive modes. `--components ID,...` requires an installation
+selection of one owner. For actions selecting multiple owners, use repeated
+`--components OWNER=ID,...` assignments; every assignment must name a selected
+owner. Combining `--components` with queries or `--configure` is rejected before
+any owner runs.
 All installation selections are validated before any owner installs. A child failure stops the run; earlier
 successful owners are retained. Success and cancellation return 0; invalid
 selections, checkout failures and child errors return 2.
