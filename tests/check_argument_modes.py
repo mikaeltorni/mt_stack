@@ -101,3 +101,17 @@ with tempfile.TemporaryDirectory() as directory:
     assert preview.returncode == 0 and 'git clone' in preview.stdout, (preview.stdout, preview.stderr)
     assert not git_calls.exists(), git_calls.read_text() if git_calls.exists() else ''
 print('PASS: nonterminal dependency-aware configure refuses install and keeps dry-run preview')
+
+with tempfile.TemporaryDirectory() as directory:
+    projects = Path(directory)/'projects'
+    command = ['bash', str(root/'install.sh'), '--projects-dir', str(projects), '--workstation', '--fetch', '--dry-run']
+    sensitive = (
+        (['--select', 'linux_keyboard_workflows', '--components', 'key_logging'], 'key_logging', 'typed keys'),
+        (['--select', 'linux_luks_configuration', '--components', 'encrypted_volume'], 'encrypted_volume', 'erase a device'),
+    )
+    for selection, component, concern in sensitive:
+        result = subprocess.run(command+selection, text=True, capture_output=True, timeout=10)
+        assert result.returncode == 0, (selection, result.stdout, result.stderr)
+        assert component in result.stdout, (selection, result.stdout)
+        assert component in result.stderr and concern in result.stderr, (selection, result.stderr)
+print('PASS: sensitive optional components receive warnings before planned owner actions')
