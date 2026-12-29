@@ -92,8 +92,14 @@ case "${1:-}" in
      exit 2
    fi
    printf 'beta\\n' ;;
- --list-select-configure-components|--list-component-config-values) : ;;
- --configure-component) [[ "$2" == beta ]]; printf '%s:beta\\n' "$(basename "$PWD")" >> "$HUB_CONFIG_CALLS"; printf 'Configured beta\\n' ;;
+ --list-select-configure-components) if [[ "$owner" == codex ]]; then printf 'beta\\n'; fi ;;
+ --list-component-config-values) if [[ "$owner" == codex ]]; then printf 'beta\\tSaved setting\\n'; fi ;;
+ --configure-component)
+   [[ "$2" == beta && ${INSTALLER_NO_REBOOT:-} == 1 && ${ISC_NO_REBOOT:-} == 1 ]]
+   if [[ "$owner" == linux_codex_claude_code_setup ]]; then
+     [[ "$PROGRAMMING_PROMPTS_DIR" == "${PWD%/*}/programming_prompts" ]]
+   fi
+   printf '%s:beta\\n' "$(basename "$PWD")" >> "$HUB_CONFIG_CALLS"; printf 'Configured beta\\n' ;;
  --select) printf '%s:%s:%s\\n' "$(basename "$PWD")" "$1" "$2" >> "$HUB_CALLS" ;;
  --default) printf '%s:--select:alpha\\n' "$(basename "$PWD")" >> "$HUB_CALLS" ;;
  *) printf 'unexpected fixture action: %s\\n' "$*" >&2; exit 91 ;;
@@ -147,12 +153,24 @@ esac
     assert configured.read_text() == 'linux_codex_claude_code_setup:beta\n'
     configured.unlink()
     code, output = run_menu(projects, env, [
-        (b'Installation Components', b'\x1b[B\x1b[C'),
-        (b'Alpha component', b'\x1b[B\x1b[C'),
-        (b'--configure-component', b'\x1b[D'),
+        (b'Installation Components', b'\x1b[B\x1b[B \x1b[C'),
+        (b'[Saved setting]', b'\x1b[B '),
+        (b'Configured beta', b'\x1b[D'),
         (b'Installation Components', b'q'),
-    ], ('--dry-run',))
-    assert code == 0 and not configured.exists() and calls.read_bytes() == before, output
+    ])
+    assert code == 0 and configured.read_text() == 'codex:beta\n' and calls.read_bytes() == before, output
+    configured.unlink()
+    for keys, expected_preview in (
+        (b'\x1b[B\x1b[C', b'PROGRAMMING_PROMPTS_DIR='),
+        (b' \x1b[C', b'sudo -- env INSTALLER_NO_REBOOT=1 ISC_NO_REBOOT=1'),
+    ):
+        code, output = run_menu(projects, env, [
+            (b'Installation Components', keys),
+            (b'Alpha component', b'\x1b[B\x1b[C'),
+            (expected_preview, b'\x1b[D'),
+            (b'Installation Components', b'q'),
+        ], ('--dry-run',))
+        assert code == 0 and not configured.exists() and calls.read_bytes() == before, output
     code, output = run_menu(projects, env, [(b'Installation Components', b'\x1b[B \r')])
     assert code == 0 and calls.read_bytes() == before, output
     code, output = run_menu(projects, env, [(b'Installation Components', b'q')])
