@@ -223,6 +223,12 @@ def validate_query_result(result, optional):
             r"(?:.*?: )?(?:unknown|unsupported|unrecognized|invalid) (?:option|argument|flag):? "
             r"['\"]?" + re.escape(flag) + r"['\"]?", diagnostic, re.IGNORECASE,
         )
+        if optional and result.returncode == 2 and not unsupported:
+            unsupported = re.fullmatch(
+                r"usage: (?P<program>\S+)[^\n]*\n(?:[ \t][^\n]*\n)*"
+                r"(?P=program): error: unrecognized arguments: " + re.escape(flag),
+                diagnostic,
+            )
         if not unsupported:
             raise ValueError(f'owner metadata query failed: {flag}: {diagnostic or result.returncode}')
     value = result.stdout if result.returncode == 0 else ''
