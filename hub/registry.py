@@ -36,10 +36,22 @@ def load_manifest(workstation, projects, offline):
     validate_manifest(result, workstation)
     for row in result:
         if workstation and row['name'] == 'linux_programming_setup':
+            projects_dir = (os.environ.get('PGS_PROJECTS_DIR') or os.environ.get('PROJECTS_DIR')
+                            or str(projects))
+            prompts_dir = (os.environ.get('PGS_PROGRAMMING_PROMPTS_DIR')
+                           or os.environ.get('PROGRAMMING_PROMPTS_DIR')
+                           or str(projects / 'programming_prompts'))
+            skills_repos = (os.environ.get('PGS_CURSOR_SKILLS_REPOS')
+                            or os.environ.get('CURSOR_SKILLS_REPOS')
+                            or ' '.join(owner['name'] for owner in result if not owner.get('dependency_only')))
             row['environment'] = {
-                'PROJECTS_DIR': str(projects),
-                'PROGRAMMING_PROMPTS_DIR': str(projects / 'programming_prompts'),
-                'CURSOR_SKILLS_REPOS': ' '.join(owner['name'] for owner in result if not owner.get('dependency_only')),
+                'PGS_PROJECTS_DIR': projects_dir,
+                'PGS_PROGRAMMING_PROMPTS_DIR': prompts_dir,
+                'PGS_CURSOR_SKILLS_REPOS': skills_repos,
+                # Preserve the names accepted by earlier owner versions and wrappers.
+                'PROJECTS_DIR': projects_dir,
+                'PROGRAMMING_PROMPTS_DIR': prompts_dir,
+                'CURSOR_SKILLS_REPOS': skills_repos,
             }
         elif workstation and row['name'] == 'linux_configuration_setup':
             row['environment'] = {

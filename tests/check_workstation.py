@@ -67,6 +67,9 @@ with tempfile.TemporaryDirectory() as directory:
     environment.pop('WINDOW_SELECTION_INDICATOR_DIR', None)
     environment.pop('HUB_INDICATOR_OVERRIDE', None)
     environment.pop('LIS_INSTALL_SH', None)
+    for variable in ('PGS_PROJECTS_DIR', 'PGS_PROGRAMMING_PROMPTS_DIR', 'PGS_CURSOR_SKILLS_REPOS',
+                     'PROJECTS_DIR', 'PROGRAMMING_PROMPTS_DIR', 'CURSOR_SKILLS_REPOS'):
+        environment.pop(variable, None)
     command = ['bash', str(root / 'install.sh'), '--projects-dir', str(projects)]
     listed = subprocess.run(command + ['--workstation', '--list'], env=environment, text=True, capture_output=True, timeout=10)
     assert listed.returncode == 0, listed.stderr
@@ -93,9 +96,12 @@ with tempfile.TemporaryDirectory() as directory:
             '''
 case "$*" in
   "--select cursor_extensions,cursor_skills"|--detect)
-    test "$PROJECTS_DIR" = "$HUB_PROJECTS" &&
-      test "$PROGRAMMING_PROMPTS_DIR" = "$HUB_PROJECTS/programming_prompts" &&
-      test "$CURSOR_SKILLS_REPOS" = "$HUB_REPOS" || exit 14 ;;
+    test "$PGS_PROJECTS_DIR" = "${HUB_PGS_PROJECTS:-$HUB_PROJECTS}" &&
+      test "$PGS_PROGRAMMING_PROMPTS_DIR" = "${HUB_PGS_PROMPTS:-$HUB_PROJECTS/programming_prompts}" &&
+      test "$PGS_CURSOR_SKILLS_REPOS" = "${HUB_PGS_REPOS:-$HUB_REPOS}" &&
+      test "$PROJECTS_DIR" = "$PGS_PROJECTS_DIR" &&
+      test "$PROGRAMMING_PROMPTS_DIR" = "$PGS_PROGRAMMING_PROMPTS_DIR" &&
+      test "$CURSOR_SKILLS_REPOS" = "$PGS_CURSOR_SKILLS_REPOS" || exit 14 ;;
 esac
 ''' if owner == 'linux_programming_setup' else ''
         )
@@ -173,6 +179,32 @@ esac
         '/var/lib/mt-stack/receipts' if ' yes ' in call else str(sandbox / 'user-receipts')
         for call in expected_calls
     ], receipt_paths.read_text()
+    custom_cursor_environment = dict(
+        environment,
+        PGS_PROJECTS_DIR=str(sandbox / 'custom projects'),
+        PGS_PROGRAMMING_PROMPTS_DIR=str(sandbox / 'custom prompts'),
+        PGS_CURSOR_SKILLS_REPOS='custom_repo another_repo',
+        HUB_PGS_PROJECTS=str(sandbox / 'custom projects'),
+        HUB_PGS_PROMPTS=str(sandbox / 'custom prompts'),
+        HUB_PGS_REPOS='custom_repo another_repo',
+    )
+    result = subprocess.run(command + ['--workstation', '--select', 'linux_programming_setup',
+                                        '--components', 'cursor_extensions,cursor_skills'],
+                            env=custom_cursor_environment, text=True, capture_output=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    legacy_cursor_environment = dict(
+        environment,
+        PROJECTS_DIR=str(sandbox / 'legacy projects'),
+        PROGRAMMING_PROMPTS_DIR=str(sandbox / 'legacy prompts'),
+        CURSOR_SKILLS_REPOS='legacy_repo',
+        HUB_PGS_PROJECTS=str(sandbox / 'legacy projects'),
+        HUB_PGS_PROMPTS=str(sandbox / 'legacy prompts'),
+        HUB_PGS_REPOS='legacy_repo',
+    )
+    result = subprocess.run(command + ['--workstation', '--select', 'linux_programming_setup',
+                                        '--components', 'cursor_extensions,cursor_skills'],
+                            env=legacy_cursor_environment, text=True, capture_output=True, timeout=10)
+    assert result.returncode == 0, result.stderr
     calls.unlink()
     reject = subprocess.run(command + ['--workstation', '--default', '--components', f'{desktop}=unknown'], env=environment, text=True, capture_output=True, timeout=10)
     assert reject.returncode == 2 and not calls.exists(), reject.stderr
