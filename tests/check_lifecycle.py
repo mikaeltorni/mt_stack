@@ -7,7 +7,7 @@ import shlex
 import subprocess
 import tempfile
 
-from owner_fixtures import init_owner
+from owner_fixtures import init_owner, install_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 rows = [row for row in json.loads((ROOT/'repositories.json').read_text())
@@ -47,7 +47,7 @@ exec "${command[@]}"
     home.mkdir()
     counter = home/'.local/bin/linux_codex_token_counter.py'
     counter.parent.mkdir(parents=True, exist_ok=True)
-    counter.touch()
+    install_counter(counter)
     for row in rows:
         checkout = projects/row['name']
         init_owner(checkout, row['source'])

@@ -11,6 +11,7 @@ from pathlib import Path
 from hub.checkouts import ensure_checkout
 from hub.owners import read_components, read_owner_states, validate_component_ids
 from hub.profile import ACC_INSTALL_CHECKOUTS, ACC_OWNER, owner_source
+from hub.runtime_assets import provides_api, runtime_files_ready
 
 
 def validate_action(action, ids):
@@ -80,7 +81,7 @@ def installed_runtime(row, required):
     result = {key for key, command in row.get('runtime_commands', {}).items()
               if key in required and shutil.which(command, path=paths)}
     result.update(key for key, files in row.get('runtime_files', {}).items()
-                  if key in required and all((Path.home() / file).is_file() for file in files))
+                  if key in required and runtime_files_ready(key, files))
     if row['name'] == 'linux_installations_setup' and 'nodejs' in required and has_nodejs_22(paths):
         result.add('nodejs')
     if diagnostics.verbose:
@@ -104,7 +105,7 @@ def installed_prerequisites(checkout, row, required):
         reported = required & {key for key, installed in states.items() if installed}
         if row['name'] == 'linux_installations_setup':
             reported.discard('nodejs')
-        result.update(reported)
+        result.update(reported.difference(row.get('runtime_files', {})))
     if diagnostics.verbose:
         print(result, file=sys.stderr)
     return result
@@ -216,7 +217,7 @@ def include_install_prerequisites(actions, manifest, projects, offline, dry_run)
         print(f'actions={actions!r} manifest={manifest!r} projects={projects!r} offline={offline!r} dry_run={dry_run!r}', file=sys.stderr)
     installing = {row['name'] for _, action, _, row in actions if action in ('install', 'all', 'reconfigure')}
     installed = {row['name'] for row in manifest if row.get('installed_file')
-                 and (Path.home() / row['installed_file']).is_file()}
+                 and provides_api(Path.home() / row['installed_file'], ('compute_behind_count',), ('WorktreeBehindCache',))}
     implied = set()
     for row in reversed(manifest):
         if row['name'] in installing:
