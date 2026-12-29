@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory() as directory:
         result = subprocess.run(['bash', str(root/'install.sh'), '--projects-dir', str(projects), *args],
                                 env=env, text=True, capture_output=True)
         assert result.returncode == 2 and not result.stdout, (args, result.stdout, result.stderr)
-        assert result.stderr.splitlines()[-2:] == [diagnostic, '2'], (args, result.stderr)
+        assert result.stderr.splitlines() == [diagnostic], (args, result.stderr)
         assert (temp/'calls').read_text() == '--select skills\n', (args, (temp/'calls').read_text())
     result=subprocess.run(['bash',str(root/'install.sh'),'--projects-dir',str(projects),'--configure','codex','--dry-run'],env=env,text=True,capture_output=True)
     assert result.returncode==0 and str(projects/'codex/install.sh') in result.stdout,result.stderr

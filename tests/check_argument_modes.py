@@ -21,3 +21,18 @@ with tempfile.TemporaryDirectory() as directory:
         assert result.returncode == 0 and '--select skill-ssh-vm' in result.stdout, (mode, result.stdout, result.stderr)
         assert not projects.exists(), mode
 print('PASS: query modes reject ignored components; installation selections retain component routing')
+
+with tempfile.TemporaryDirectory() as directory:
+    projects = Path(directory)/'absent-projects'
+    command = ['bash', str(root/'install.sh'), '--projects-dir', str(projects)]
+    for mode in (['--list'], ['--check'], ['--workstation','--fetch','--default','--dry-run'],
+                 ['--export-selection','--dry-run'], ['--detect','--dry-run']):
+        quiet, traced = [subprocess.run(command + mode + extra, capture_output=True, text=True, timeout=10)
+                         for extra in ([], ['--verbose'])]
+        assert quiet.returncode == traced.returncode == 0, mode
+        assert quiet.stdout == traced.stdout and 'manifest=' in traced.stderr, mode
+        assert 'manifest=' not in quiet.stderr and 'PosixPath(' not in quiet.stderr, mode
+        if mode[0] in ('--list', '--check'):
+            assert not quiet.stderr, mode
+        assert not projects.exists()
+print('PASS: verbose diagnostics preserve quiet installer output and query formats')

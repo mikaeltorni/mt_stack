@@ -2,6 +2,8 @@
 import json
 import os
 import sys
+
+from hub import diagnostics
 from pathlib import Path
 
 from hub.checkouts import owner_checkout_path
@@ -17,7 +19,8 @@ def load_manifest(workstation, projects, offline):
     Parameters: workstation - whether to use existing workstation checkouts; projects - resolved projects parent; offline - forbid repository fetching.
     Returns: ordered validated owner metadata, optional fetch eligibility and explicit sibling checkout paths.
     """
-    print(f'workstation={workstation!r} projects={projects!r} offline={offline!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'workstation={workstation!r} projects={projects!r} offline={offline!r}', file=sys.stderr)
     result = json.loads((ROOT / ('workstation.json' if workstation else 'repositories.json')).read_text())
     if workstation:
         linked = json.loads((ROOT / 'repositories.json').read_text())
@@ -62,7 +65,8 @@ def load_manifest(workstation, projects, offline):
                 'TTS_CLI_SETUP_DIR': os.environ.get('TTS_CLI_SETUP_DIR') or str(projects / CLI_SETUP_OWNER),
                 'TTS_CLI_SETUP_OFFLINE': '1' if offline else os.environ.get('TTS_CLI_SETUP_OFFLINE', '0'),
             }
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result
 
 
@@ -72,7 +76,8 @@ def validate_selection(names, manifest, *, component_ids=False):
         component_ids - whether to report an error as a component selection.
     Returns: selected records in registry order.
     """
-    print(f'names={names!r}, manifest={manifest!r}, component_ids={component_ids!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'names={names!r}, manifest={manifest!r}, component_ids={component_ids!r}', file=sys.stderr)
     available = {row['name'] for row in manifest}
     if not names or any(name not in available for name in names):
         if component_ids:
@@ -82,7 +87,8 @@ def validate_selection(names, manifest, *, component_ids=False):
         kind = 'component' if component_ids else 'repository'
         raise ValueError(f'duplicate {kind} selection')
     result = [row for row in manifest if row['name'] in names]
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result
 
 
@@ -91,7 +97,8 @@ def validate_manifest(manifest, workstation):
     Parameters: manifest - converted repository records; workstation - whether this is the opt-in local profile.
     Returns: None when every repository satisfies the migration boundary.
     """
-    print(f'manifest={manifest!r} workstation={workstation!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'manifest={manifest!r} workstation={workstation!r}', file=sys.stderr)
     names = set()
     for row in manifest:
         name = row['name']
@@ -115,7 +122,8 @@ def validate_manifest(manifest, workstation):
             raise ValueError(f'{name}: missing owner installer or GitHub identity')
     if (ROOT / 'repositories').exists() or (ROOT / '.gitmodules').exists():
         raise ValueError('the hub must not contain project snapshots or Git submodules')
-    print(None, file=sys.stderr)
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
 
 
 def inspect_registry(mode, manifest):
@@ -124,9 +132,11 @@ def inspect_registry(mode, manifest):
     Parameters: mode - parsed list/check selector; manifest - converted repository records.
     Returns: the validated, formatted registry report.
     """
-    print(f'mode={mode!r} manifest={manifest!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'mode={mode!r} manifest={manifest!r}', file=sys.stderr)
     profile = 'local workstation checkouts' if manifest and manifest[0]['kind'] == 'local' else 'public Linux setup links'
     result = f'PASS: {profile} and external repository architecture' if mode == 'check' else '\n'.join(
         row['name'] + '\t' + row['purpose'] for row in manifest if not row.get('dependency_only'))
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result

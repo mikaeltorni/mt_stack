@@ -3,6 +3,8 @@ import os
 import shlex
 import subprocess
 import sys
+
+from hub import diagnostics
 import tempfile
 from pathlib import Path
 
@@ -19,12 +21,14 @@ def require_external_path(path):
     Parameters: path - resolved checkout directory or parent path.
     Returns: the accepted external path.
     """
-    print(f'path={path!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'path={path!r}', file=sys.stderr)
     common = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', '--git-common-dir'], text=True).strip()
     live = (ROOT / common).resolve().parent
     if any(path == hub or hub in path.parents for hub in (ROOT, live)):
         raise ValueError('linked repositories must be outside mt_stack')
-    print(path, file=sys.stderr)
+    if diagnostics.verbose:
+        print(path, file=sys.stderr)
     return path
 
 
@@ -34,12 +38,14 @@ def owner_checkout_path(projects, name):
     Parameters: projects - parent for owner checkouts; name - canonical owner name.
     Returns: the canonical path or the existing former directory when appropriate.
     """
-    print(f'projects={projects!r} name={name!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'projects={projects!r} name={name!r}', file=sys.stderr)
     result = projects / name
     former = FORMER_OWNER_NAMES.get(name)
     if former and not result.exists() and (projects / former).exists():
         result = projects / former
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result
 
 
@@ -48,7 +54,8 @@ def require_checkout(checkout, row):
     Parameters: checkout - resolved checkout path; row - repository record.
     Returns: the accepted checkout path.
     """
-    print(f'checkout={checkout!r}, row={row!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'checkout={checkout!r}, row={row!r}', file=sys.stderr)
     require_external_path(checkout)
     top = subprocess.check_output(['git', '-C', str(checkout), 'rev-parse', '--show-toplevel'], text=True).strip()
     remote = subprocess.check_output(['git', '-C', str(checkout), 'config', '--get', 'remote.origin.url'], text=True).strip()
@@ -63,7 +70,8 @@ def require_checkout(checkout, row):
         raise ValueError(f"{row['name']}: existing path is not its registered Git checkout")
     if not (checkout / row['installer']).is_file():
         raise ValueError(f"{row['name']}: owner {row['installer']} is missing from the checkout")
-    print(checkout, file=sys.stderr)
+    if diagnostics.verbose:
+        print(checkout, file=sys.stderr)
     return checkout
 
 
@@ -73,10 +81,12 @@ def validate_missing_checkout(checkout, offline):
     Parameters: checkout - resolved absent owner path; offline - forbid network cloning.
     Returns: None when the requested missing checkout may be cloned or previewed.
     """
-    print(f'checkout={checkout!r} offline={offline!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'checkout={checkout!r} offline={offline!r}', file=sys.stderr)
     if offline:
         raise ValueError(f'{checkout.name}: checkout missing in offline mode')
-    print(None, file=sys.stderr)
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
 
 
 def ensure_checkout(row, projects, offline, dry_run):
@@ -84,7 +94,8 @@ def ensure_checkout(row, projects, offline, dry_run):
     Parameters: row - owner metadata; projects - external parent; offline - reject missing owners; dry_run - preview without writes.
     Returns: the accepted or previewed checkout path.
     """
-    print(f'row={row!r}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'row={row!r}, projects={projects!r}, offline={offline!r}, dry_run={dry_run!r}', file=sys.stderr)
     projects = require_external_path(projects)
     checkout = require_external_path(owner_checkout_path(projects, row['name']).resolve())
     if checkout.exists():
@@ -103,5 +114,6 @@ def ensure_checkout(row, projects, offline, dry_run):
                 subprocess.run([*command, str(staged)], check=True, env=dict(os.environ, GIT_TERMINAL_PROMPT='0'))
                 staged.rename(checkout)
             require_checkout(checkout, row)
-    print(checkout, file=sys.stderr)
+    if diagnostics.verbose:
+        print(checkout, file=sys.stderr)
     return checkout

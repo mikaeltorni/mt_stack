@@ -2,6 +2,8 @@
 from pathlib import Path
 import sys
 
+from hub import diagnostics
+
 ROOT = Path(__file__).resolve().parents[1]
 ACC_OWNER = 'linux_agent_command_center'
 ACC_INSTALL_CHECKOUTS = {
@@ -19,7 +21,9 @@ def owner_source(name):
 
     Returns: the GitHub URL without a .git suffix.
     """
-    print(f'name={name!r}', file=sys.stderr)
+    if diagnostics.verbose:
+        print(f'name={name!r}', file=sys.stderr)
     result = 'https://github.com/mikaeltorni/' + name
-    print(result, file=sys.stderr)
+    if diagnostics.verbose:
+        print(result, file=sys.stderr)
     return result
