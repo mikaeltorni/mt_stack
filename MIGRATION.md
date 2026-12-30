@@ -369,8 +369,9 @@ installation operations.
 
 ## Checks and future maintenance
 
-Hub tests cover external public-URL fixture clones, unchanged reuse, offline
-rejection, malformed selections, unrelated origins, paths inside the hub,
+Hub tests cover external public-URL fixture clones, clone deadline cleanup in
+both profiles, unchanged reuse, offline rejection, malformed selections,
+unrelated origins, paths inside the hub,
 component discovery/selection and terminal interaction. All five real local
 owners exposed their component lists through the hub with `--offline`.
 The 2026-10-23 Ubuntu 24.04.5 / GNOME 46 X11 VM run additionally verified
