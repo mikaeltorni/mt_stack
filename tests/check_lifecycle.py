@@ -113,6 +113,18 @@ component_main "$@"
         selected = {name for name, component in record['components'].items() if component['on']}
         assert selected == (set(defaults) if row['name'] == cli_owner else {'alpha'}), record
     assert not calls.exists()
+    # Even a valid component name must not trigger prerequisite setup when absent.
+    (bin_dir/'node').write_text('#!/bin/sh\nexit 1\n')
+    for owner, ids, reason in (
+        ('linux_agent_command_center', '', 'at least one installed component'),
+        (cli_owner, 'cline_cli', 'cline_cli'),
+        ('linux_keyboard_workflows', 'alpha', 'alpha'),
+    ):
+        result = subprocess.run([*public, '--reconfigure', owner, '--components', ids],
+                                env=env, text=True, capture_output=True, timeout=10)
+        assert result.returncode == 2 and reason in result.stderr, (owner, ids, result)
+        assert not calls.exists() and not sudo_calls.exists(), (owner, ids, result.stdout)
+    (bin_dir/'node').write_text('#!/bin/sh\necho v22.1.0\n')
     result = subprocess.run([*public, '--all'], env=env, text=True, capture_output=True)
     assert result.returncode == 0, (result.stdout, result.stderr)
     all_calls = {row['name']: '--all' for row in rows}
@@ -133,12 +145,6 @@ component_main "$@"
         assert result.returncode == 0, (arguments, result.stdout, result.stderr)
         expected += additions
         assert calls.read_text() == expected, (arguments, calls.read_text())
-    # The hub forwards an explicit empty list. The owner requires installed IDs.
-    result = subprocess.run([*public, '--reconfigure', 'codex', '--components', ''],
-                            env=env, text=True, capture_output=True)
-    assert result.returncode == 2 and 'at least one installed component' in result.stderr, result
-    expected += 'codex:--reconfigure \n'
-    assert calls.read_text() == expected, calls.read_text()
     result = subprocess.run([*public, '--detect'], env=env, text=True, capture_output=True)
     assert result.returncode == 0, (result.stdout, result.stderr)
     states = {tuple(line.split('\t')[:2]): line.split('\t')[2] for line in result.stdout.splitlines()}
@@ -147,6 +153,9 @@ component_main "$@"
     for arguments in (
         ['--uninstall', 'linux_taskbar_window_count,codex', '--components', 'linux_taskbar_window_count=alpha', '--components', 'codex=unknown'],
         ['--reconfigure', 'codex', '--components', 'alpha,alpha'],
+        ['--reconfigure', 'codex', '--components', ''],
+        ['--reconfigure', 'codex,linux_taskbar_window_count', '--components', 'codex=alpha',
+         '--components', 'linux_taskbar_window_count=beta'],
         ['--uninstall'], ['--reconfigure'], ['--all', '--default'],
         ['--detect', '--components', 'alpha'], ['--export-selection', '--components', 'alpha'],
         ['--uninstall', 'unknown'], ['--reconfigure', 'codex,codex'],
@@ -171,6 +180,18 @@ component_main "$@"
         assert result.returncode == 2 and 'Traceback' not in result.stderr, (flag, result.stdout, result.stderr)
         assert calls.read_text() == expected, flag
         installer.write_text(original)
+    # The fork supports reclaiming an installation replaced by another installer.
+    installer.write_text("""case "$1" in
+      --list-components) printf 'codex_cli\\tCodex\\ton\\n' ;;
+      --detect) printf 'codex_cli\\tabsent\\n' ;;
+      --reconfigure) test "$2" = codex_cli && echo recovered ;;
+      *) exit 2 ;;
+    esac
+    """)
+    result = subprocess.run([*public, '--reconfigure', 'codex', '--components', 'codex_cli'],
+                            env=env, text=True, capture_output=True, timeout=10)
+    assert result.returncode == 0 and 'recovered' in result.stdout, result
+    installer.write_text(original)
     volume = projects/'linux_luks_configuration/install.sh'
     volume.write_text('''#!/bin/bash
 set -eu

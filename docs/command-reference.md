@@ -78,7 +78,7 @@ installable owner, and is never fetched by installer commands.
 | `--configure OWNER` | Open the owner's menu; requires a terminal. In nonterminal runs, use `--dry-run --configure OWNER` to preview or `--select OWNER,...` to install. Owners with declared cross-repository requirements use the hub's dependency-aware menu. |
 | `--detect` | Print `OWNER<TAB>ID<TAB>installed` or `absent`. |
 | `--export-selection` | Export registry defaults in the shared master JSON schema; does not apply them. |
-| `--reconfigure OWNER,...` | Reapply specified components, or each owner's currently installed components. |
+| `--reconfigure OWNER,...` | Reapply installed components. Explicit IDs must be installed before setup starts, except for the Codex fork’s `codex_cli` recovery command. |
 | `--uninstall OWNER,...` | Remove specified components, or each owner's currently installed components. |
 
 MT Stack sets `INSTALLER_NO_REBOOT=1` and `ISC_NO_REBOOT=1` when it runs an

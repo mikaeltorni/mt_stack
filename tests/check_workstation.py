@@ -142,6 +142,9 @@ esac
         if owner == 'linux_keyboard_workflows':
             context_check = 'test "$AGENT_COMMAND_CENTER_DIR" = "$HUB_PROJECTS/linux_agent_command_center" || exit 17\n'
         detection = 'printf "cursor_skills\\tinstalled\\n"' if owner == 'linux_programming_setup' else ':'
+        if owner in ('linux_agent_command_center', 'linux_keyboard_workflows', desktop):
+            key = 'favorites' if owner == desktop else 'optional'
+            detection = f'printf "{key}\\tinstalled\\n"'
         if owner == base:
             detection = 'for key in tmux terminal; do if [ -f "$HUB_STATE/$key" ]; then printf "%s\\tinstalled\\n" "$key"; fi; done'
         elif owner == 'linux_monitor_window_hotkeys':

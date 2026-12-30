@@ -116,9 +116,11 @@ with tempfile.TemporaryDirectory() as directory:
         (checkout/'install.sh').write_text(
             '#!/bin/sh\nset -eu\ncase "$1" in\n'
             f'--list-components) printf "{records}" ;;\n'
-            '--detect) if [ -f "$HUB_INSTALLED" ]; then printf "%s\\tinstalled\\n" "$(cat "$HUB_INSTALLED")"; fi ;;\n'
+            '--detect) case "${PWD##*/}" in '
+            f'{base}|{packages}) state="$HUB_INSTALLED" ;; *) state="$PWD/selected" ;; esac; '
+            'if [ -f "$state" ]; then printf "%s\\tinstalled\\n" "$(cat "$state")"; fi ;;\n'
             '--select|--reconfigure) printf "%s:%s\\n" "${PWD##*/}" "$*" >> "$HUB_CALLS"; '
-            f'case "${{PWD##*/}}" in {base}|{packages}) printf "%s" "$2" > "$HUB_INSTALLED" ;; esac ;;\n'
+            f'case "${{PWD##*/}}" in {base}|{packages}) printf "%s" "$2" > "$HUB_INSTALLED" ;; *) printf "%s" "$2" > "$PWD/selected" ;; esac ;;\n'
             'esac\n'
         )
     (projects/tts/'install.sh').write_text(

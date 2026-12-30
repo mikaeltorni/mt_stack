@@ -21,7 +21,7 @@ from hub.owners import (
 )
 from hub.prerequisites import (
     include_install_prerequisites, plan_required_actions, prepare_acc_install_inputs,
-    require_installed_prerequisites, require_owner_files, validate_action,
+    require_installed_prerequisites, require_owner_files, require_reconfigurable, validate_action,
 )
 from hub.profile import ACC_OWNER, LUKS_OWNER, ROOT
 from hub.registry import inspect_registry, load_manifest, validate_selection
@@ -58,7 +58,11 @@ def install_repositories(names, manifest, dry_run, projects, offline, components
             if not ids:
                 continue
         elif ids is not None and (checkout / row['installer']).is_file():
-            validate_component_ids(ids, read_components(checkout, row))
+            records = read_components(checkout, row)
+            validate_component_ids(ids, records)
+            if action == 'reconfigure':
+                validate_action(action, ids)
+                require_reconfigurable(checkout, row, records, ids)
         if action == 'all' and ids is not None:
             owner_action = 'install'
         actions.append((checkout, owner_action, ids, row))
