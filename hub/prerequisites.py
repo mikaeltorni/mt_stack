@@ -48,6 +48,31 @@ def selected_components(checkout, action, ids, row):
     return result
 
 
+_SEMVER = r'[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?'
+_CODEX_VERSION = rf'codex-cli {_SEMVER}'
+_VERSION_PROBES = {
+    'codex': _CODEX_VERSION,
+    'qwen': _CODEX_VERSION,
+    'openr': _CODEX_VERSION,
+    'claude': rf'{_SEMVER} \(Claude Code\)',
+    'cline': rf'(?:cline )?{_SEMVER}',
+    'grok': rf'grok {_SEMVER}(?: \([0-9a-fA-F]+\))?(?: \[(?:alpha|stable)\])?',
+    'opencode': rf'(?:opencode v?)?{_SEMVER}',
+    'vibe': rf'vibe {_SEMVER}',
+    'node': r'v22\.\d+\.\d+',
+    'npm': r'\d+\.\d+\.\d+(?:[-+][\w.-]+)?',
+    'tmux': r'tmux (?:next-)?\d+\.\d+.*',
+    'kitty': r'kitty \d+\.\d+.*',
+}
+_MANAGED_BIN_DIRS = {
+    'codex': '.local/share/linux_codex_claude_code_setup/npm/bin',
+    'cline': '.local/share/linux_codex_claude_code_setup/cline-npm/bin',
+    'grok': '.grok/bin',
+    'opencode': '.opencode/bin',
+    'vibe': '.local/share/uv/tools/mistral-vibe/bin',
+}
+
+
 def command_ready(command, paths):
     """Probe the selected executable without allowing it to wait for input.
     Parameters: command - executable name; paths - search path used by the executable and its children.
@@ -55,12 +80,14 @@ def command_ready(command, paths):
     """
     if diagnostics.verbose:
         print(f'command={command!r} paths={paths!r}', file=sys.stderr)
+    managed_dir = _MANAGED_BIN_DIRS.get(command)
+    if managed_dir:
+        paths += os.pathsep + str(Path.home() / managed_dir)
     executable = shutil.which(command, path=paths)
     result = False
     if executable:
         flag = '-V' if command == 'tmux' else '--version'
-        pattern = {'node': r'v22\.\d+\.\d+', 'npm': r'\d+\.\d+\.\d+(?:[-+][\w.-]+)?',
-                   'tmux': r'tmux (?:next-)?\d+\.\d+.*', 'kitty': r'kitty \d+\.\d+.*'}.get(command, r'.*\d+\.\d+.*')
+        pattern = _VERSION_PROBES[command]
         try:
             probe = subprocess.run([executable, flag], stdin=subprocess.DEVNULL, capture_output=True,
                                    text=True, timeout=5, env=dict(os.environ, PATH=paths))
