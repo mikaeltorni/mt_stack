@@ -250,26 +250,66 @@ esac
 """)
     public = ['bash', str(ROOT/'install.sh'), '--projects-dir', str(projects), '--offline',
               '--uninstall', 'codex,' + owner]
-    env = dict(PATH=os.environ['PATH'], HOME=directory, OWNER_CALLS=str(calls))
-    for preview, purge, supported, status in (
-        (True, '0', False, 0), (False, '1', False, 2),
-        (True, '1', True, 0), (False, '0', True, 0), (False, '1', True, 0),
+    bin_dir = projects/'bin'
+    bin_dir.mkdir()
+    getent = bin_dir/'getent'
+    getent.write_text("""#!/bin/bash
+[[ "$1" != -- ]] || shift
+[[ "$1" == passwd && "$2" == fixture ]] || exit 2
+printf 'fixture:x:1000:1000::%s:/bin/bash\\n' "$FIXTURE_HOME"
+""")
+    getent.chmod(0o755)
+    env = dict(PATH=f'{bin_dir}:{os.environ["PATH"]}', HOME=str(projects/'unrelated-home'), USER='fixture',
+               OWNER_CALLS=str(calls), FIXTURE_HOME=directory)
+    data = projects/'.codex-nvidia'
+    data.mkdir()
+    (data/'keep').write_text('session')
+    (projects/'.local/codex-nvidia').mkdir(parents=True)
+    (projects/'custom').mkdir()
+    for label, preview, purge, supported, status, overrides, expected in (
+        ('legacy preview', True, '1', False, 0, {}, 'checkout lacks verified NVIDIA data protection'),
+        ('legacy live', False, '1', False, 2, {}, 'checkout lacks verified NVIDIA data protection'),
+        ('default purge', True, '1', True, 0, {}, 'purge permitted at preview time'),
+        ('sudo target', True, '1', True, 0, {'USER': 'wrong-user', 'SUDO_USER': 'fixture'}, 'purge permitted at preview time'),
+        ('unknown target', True, '1', True, 0, {'USER': 'wrong-user'}, 'eligibility could not be verified'),
+        ('default retain', True, '0', True, 0, {}, 'keep NVIDIA data'),
+        ('custom home', True, '1', True, 0, {'NVIDIA_CODEX_HOME': str(projects/'custom')}, 'outside the default directories'),
+        ('custom prefix', True, '1', True, 0, {'NVIDIA_CODEX_NPM_PREFIX': str(projects/'custom')}, 'outside the default directories'),
+        ('symlink', True, '1', True, 0, {}, 'non-directory or symlink'),
+        ('symlink parent', True, '1', True, 0, {}, 'non-directory or symlink'),
+        ('live retain', False, '0', True, 0, {}, 'keep NVIDIA data'),
+        ('live request', False, '1', True, 0, {}, 'NVIDIA purge requested'),
     ):
+        marker = projects/owner/'installer/nvidia-removal-v1'
         if supported:
-            marker = projects/owner/'installer/nvidia-removal-v1'
             marker.parent.mkdir(exist_ok=True)
             marker.write_text('preserve-by-default\n')
+        else:
+            marker.unlink(missing_ok=True)
         calls.unlink(missing_ok=True)
         args = public + (['--dry-run'] if preview else [])
-        result = subprocess.run(args, env=dict(env, ACC_PURGE_NVIDIA_DATA=purge),
+        link_path = {
+            'symlink': projects/'.local/codex-nvidia',
+            'symlink parent': projects/'.local',
+        }.get(label)
+        if link_path:
+            saved = link_path.with_name(link_path.name + '-saved')
+            link_path.rename(saved)
+            link_path.symlink_to(projects/'custom', target_is_directory=True)
+        result = subprocess.run(args, env=dict(env, ACC_PURGE_NVIDIA_DATA=purge, **overrides),
                                 capture_output=True, text=True, timeout=30)
-        assert result.returncode == status, (args, result.stderr)
-        assert all(text in result.stderr for text in
-                   ('~/.codex-nvidia', '~/.local/codex-nvidia', 'Back up', 'ACC_PURGE_NVIDIA_DATA=1')), result.stderr
+        if link_path:
+            link_path.unlink()
+            saved.rename(link_path)
+        assert result.returncode == status, (label, result.stderr)
+        assert expected in result.stderr, (label, result.stderr)
+        permitted = label in ('default purge', 'sudo target')
+        assert ('purge permitted at preview time' in result.stderr) == permitted, (label, result.stderr)
+        if permitted:
+            assert all(str(path) in result.stderr for path in (data, projects/'.local/codex-nvidia')), result.stderr
+        assert (data/'keep').read_text() == 'session'
         if status or preview:
             assert not calls.exists(), (args, result.stderr)
         else:
             assert calls.read_text().splitlines() == ['codex:' + purge, owner + ':' + purge]
-        if supported:
-            assert ('delete' if purge == '1' else 'keep') in result.stderr, result.stderr
 print('PASS: NVIDIA data removal preview, preservation, purge and legacy checkout refusal')

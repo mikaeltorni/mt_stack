@@ -131,9 +131,13 @@ profile and check the failed owner's guide before retrying.
 Removing Agent Command Center’s `nvidia_notify_hook` keeps `~/.codex-nvidia`
 and `~/.local/codex-nvidia` by default. Back up these directories before setting
 `ACC_PURGE_NVIDIA_DATA=1` for a removal command. Use the same setting with
-`--dry-run` to preview which data will be deleted. If the checkout lacks
-support for preserving this data, the hub blocks the entire removal batch.
-Update the Agent Command Center checkout and preview again.
+`--dry-run` to see whether the purge is eligible and which default directories
+it would affect for the target user. A custom `NVIDIA_CODEX_HOME` or
+`NVIDIA_CODEX_NPM_PREFIX` outside those defaults, a symlink, or another
+non-directory at a checked path blocks the purge. Agent Command Center checks
+paths again during removal. If the checkout lacks support for preserving this
+data, the hub blocks the entire removal batch. Update the Agent Command Center
+checkout and preview again.
 
 Some published owner checkouts mark their bundled
 `.installer-support/safe_system_action.sh` executable during catalog queries.

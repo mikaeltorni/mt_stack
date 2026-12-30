@@ -183,7 +183,7 @@ for checkouts kept somewhere other than the default projects folder.
 | `CODEX_TOKEN_COUNTER_DIR` | `linux_codex_token_counter_dep` in the projects folder | Token counter used by Agent Command Center. |
 | `CODEX_CLAUDE_SETUP_DIR` | `linux_codex_claude_code_setup` in the projects folder | Linux CLI Setup checkout used by Agent Command Center. |
 | `WINDOW_SELECTION_INDICATOR_DIR` | `linux_window_selection_indicator` in the projects folder | Window outline checkout used by Agent Command Center. |
-| `ACC_PURGE_NVIDIA_DATA` | `0` | Only `1` deletes `~/.codex-nvidia` and `~/.local/codex-nvidia` when removing Agent Command Center’s `nvidia_notify_hook`. Back up sessions and settings first. |
+| `ACC_PURGE_NVIDIA_DATA` | `0` | Set to `1` to request deletion of the target user’s default NVIDIA data directories when removing Agent Command Center’s `nvidia_notify_hook`. Use `--dry-run` to check eligibility and back up sessions and settings first. |
 | `ACC_DIR` | Agent Command Center checkout | Keyboard Workflows uses this path first, then `AGENT_COMMAND_CENTER_DIR`, then the selected projects folder. |
 | `AGENT_COMMAND_CENTER_DIR` | `linux_agent_command_center` in the projects folder | Agent Command Center checkout used by Keyboard Workflows. |
 | `TTS_CLI_SETUP_DIR` | `linux_codex_claude_code_setup` in the projects folder | Linux CLI Setup checkout used by the speech announcements. |

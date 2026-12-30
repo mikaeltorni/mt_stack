@@ -15,6 +15,7 @@ from pathlib import Path
 from hub.arguments import parse_arguments
 from hub.checkouts import ensure_checkout, owner_checkout_path, require_external_path, validate_existing_checkouts
 from hub.discovery import discover_owners
+from hub.nvidia_preview import preview_nvidia_purge
 from hub.owners import (
     owner_action_commands, owner_command, owner_environment, read_components,
     read_owner_states, run_owner_installer, validate_component_ids,
@@ -217,15 +218,22 @@ def require_safe_nvidia_removal(checkout, dry_run):
     """
     if diagnostics.verbose:
         print(f'checkout={checkout!r} dry_run={dry_run!r}', file=sys.stderr)
-    effect = 'delete' if os.environ.get('ACC_PURGE_NVIDIA_DATA') == '1' else 'keep'
-    print(f'NVIDIA removal will {effect} ~/.codex-nvidia and ~/.local/codex-nvidia. '
-          'Back up sessions and settings before using ACC_PURGE_NVIDIA_DATA=1.', file=sys.stderr)
+    purge_requested = os.environ.get('ACC_PURGE_NVIDIA_DATA') == '1'
     marker = checkout / 'installer/nvidia-removal-v1'
     if not marker.is_file() or marker.read_bytes().strip() != b'preserve-by-default':
         message = 'Update linux_agent_command_center before removal. This checkout lacks verified NVIDIA data protection.'
         if not dry_run:
             raise ValueError(message)
+        if purge_requested:
+            print('NVIDIA purge requested but blocked by the unsupported installer.', file=sys.stderr)
         print(message, file=sys.stderr)
+    elif purge_requested:
+        status = f': {preview_nvidia_purge()}' if dry_run else '.'
+        print(f'NVIDIA purge requested{status} '
+              'Back up sessions and settings before using ACC_PURGE_NVIDIA_DATA=1.', file=sys.stderr)
+    else:
+        print('NVIDIA removal will keep NVIDIA data in place by default. '
+              'Back up sessions and settings before using ACC_PURGE_NVIDIA_DATA=1.', file=sys.stderr)
     if diagnostics.verbose:
         print(None, file=sys.stderr)
 
