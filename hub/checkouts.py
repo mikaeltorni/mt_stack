@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
 import shlex
+import signal
 import subprocess
 import sys
 
@@ -13,6 +14,7 @@ from hub.profile import ACC_OWNER, ROOT, owner_source
 
 MAX_CHECKOUT_READERS = 4
 GIT_READ_TIMEOUT = 30
+GIT_CLONE_TIMEOUT = 120
 
 FORMER_OWNER_NAMES = {
     ACC_OWNER: 'agent_command_center',
@@ -140,6 +142,32 @@ def validate_missing_checkout(checkout, offline):
         print(None, file=sys.stderr)
 
 
+def clone_checkout(command, staged, owner):
+    """Clone into a staging directory and stop Git helpers when interrupted.
+    Parameters: command - Git clone command without its target; staged - temporary target path; owner - registered owner name.
+    Returns: None after Git exits successfully.
+    """
+    if diagnostics.verbose:
+        print(f'command=<redacted Git clone arguments> staged={staged!r} owner={owner!r}', file=sys.stderr)
+    arguments = [*command, str(staged)]
+    environment = dict(os.environ, GIT_TERMINAL_PROMPT='0')
+    with subprocess.Popen(arguments, env=environment, start_new_session=True) as process:
+        try:
+            status = process.wait(timeout=GIT_CLONE_TIMEOUT)
+        except BaseException as error:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            if isinstance(error, subprocess.TimeoutExpired):
+                raise ValueError(f'{owner}: Git clone timed out after {GIT_CLONE_TIMEOUT} seconds') from error
+            raise
+    if status:
+        raise subprocess.CalledProcessError(status, arguments)
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
+
+
 def ensure_checkout(row, projects, offline, dry_run, compact=False):
     """Clone an eligible missing owner or reuse a validated checkout unchanged.
     Parameters: row - owner metadata; projects - external parent; offline - reject missing owners; dry_run - preview without writes; compact - omit routine aggregate query clone messages.
@@ -165,7 +193,7 @@ def ensure_checkout(row, projects, offline, dry_run, compact=False):
             projects.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(prefix='.mt-stack-clone-', dir=projects) as temporary:
                 staged = Path(temporary)/row['name']
-                subprocess.run([*command, str(staged)], check=True, env=dict(os.environ, GIT_TERMINAL_PROMPT='0'))
+                clone_checkout(command, staged, row['name'])
                 staged.rename(checkout)
             require_checkout(checkout, row)
     if diagnostics.verbose:

@@ -289,7 +289,9 @@ files. Update an owner's checkout separately when you want a newer version.
 
 The menu and aggregate queries validate up to four existing checkouts at once.
 Each local Git check has a 30-second timeout. Missing repositories are cloned
-one at a time in profile order when fetching is enabled.
+one at a time in profile order when fetching is enabled. Each clone has a
+120-second limit. If a clone times out, MT Stack reports the owner, stops Git
+and its helpers, and removes the partial checkout so you can retry.
 
 Use the current GitHub repository name for each checkout directory. MT Stack
 can reuse a recognized origin from the former Agent Command Center or

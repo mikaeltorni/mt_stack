@@ -10,6 +10,7 @@ python3 tests/check_linked_install.py
 python3 tests/check_menus.py
 python3 tests/check_components.py
 python3 tests/check_checkout_parallel.py
+python3 tests/check_clone_deadline.py
 python3 tests/check_argument_modes.py
 python3 tests/check_default_branch.py
 python3 tests/check_installer_policy.py
