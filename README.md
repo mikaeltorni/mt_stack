@@ -335,7 +335,7 @@ clone the project into your projects folder yourself.
 - [Platform support](docs/platform-support.md): tested and declared platforms for 25 selectable owners
 - [Removal and reversibility](docs/removal-matrix.md): what each owner removes and what it leaves behind
 - [How MT Stack works](docs/how-it-works.md): the hub, project ownership and the Codex fork
-- [Verification and maintenance](docs/verification.md): tests and recorded results
+- [Verification and maintenance](docs/verification.md): isolated checks, disposable VM instructions and recorded results
 - [Migration record](MIGRATION.md): repository history and audits
 
 MT Stack uses the [MIT license](LICENSE.md) and includes a [disclaimer](DISCLAIMER.md).

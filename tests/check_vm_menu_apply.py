@@ -5,6 +5,7 @@ import pty
 import select
 import signal
 import subprocess
+import sys
 import time
 
 assert os.environ.get('MT_STACK_VM_TEST') == '1', 'Run only inside the disposable test VM'
@@ -14,17 +15,32 @@ owners = {'linux_automatic_window_tiling': 'per_app_widths',
 # The disposable guest uses the owners' stock settings.
 settings = {
     'per_app_widths': ('automatic-window-tiling@local', 'automatic-window-tiling',
-                       'application-preferred-widths', "['kitty:1300']"),
+                       'application-preferred-widths', "['kitty:1000']", "['kitty:1300']"),
     'badge_position': ('workspace-window-count@local', 'workspace-window-count',
-                       'badge-position', "'bottom-right'"),
-    'rm_refresh_interval': ('Resource_Monitor@Ory0n', 'resource-monitor', 'refreshtime', '0.5'),
+                       'badge-position', "'top-left'", "'bottom-right'"),
+    'rm_refresh_interval': ('Resource_Monitor@Ory0n', 'resource-monitor', 'refreshtime', '2.0', '0.5'),
 }
 environment = dict(os.environ, TERM='xterm-256color')
-for owner, component in owners.items():
+
+
+def apply_menu(owner, component):
+    """Apply one component through its interactive hub menu.
+
+    Parameters: owner - installer repository name; component - component ID.
+    Returns: None.
+    """
+    print(f"owner={owner} component={component}", file=sys.stderr)
     master, slave = pty.openpty()
-    process = subprocess.Popen(['bash', str(root/'install.sh'), '--offline', '--configure', owner],
-                               stdin=slave, stdout=slave, stderr=slave, env=environment, start_new_session=True)
-    os.close(slave)
+    try:
+        process = subprocess.Popen(
+            ['bash', str(root/'install.sh'), '--offline', '--configure', owner],
+            stdin=slave, stdout=slave, stderr=slave, env=environment, start_new_session=True,
+        )
+    except OSError:
+        os.close(master)
+        raise
+    finally:
+        os.close(slave)
     data = b''
     applied = discarded = uninstall_answered = False
     deadline = time.monotonic()+60
@@ -57,15 +73,59 @@ for owner, component in owners.items():
         assert applied and process.returncode == 0, (owner, process.returncode, data.decode(errors='replace'))
         assert b'Installing component:' in data and ('('+component+')').encode() in data, (owner, data.decode(errors='replace'))
     finally:
-        if process.poll() is None:
-            os.killpg(process.pid, signal.SIGTERM)
-            process.wait(timeout=10)
-        os.close(master)
-    uuid, schema, key, expected = settings[component]
+        try:
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGTERM)
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait()
+        finally:
+            os.close(master)
+    print(None, file=sys.stderr)
+
+
+def check_transition(owner, component):
+    """Verify one menu changes a seeded value and restore its original setting.
+
+    Parameters: owner - installer repository name; component - component ID.
+    Returns: None.
+    """
+    print(f"owner={owner} component={component}", file=sys.stderr)
+    uuid, schema, key, seed, expected = settings[component]
     schemas = Path.home()/'.local/share/gnome-shell/extensions'/uuid/'schemas'
-    actual = subprocess.check_output(
-        ['gsettings', '--schemadir', schemas, 'get', 'org.gnome.shell.extensions.'+schema, key],
-        text=True, timeout=10,
-    ).strip()
-    assert actual == expected, (owner, key, expected, actual)
+    schema_id = 'org.gnome.shell.extensions.'+schema
+    command = ['gsettings', '--schemadir', schemas]
+    readback = [*command, 'get', schema_id, key]
+    # The effective value alone cannot tell an unset key from an explicit default.
+    stored_value = ['dconf', 'read', f'/org/gnome/shell/extensions/{schema}/{key}']
+    original = subprocess.check_output(stored_value, text=True, timeout=10).strip()
+    original_effective = subprocess.check_output(readback, text=True, timeout=10).strip()
+    try:
+        subprocess.run([*command, 'set', schema_id, key, seed], check=True, timeout=10)
+        actual = subprocess.check_output(readback, text=True, timeout=10).strip()
+        assert actual == seed and actual != expected, (
+            f"{owner}: seed readback for {key} expected {seed}, got {actual}"
+        )
+        apply_menu(owner, component)
+        actual = subprocess.check_output(readback, text=True, timeout=10).strip()
+        assert actual == expected, (
+            f"{owner}: menu readback for {key} expected {expected}, got {actual}"
+        )
+    finally:
+        if original:
+            subprocess.run([*command, 'set', schema_id, key, original], check=True, timeout=10)
+        else:
+            subprocess.run([*command, 'reset', schema_id, key], check=True, timeout=10)
+        restored = subprocess.check_output(stored_value, text=True, timeout=10).strip()
+        restored_effective = subprocess.check_output(readback, text=True, timeout=10).strip()
+        assert (restored, restored_effective) == (original, original_effective), (
+            f"{owner}: failed to restore {key}", restored, restored_effective
+        )
     print(f'PASS: {owner} menu applies {component} through the hub')
+    print(None, file=sys.stderr)
+
+
+for owner, component in owners.items():
+    check_transition(owner, component)

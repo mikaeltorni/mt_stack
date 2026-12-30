@@ -13,6 +13,10 @@ owner and component pairs with the [November defaults](../tests/workstation-defa
 from hub revision `f5a6758`. This fixture also works in a shallow checkout.
 It cannot establish that extensions are active on a running desktop.
 
+Run `bash tests/check_vm_readbacks.sh` to verify the VM menu and notification
+checks with simulated settings and menus. The fixture checks that a menu that
+leaves a setting unchanged fails on both a first run and a repeat run.
+
 ### Check local owner interfaces
 
 This check invokes the LUKS installer. Run it only in a disposable VM with
@@ -103,9 +107,12 @@ usage-limit/reset events were not exercised.
 
 Use these saved runners **inside a disposable Ubuntu GNOME VM**, after installing
 the owners' documented prerequisites and checking out the prepared owner commits.
-Use a fresh guest with stock owner settings for the menu check. It reads back
-the Kitty width (1300 pixels), badge corner (bottom right) and monitor update
-interval (0.5 seconds) after applying each selection.
+Run the menu check with stock owner configuration and the `dconf` command
+available in the guest. The check sets and verifies a distinct starting value
+for each setting before applying its menu selection. It then verifies Kitty's
+1300-pixel width, the bottom-right badge and the 0.5-second monitor update
+interval. It restores each original setting after the attempt, including keys
+that were unset.
 
 ```bash
 bash tests/check_vm_limits.sh
