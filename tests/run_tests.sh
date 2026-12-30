@@ -15,6 +15,7 @@ python3 tests/check_argument_modes.py
 python3 tests/check_default_branch.py
 python3 tests/check_installer_policy.py
 python3 tests/check_shared_menu.py
+python3 tests/check_mixed_removals.py
 python3 tests/check_lifecycle.py
 python3 tests/check_workstation.py
 python3 tests/check_workstation_fetch.py
