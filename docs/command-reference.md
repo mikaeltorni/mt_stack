@@ -110,8 +110,12 @@ component ID points to `--list-components OWNER`.
 
 When you remove multiple projects, dependents run first, even when their
 shared prerequisite is indirect. The menu rejects removing a prerequisite
-needed by a selected installation before it applies any changes. Other
-removals run before installations.
+needed by a selected installation before it applies any changes. For example,
+installing the Cline status display protects Node.js even if Cline already
+works. You can remove an optional Agent Command Center component while
+installing Keyboard Workflows if the shared worktree module is compatible.
+If that module needs a default installation, run the removal separately
+after setup. Other removals run before installations.
 
 A missing checkout makes the preview provisional. An exit code of zero with
 an **unverified** warning means the hub could print the plan. It could not

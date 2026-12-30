@@ -244,6 +244,7 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
             validate_cursor_source(*action, dry_run)
         by_owner.setdefault(action[3]['name'], []).append(action)
     required = {}
+    protected = {}
     verify = {}
     for row in reversed(manifest):
         name = row['name']
@@ -251,7 +252,8 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
         needed = required.get(name, set())
         dependencies = row.get('requires', {})
         setup_dependencies = row.get('setup_requires', ())
-        if not needed and not dependencies and not setup_dependencies:
+        retained = protected.get(name, set())
+        if not needed and not retained and not dependencies and not setup_dependencies:
             continue
         applied = set()
         removed = set()
@@ -262,8 +264,8 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
                 applied.update(selected_components(checkout, action, ids, row))
                 for base, prerequisite in setup_dependencies:
                     required.setdefault(base, set()).add(prerequisite)
+        validate_prerequisite_removal(name, removed, needed | retained)
         if needed:
-            validate_prerequisite_removal(name, removed, needed)
             if not own:
                 # Recognize existing native commands even when their installer
                 # checkout has never been cloned.
@@ -284,9 +286,12 @@ def plan_required_actions(actions, manifest, projects, offline, dry_run):
                     by_owner[name] = own
                 if own:
                     verify[name] = needed
-        for component in applied:
+        # Reused runtimes still need their dependencies protected from removal.
+        # Only components being applied should trigger new setup.
+        for component in applied | retained | required.get(name, set()):
+            targets = required if component in applied else protected
             for base, prerequisite in dependencies.get(component, ()):
-                required.setdefault(base, set()).add(prerequisite)
+                targets.setdefault(base, set()).add(prerequisite)
     ordered = order_lifecycle_actions(by_owner, manifest)
     result = ordered, verify
     if diagnostics.verbose:
@@ -352,7 +357,9 @@ def include_install_prerequisites(actions, manifest, projects, offline, dry_run)
     for row in reversed(manifest):
         if row['name'] in installing:
             required = set(row.get('install_requires', ()))
-            validate_prerequisite_removal(row['name'], removing, required)
+            # ACC component removals retain the core used by Keyboard Workflows.
+            # A missing core would require a default install that can undo removal.
+            validate_prerequisite_removal(row['name'], removing, required - installed)
             missing = required - installing - installed
             implied.update(missing)
             installing.update(missing)

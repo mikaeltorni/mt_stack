@@ -163,7 +163,7 @@ bash install.sh --uninstall linux_taskbar_monitor
 
 Name several projects with commas, and add `--workstation` for projects from the desktop profile. Add `--components ID` to remove only one part of a project.
 
-Before uninstalling, check the [removal guide](docs/removal-matrix.md) and back up any settings or keys the selected components delete. When you remove several projects together, the hub removes dependents before their prerequisites. To remove the whole stack, uninstall each project shown as installed. Leave `linux_installations_setup` until last because other projects use its packages.
+Before uninstalling, check the [removal guide](docs/removal-matrix.md) and back up any settings or keys the selected components delete. The menu blocks removal of direct and indirect prerequisites of selected installs, even when an intermediate tool is already installed. When you remove several projects together, the hub removes dependents before their prerequisites. To remove the whole stack, uninstall each project shown as installed. Leave `linux_installations_setup` until last because other projects use its packages.
 
 Uninstall leaves the Git checkouts in place. Look in the folder you used with `--projects-dir` or `MT_STACK_PROJECTS_DIR` (default `~/projects`). Keep any existing checkouts the hub reused. If you also want to remove source files, delete only individual clones created for this setup, including the hub itself if appropriate. Check each for local changes, unpushed commits and linked worktrees first. Leave the projects folder itself in place.
 

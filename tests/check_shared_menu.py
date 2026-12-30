@@ -234,12 +234,23 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
         'linux_keyboard_workflows:--select optional',
     ], calls.read_text()
     calls.unlink()
-    code, output = run_menu(projects, env, [
-        (b'Installation Components', b' \x1b[B' * default_count + b'\x1b[B \x1b[C'),
-        (b'[u] uninstall', b'u\x1b[D'),
-        (b'Installation Components', b'\x1b[B \r'),
-    ], ('--workstation',))
-    assert code == 2 and b'cannot remove' in output and not calls.exists(), output
+    for core_ready in (True, False):
+        if not core_ready:
+            (counter.parent / 'worktree_behind.py').unlink()
+        calls.unlink(missing_ok=True)
+        code, output = run_menu(projects, env, [
+            (b'Installation Components', b' \x1b[B' * default_count + b'\x1b[B \x1b[C'),
+            (b'[u] uninstall', b'u\x1b[D'),
+            (b'Installation Components', b'\x1b[B \r'),
+        ], ('--workstation',))
+        if core_ready:
+            assert code == 0, output
+            assert calls.read_text().splitlines() == [
+                'linux_agent_command_center:--uninstall optional',
+                'linux_keyboard_workflows:--select optional',
+            ], calls.read_text()
+        else:
+            assert code == 2 and b'cannot remove' in output and not calls.exists(), output
 print('PASS: shared workstation menu applies the ACC prerequisite before Linux Keyboard Workflows')
 
 with tempfile.TemporaryDirectory(prefix='stack prerequisite menu ') as directory:
