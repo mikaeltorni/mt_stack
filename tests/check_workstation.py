@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from owner_fixtures import ACC_INSTALL, init_owner, install_counter
+from owner_fixtures import ACC_INSTALL, check_acc_cache, init_owner, install_counter
 
 root = Path(__file__).resolve().parents[1]
 base = 'linux_installations_setup'
@@ -320,20 +320,7 @@ esac
     ], calls.read_text()
     calls.unlink()
 
-    installed_acc.write_text('class WorktreeBehindCache: ...\n')
-    stale_acc = subprocess.run(select + ['linux_keyboard_workflows'], env=environment,
-                               text=True, capture_output=True, timeout=10)
-    assert stale_acc.returncode == 0, stale_acc.stderr
-    assert calls.read_text().splitlines() == [
-        'linux_agent_command_center no 1 --default',
-        'linux_keyboard_workflows no 1 --default',
-    ], calls.read_text()
-    calls.unlink()
-    installed_acc.write_text('def compute_behind_count(path): ...\nclass WorktreeBehindCache: ...\n')
-    reused_acc = subprocess.run(select + ['linux_keyboard_workflows'], env=environment,
-                                text=True, capture_output=True, timeout=10)
-    assert reused_acc.returncode == 0, reused_acc.stderr
-    assert calls.read_text().splitlines() == ['linux_keyboard_workflows no 1 --default'], calls.read_text()
+    check_acc_cache(select, environment, installed_acc, calls)
     installed_acc.unlink()
 
     for provider, component, dependent, part in (

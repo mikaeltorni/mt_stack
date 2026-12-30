@@ -267,11 +267,11 @@ def require_installed_prerequisites(checkout, row, required):
 def installed_owner_ready(row):
     """Inspect the installed Python API required by Keyboard Workflows.
     Parameters: row - prerequisite owner metadata.
-    Returns: whether the module declares the required function and class.
+    Returns: whether the module declares a compatible worktree cache API.
     """
     if diagnostics.verbose:
         print(f'row={row["name"]!r}', file=sys.stderr)
-    result = provides_api(Path.home() / row['installed_file'], ('compute_behind_count',), ('WorktreeBehindCache',))
+    result = provides_api(Path.home() / row['installed_file'], worktree_cache=True)
     if diagnostics.verbose:
         print(result, file=sys.stderr)
     return result
