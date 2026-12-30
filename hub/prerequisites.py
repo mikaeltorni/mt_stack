@@ -24,6 +24,24 @@ def validate_action(action, ids):
         print(f'action={action!r} ids={ids!r}', file=sys.stderr)
     if action not in ('install', 'all', 'reconfigure', 'uninstall') or (action in ('reconfigure', 'uninstall') and ids is None) or (action == 'all' and ids is not None):
         raise ValueError('invalid owner action')
+    if action == 'reconfigure' and not ids:
+        raise ValueError('--reconfigure requires at least one installed component')
+    if diagnostics.verbose:
+        print(None, file=sys.stderr)
+
+
+def require_reconfigurable(checkout, row, records, ids):
+    """Confirm explicit reconfiguration targets before expanding dependencies.
+    Parameters: checkout - owner path, row - owner metadata, records - component catalog, ids - validated names.
+    Returns: None when each component is installed or supports explicit recovery.
+    """
+    if diagnostics.verbose:
+        print(f'checkout={checkout!r} row={row["name"]!r} records={len(records)} ids={ids!r}', file=sys.stderr)
+    states = read_owner_states(checkout, row, records)
+    for component in ids:
+        # The fork documents reconfiguration as recovery after another installer replaces it.
+        if (row['name'], component) != ('codex', 'codex_cli') and not states.get(component, False):
+            raise ValueError(f"{row['name']}: cannot reconfigure without a confirmed installation: {component}")
     if diagnostics.verbose:
         print(None, file=sys.stderr)
 
