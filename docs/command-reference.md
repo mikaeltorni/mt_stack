@@ -164,7 +164,20 @@ In both profiles, selecting `cline_cli` checks for Node.js 22 and npm. The hub a
 
 The hub runs `tmux -V` and uses `--version` for Kitty, coding CLIs, Node.js and npm.
 A failed command, unrecognized version or five-second timeout triggers setup.
-The same checks must pass after setup before a dependent runs.
+The same checks must pass after setup before a dependent runs. Coding CLI
+output must match the format of the selected CLI, including plain versions
+for Cline and OpenCode.
+
+The hub searches `~/.local/bin` and then `PATH`. If it finds no executable,
+it also checks the CLI's standard managed directory:
+
+| CLI | Managed directory |
+| --- | --- |
+| Codex | `~/.local/share/linux_codex_claude_code_setup/npm/bin` |
+| Cline | `~/.local/share/linux_codex_claude_code_setup/cline-npm/bin` |
+| Grok | `~/.grok/bin` |
+| OpenCode | `~/.opencode/bin` |
+| Vibe | `~/.local/share/uv/tools/mistral-vibe/bin` |
 
 Select the dependent component normally. Mt_stack checks the installed base,
 adds only missing prerequisite components, and runs them before the

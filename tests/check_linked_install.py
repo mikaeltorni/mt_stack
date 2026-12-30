@@ -148,11 +148,23 @@ with tempfile.TemporaryDirectory() as directory:
     argv = ['bash', str(root/'install.sh'), '--projects-dir', str(projects), '--offline']
     commands_by_id = {key: command for row in json.loads((root/'repositories.json').read_text())
                       for key, command in row.get('runtime_commands', {}).items()}
+    version_lines = {
+        'codex': 'codex-cli 0.177.3-alpha.1+fixture',
+        'claude': '2.1.358 (Claude Code)',
+        'cline': '3.0.76',
+        'grok': 'grok 1.0.104 (c886b8920efa) [stable]',
+        'qwen': 'codex-cli 0.177.3',
+        'openr': 'codex-cli 0.177.3',
+        'opencode': 'opencode v2.4.3',
+        'vibe': 'vibe 3.2.9',
+        'tmux': 'tmux 3.2a',
+        'kitty': 'kitty 0.41.1 created by Kovid Goyal',
+    }
     for key, executable in commands_by_id.items():
         binary = commands/executable
         flag = '-V' if executable == 'tmux' else '--version'
         binary.write_text(f'#!/bin/sh\n[ "$1" = "{flag}" ] && [ "$(cat "$HUB_INSTALLED")" = "{key}" ] '
-                          f'&& echo "{executable} 3.2.1"\n')
+                          f'&& echo "{version_lines[executable]}"\n')
         binary.chmod(0o755)
     for owner, component, required in cases:
         providing_owner = packages if required in ('terminal', 'tmux') else base
@@ -183,8 +195,42 @@ with tempfile.TemporaryDirectory() as directory:
                                 env=env, text=True, capture_output=True, timeout=10)
         assert result.returncode == 2 and f'required components still absent: {key}' in result.stderr, result
         assert calls.read_text().splitlines() == [f'{base if key == "codex_cli" else packages}:--select {key}']
+    (sandbox/'installed').write_text('codex_cli')
+    binary = commands/'codex'
+    binary.write_text('#!/bin/sh\necho "warning: found incompatible runtime version 0.177.3"\n')
+    calls.unlink()
+    codex_action = argv + ['--select', status, '--components', 'codex_tui']
+    invalid = subprocess.run(codex_action, env=env, text=True, capture_output=True, timeout=10)
+    assert invalid.returncode == 2 and 'required components still absent: codex_cli' in invalid.stderr, invalid
+    assert calls.read_text().splitlines() == [f'{base}:--select codex_cli']
+    binary.write_text('#!/bin/sh\necho "codex-cli 0.177.3"\n')
+    calls.unlink()
+    repaired = subprocess.run(codex_action, env=env, text=True, capture_output=True, timeout=10)
+    assert repaired.returncode == 0, repaired.stderr
+    assert calls.read_text().splitlines() == [f'{status}:--select codex_tui']
+
+    native_locations = (
+        ('codex_cli', '.local/share/linux_codex_claude_code_setup/npm/bin', 'codex-cli 0.177.3'),
+        ('cline_cli', '.local/share/linux_codex_claude_code_setup/cline-npm/bin', '3.0.76'),
+        ('vibe_cli', '.local/share/uv/tools/mistral-vibe/bin', 'vibe 3.2.9'),
+        ('grok_cli', '.grok/bin', 'grok 1.0.104 (c886b8920efa) [stable]'),
+        ('opencode_cli', '.opencode/bin', '2.4.3'),
+    )
+    for key, location, version in native_locations:
+        executable = commands_by_id[key]
+        owner, component = next((name, component) for name, component, required in cases if required == key)
+        (commands/executable).unlink()
+        binary = sandbox/'home'/location/executable
+        binary.parent.mkdir(parents=True, exist_ok=True)
+        binary.write_text(f'#!/bin/sh\n[ "$1" = --version ] && echo "{version}"\n')
+        binary.chmod(0o755)
+        calls.unlink()
+        (sandbox/'installed').unlink(missing_ok=True)
+        result = subprocess.run(argv + ['--select', owner, '--components', component],
+                                env=env, text=True, capture_output=True, timeout=10)
+        assert result.returncode == 0, (key, result.stderr)
+        assert calls.read_text().splitlines() == [f'{owner}:--select {component}'], key
     (projects/packages).rename(sandbox/'package-source')
-    (sandbox/'installed').unlink()
     calls.unlink()
     (commands/'tmux').write_text('#!/bin/sh\nexec /bin/sleep 30\n')
     hung = subprocess.run(argv + ['--select', monitor, '--components', 'tmux_console'],
