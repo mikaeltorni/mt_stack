@@ -98,6 +98,8 @@ bash install.sh --select linux_taskbar_monitor --dry-run
 bash install.sh --select linux_taskbar_monitor
 ```
 
+Both profiles reuse Agent Command Center for Keyboard Workflows when its installed worktree cache supports the calls Keyboard Workflows uses. If the cache is missing or incompatible, the hub runs the Agent Command Center installer first.
+
 ### Which profile should I use?
 
 | Profile | Command | Default selection |
