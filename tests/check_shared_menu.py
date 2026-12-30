@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import time
 
-from owner_fixtures import ACC_INSTALL, init_owner, install_counter
+from owner_fixtures import DETECT_CATALOG, ACC_INSTALL, init_owner, install_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -85,7 +85,8 @@ case "${1:-}" in
    else
      printf 'alpha\\tAlpha component\\ton\\nbeta\\tBeta component\\toff\\n'
    fi ;;
- --detect) if [[ "$owner" == codex ]]; then printf 'alpha\\t0\\nbeta\\t0\\n'; else printf 'beta\\tabsent\\n'; fi ;;
+ --detect) if [[ "$owner" == codex ]]; then printf 'alpha\\t0\\nbeta\\t0\\n'; else
+''' + DETECT_CATALOG + '''    fi ;;
  --list-configurable-components)
    if [[ "$owner" == codex && -n ${QUERY_ERROR:-} ]]; then
      echo "$QUERY_ERROR" >&2
@@ -203,7 +204,7 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
         (owner / 'install.sh').write_text(
             '#!/bin/sh\ncase "$1" in\n'
             f'--list-components) printf %s "{metadata}" ;;\n'
-            '--detect) if [ "${PWD##*/}" = linux_agent_command_center ]; then printf "optional\tinstalled\n"; fi ;;\n'
+            '--detect) if [ "${PWD##*/}" = linux_agent_command_center ]; then installed_ids="optional"; fi' + DETECT_CATALOG + ' ;;\n'
             '--list-configurable-components) : ;;\n'
             '--default|--select|--uninstall)' + ACC_INSTALL + 'printf "%s:%s\n" "${PWD##*/}" "$*" >> "$HUB_CALLS" ;;\n'
             'esac\n'
@@ -212,7 +213,7 @@ with tempfile.TemporaryDirectory(prefix='stack agent menu ') as directory:
     init_owner(prompts, 'https://github.com/mikaeltorni/programming_prompts')
     (prompts / 'scripts').mkdir()
     (prompts / 'scripts/global_instructions.py').touch()
-    (prompts / 'install.sh').write_text('#!/bin/sh\ncase "$1" in --list-components) printf "prompts\\tprompts\\ton\\n";; esac\n')
+    (prompts / 'install.sh').write_text('#!/bin/sh\ncase "$1" in --list-components) printf "prompts\\tprompts\\ton\\n";; --detect)' + DETECT_CATALOG + ';; esac\n')
     bin_dir = temporary / 'bin'
     bin_dir.mkdir()
     for tool, version in (('node', 'v22.1.0'), ('npm', '10.0.0')):
@@ -264,7 +265,7 @@ with tempfile.TemporaryDirectory(prefix='stack prerequisite menu ') as directory
         (owner/'install.sh').write_text(
             '#!/bin/sh\ncase "$1" in\n'
             f'--list-components) printf "{records}" ;;\n'
-            '--detect) if [ "${PWD##*/}" = linux_installations_setup ] && [ -f "$HUB_INSTALLED" ]; then printf "tmux\\tinstalled\\nterminal\\tinstalled\\n"; fi ;;\n'
+            '--detect) if [ "${PWD##*/}" = linux_installations_setup ] && [ -f "$HUB_INSTALLED" ]; then installed_ids="tmux terminal"; fi' + DETECT_CATALOG + ' ;;\n'
             '--select) printf "%s:%s\\n" "${PWD##*/}" "$*" >> "$HUB_CALLS"; '
             'if [ "${PWD##*/}" = linux_installations_setup ]; then touch "$HUB_INSTALLED"; fi ;;\n'
             'esac\n'

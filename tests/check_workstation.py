@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from owner_fixtures import ACC_INSTALL, check_acc_cache, init_owner, install_counter
+from owner_fixtures import DETECT_CATALOG, ACC_INSTALL, check_acc_cache, init_owner, install_counter
 
 root = Path(__file__).resolve().parents[1]
 base = 'linux_installations_setup'
@@ -141,14 +141,16 @@ esac
 '''
         if owner == 'linux_keyboard_workflows':
             context_check = 'test "$AGENT_COMMAND_CENTER_DIR" = "$HUB_PROJECTS/linux_agent_command_center" || exit 17\n'
-        detection = 'printf "cursor_skills\\tinstalled\\n"' if owner == 'linux_programming_setup' else ':'
-        if owner in ('linux_agent_command_center', 'linux_keyboard_workflows', desktop):
-            key = 'favorites' if owner == desktop else 'optional'
-            detection = f'printf "{key}\\tinstalled\\n"'
-        if owner == base:
-            detection = 'for key in tmux terminal; do if [ -f "$HUB_STATE/$key" ]; then printf "%s\\tinstalled\\n" "$key"; fi; done'
-        elif owner == 'linux_monitor_window_hotkeys':
-            detection = 'if [ -f "$HUB_STATE/monitor_window_hotkeys" ]; then printf "monitor_window_hotkeys\\tinstalled\\n"; fi'
+        installed_ids = {
+            'linux_programming_setup': 'cursor_skills',
+            'linux_agent_command_center': 'optional',
+            'linux_keyboard_workflows': 'optional',
+            desktop: 'favorites',
+        }.get(owner, '')
+        detection = f'installed_ids="{installed_ids}"'
+        if owner in (base, 'linux_monitor_window_hotkeys'):
+            detection += '; for key in tmux terminal monitor_window_hotkeys; do '
+            detection += 'if [ -f "$HUB_STATE/$key" ]; then installed_ids="$installed_ids $key"; fi; done'
         record_install = '''
 case ",${2:-}," in
   *,monitor_window_hotkeys,*)
@@ -168,7 +170,7 @@ esac
         (checkout / 'install.sh').write_text(
             '#!/bin/sh\n' + context_check + 'case "$1" in\n'
             f'--list-components) printf "{metadata}" ;;\n'
-            f'--detect) {detection} ;;\n'
+            f'--detect) {detection}{DETECT_CATALOG} ;;\n'
             '*) test "${HUB_FAIL_OWNER:-}" != "${PWD##*/}" || exit 16; printf "%s %s %s %s\\n" "${PWD##*/}" "${HUB_ELEVATED:-no}" "$INSTALLER_NO_REBOOT" "$*" >> "$HUB_CALLS"; printf "%s\\n" "$ISC_RECEIPT_DIR" >> "$HUB_RECEIPT_PATHS"; '
             + ACC_INSTALL + record_install + ' ;;\nesac\n'
         )

@@ -40,7 +40,7 @@ def require_reconfigurable(checkout, row, records, ids):
     states = read_owner_states(checkout, row, records)
     for component in ids:
         # The fork documents reconfiguration as recovery after another installer replaces it.
-        if (row['name'], component) != ('codex', 'codex_cli') and not states.get(component, False):
+        if (row['name'], component) != ('codex', 'codex_cli') and not states[component]:
             raise ValueError(f"{row['name']}: cannot reconfigure without a confirmed installation: {component}")
     if diagnostics.verbose:
         print(None, file=sys.stderr)

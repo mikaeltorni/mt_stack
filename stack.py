@@ -55,7 +55,7 @@ def install_repositories(names, manifest, dry_run, projects, offline, components
                                  "Fetch the catalog with --list-components first or supply --components ID.")
             records = read_components(checkout, row)
             states = read_owner_states(checkout, row, records)
-            ids = tuple(record['name'] for record in records if states.get(record['name'], False))
+            ids = tuple(record['name'] for record in records if states[record['name']])
             if not ids:
                 continue
         elif ids is not None and (checkout / row['installer']).is_file():
@@ -315,7 +315,7 @@ def query_repositories(mode, projects, offline, dry_run, manifest):
         print(f'Partial {mode} preview. Skipped {len(checkouts)-len(available)} unavailable checkouts.', file=sys.stderr)
     for row, checkout, records, states in discover_owners(available, mode):
         if mode == 'detect':
-            lines.extend(row['name'] + '\t' + record['name'] + '\t' + ('installed' if states.get(record['name'], False) else 'absent') for record in records)
+            lines.extend(row['name'] + '\t' + record['name'] + '\t' + ('installed' if states[record['name']] else 'absent') for record in records)
         else:
             document['repos'][row['name']] = {'enabled': int(row['default']), 'components': {record['name']: {'on': int(record['default']), 'uninstall': 0} for record in records}}
     result = '\n'.join(lines) if mode == 'detect' else json.dumps(document, indent=2, sort_keys=True)

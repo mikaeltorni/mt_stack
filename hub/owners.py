@@ -197,12 +197,15 @@ def read_owner_states(checkout, row, records):
     """Read and validate installation state against the owner's known component set.
 
     Parameters: checkout - accepted owner checkout; row - registry metadata; records - converted component records.
-    Returns: a mapping of known component IDs to installed booleans.
+    Returns: one installed boolean for every catalog component.
     """
     if diagnostics.verbose:
         print(f'checkout={checkout!r} row={row["name"]!r} records={len(records)}', file=sys.stderr)
     result = parse_owner_states(query_owner(checkout, row, '--detect'))
     validate_component_ids(tuple(result), records)
+    missing = [record['name'] for record in records if record['name'] not in result]
+    if missing:
+        raise ValueError(f"{row['name']}: incomplete detection metadata, missing {', '.join(missing)}")
     if diagnostics.verbose:
         print(result, file=sys.stderr)
     return result
@@ -379,7 +382,7 @@ def read_owner_snapshot(checkout, row):
     for record in records:
         record['configure_on_select'] = record['name'] in on_select
         record['config_value'] = values.get(record['name'], '')
-        record['installed'] = states.get(record['name'], False)
+        record['installed'] = states[record['name']]
         record['configure'] = record['name'] in configure
         if record['configure']:
             command, = owner_action_commands(checkout, 'configure', (record['name'],), row)
