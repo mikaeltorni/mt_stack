@@ -173,12 +173,19 @@ component_main "$@"
     # Malformed owner replies must fail as clean protocol errors without mutations.
     installer = projects/'codex/install.sh'
     original = installer.read_text()
-    for flag, reply in (('--detect', 'unknown\tinstalled\n'), ('--list-components', 'bad component\tInvalid\ton\n')):
+    for flag, reply in (
+        ('--detect', ''), ('--detect', 'alpha\tinstalled\n'),
+        ('--detect', 'unknown\tinstalled\n'), ('--list-components', 'bad component\tInvalid\ton\n'),
+    ):
         guard = 'if [[ "${1:-}" == ' + flag + ' ]]; then printf %s ' + shlex.quote(reply) + '; exit 0; fi\n'
         installer.write_text(original.replace('component_main "$@"', guard + 'component_main "$@"'))
-        result = subprocess.run([*public, '--detect'], env=env, text=True, capture_output=True)
-        assert result.returncode == 2 and 'Traceback' not in result.stderr, (flag, result.stdout, result.stderr)
-        assert calls.read_text() == expected, flag
+        for args in (['--detect'], ['--uninstall', 'codex'], ['--reconfigure', 'codex']):
+            result = subprocess.run([*public, *args], env=env, text=True, capture_output=True, timeout=15)
+            assert result.returncode == 2 and 'Traceback' not in result.stderr, (flag, args, reply, result.stderr)
+            if reply in ('', 'alpha\tinstalled\n'):
+                assert 'incomplete detection' in result.stderr and 'beta' in result.stderr, result.stderr
+                assert not result.stdout, result.stdout
+            assert calls.read_text() == expected, (flag, args)
         installer.write_text(original)
     # The fork supports reclaiming an installation replaced by another installer.
     installer.write_text("""case "$1" in
@@ -198,9 +205,10 @@ set -eu
 case "$1" in
   --list-components) printf 'cryptsetup_tools\\tTools\\toff\\nencrypted_volume\\tVolume\\toff\\n' ;;
   --detect)
+    printf 'cryptsetup_tools\\tabsent\\n'
     if [[ -n "${LKS_TARGET_DEVICE:-}" && "${ISC_RECEIPT_DIR:-}" == "$XDG_STATE_HOME/isc/receipts" ]]; then
       printf 'encrypted_volume\\tinstalled\\n'
-    fi ;;
+    else printf 'encrypted_volume\\tabsent\\n'; fi ;;
   --default) test -z "${ISC_RECEIPT_DIR:-}" ;;
   --select|--reconfigure|--uninstall)
     test "${ISC_RECEIPT_DIR:-}" = "$XDG_STATE_HOME/isc/receipts" || exit 29

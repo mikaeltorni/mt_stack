@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from owner_fixtures import init_owner
+from owner_fixtures import DETECT_CATALOG, init_owner
 
 root = Path(__file__).resolve().parents[1]
 assert not (root/'repositories').exists(), 'hub must not embed project copies'
@@ -118,7 +118,7 @@ with tempfile.TemporaryDirectory() as directory:
             f'--list-components) printf "{records}" ;;\n'
             '--detect) case "${PWD##*/}" in '
             f'{base}|{packages}) state="$HUB_INSTALLED" ;; *) state="$PWD/selected" ;; esac; '
-            'if [ -f "$state" ]; then printf "%s\\tinstalled\\n" "$(cat "$state")"; fi ;;\n'
+            'if [ -f "$state" ]; then installed_ids="$(cat "$state")"; fi' + DETECT_CATALOG + ' ;;\n'
             '--select|--reconfigure) printf "%s:%s\\n" "${PWD##*/}" "$*" >> "$HUB_CALLS"; '
             f'case "${{PWD##*/}}" in {base}|{packages}) printf "%s" "$2" > "$HUB_INSTALLED" ;; *) printf "%s" "$2" > "$PWD/selected" ;; esac ;;\n'
             'esac\n'

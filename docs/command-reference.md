@@ -76,7 +76,7 @@ installable owner, and is never fetched by installer commands.
 | `--components OWNER=ID,...` | Repeat this option to assign exact component IDs to multiple selected owners. |
 | `--list-components OWNER` | Query one owner's component catalog; with `--workstation`, show the profile's effective component defaults. |
 | `--configure OWNER` | Open the owner's menu; requires a terminal. In nonterminal runs, use `--dry-run --configure OWNER` to preview or `--select OWNER,...` to install. Owners with declared cross-repository requirements use the hub's dependency-aware menu. |
-| `--detect` | Print `OWNER<TAB>ID<TAB>installed` or `absent`. |
+| `--detect` | Print `OWNER<TAB>ID<TAB>installed` or `absent`. Each queried owner must report every catalog ID exactly once. Missing rows stop the operation before changes are applied. |
 | `--export-selection` | Export registry defaults in the shared master JSON schema; does not apply them. |
 | `--reconfigure OWNER,...` | Reapply installed components. Explicit IDs must be installed before setup starts, except for the Codex fork’s `codex_cli` recovery command. |
 | `--uninstall OWNER,...` | Remove specified components, or each owner's currently installed components. |

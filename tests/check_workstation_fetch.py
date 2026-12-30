@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from owner_fixtures import ACC_INSTALL
+from owner_fixtures import DETECT_CATALOG, ACC_INSTALL
 
 root = Path(__file__).resolve().parents[1]
 owner = 'linux_configuration_setup'
@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as directory:
         '#!/bin/sh\ncase "$1" in\n'
         '--list-components) printf "%s\\t%s\\ton\\n" '
         'clock_calendar Clock hide_notification_banners Notifications new_window_focus Focus dark_mode Theme favorites Favorites terminal_theme Terminal kitty_defaults Kitty '
-        'tmux_defaults Tmux dash_to_panel Dash-to-Panel;;\nesac\n'
+        'tmux_defaults Tmux dash_to_panel Dash-to-Panel;;\n--detect)' + DETECT_CATALOG + ';;\nesac\n'
     )
     subprocess.run(['git', '-C', str(seed), 'add', 'install.sh'], check=True)
     subprocess.run(['git', '-C', str(seed), '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'owner fixture'], check=True)

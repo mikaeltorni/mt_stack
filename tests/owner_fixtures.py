@@ -77,3 +77,15 @@ def check_acc_cache(select, environment, installed_acc, calls):
         assert calls.read_text().splitlines() == expected, (label, calls.read_text())
         calls.unlink()
     print(None, file=sys.stderr)
+
+
+# Emit a complete state table from a fixture's catalog and its installed ID list.
+DETECT_CATALOG = r"""
+bash "$0" --list-components | while read -r key rest; do
+    case " ${installed_ids:-} " in
+        *" $key "*) state=installed ;;
+        *) state=absent ;;
+    esac
+    printf '%s\t%s\n' "$key" "$state"
+done
+"""
